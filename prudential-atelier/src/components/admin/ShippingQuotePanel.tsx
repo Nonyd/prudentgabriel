@@ -36,9 +36,11 @@ export function ShippingQuotePanel({
   const packed = orderStatus === "PROCESSING";
 
   async function save() {
-    const n = Number(amount);
-    if (!Number.isFinite(n) || n < 0) {
-      toast.error("Enter a shipping amount");
+    // "15,000", "₦15000" and " 15000 " all mean ₦15,000; an empty box is not ₦0.
+    const cleaned = amount.replace(/[₦,\s]/g, "");
+    const n = cleaned === "" ? NaN : Number(cleaned);
+    if (!Number.isFinite(n) || n <= 0) {
+      toast.error("Enter the shipping amount in naira, for example 15000");
       return;
     }
     const agreed = carrier.trim();
@@ -109,8 +111,9 @@ export function ShippingQuotePanel({
         <label className="text-xs text-text-light">
           Amount (₦)
           <input
-            type="number"
-            min={0}
+            type="text"
+            inputMode="decimal"
+            placeholder="15000"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             className="mt-1 block border border-sand bg-canvas px-3 py-2 text-sm text-charcoal"

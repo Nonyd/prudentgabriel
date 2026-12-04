@@ -199,7 +199,9 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       ) : null}
 
       {order.shippingQuoteStatus === ShippingQuoteStatus.QUOTE_PENDING ||
-      order.shippingQuoteStatus === ShippingQuoteStatus.QUOTED ? (
+      order.shippingQuoteStatus === ShippingQuoteStatus.QUOTED ||
+      // A ₦0 quote was closed as paid with nothing collected: let the house quote it properly.
+      (order.shippingQuoteStatus === ShippingQuoteStatus.PAID && order.shippingAmount <= 0.01) ? (
         <ShippingQuotePanel
           orderId={order.id}
           currentShipping={order.shippingAmount}
