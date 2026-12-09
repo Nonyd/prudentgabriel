@@ -504,6 +504,7 @@ model Product {
   optionGroup       ProductOptionGroup?
   /// Optional bill of materials. A piece with no list still sells.
   materials         ProductMaterial[]
+  saleEntries       SaleProduct[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1041,6 +1042,50 @@ enum InvoiceStatus {
   PAID
   OVERDUE
   CANCELLED
+}
+
+enum SaleStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+}
+
+/// A timed sale set up in admin. While LIVE it writes each chosen product's
+/// sale prices (and isOnSale/saleEndsAt) and puts the old values back when it ends.
+model Sale {
+  id         String        @id @default(cuid())
+  name       String
+  /// Default % off for newly picked products. Each product keeps its own figure.
+  percentOff Float
+  startsAt   DateTime
+  endsAt     DateTime
+  status     SaleStatus    @default(SCHEDULED)
+  startedAt  DateTime?
+  endedAt    DateTime?
+  products   SaleProduct[]
+  createdBy  String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, startsAt])
+  @@index([status, endsAt])
+}
+
+model SaleProduct {
+  id               String    @id @default(cuid())
+  saleId           String
+  sale             Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId        String
+  product          Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  percentOff       Float
+  /// What the product looked like before the sale started, restored when it ends.
+  prevIsOnSale     Boolean?
+  prevSaleEndsAt   DateTime?
+  /// { [variantId]: salePriceNGN | null }
+  prevVariantSales Json?
+
+  @@unique([saleId, productId])
+  @@index([productId])
 }
 
 model Coupon {

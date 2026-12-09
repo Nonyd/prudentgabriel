@@ -17,6 +17,7 @@ import { assertCustomLineAllowed } from "@/lib/custom-availability";
 import { logServerError } from "@/lib/logger";
 import { assertChosenOption, fieldsForOption } from "@/lib/product-options";
 import type { MeasurementFieldDef } from "@/lib/custom-size";
+import { ensureSalesCurrent } from "@/lib/sales";
 
 function isMissingCartUserError(error: unknown): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2003") {
@@ -76,6 +77,7 @@ const cartInclude = {
  * and a hidden line she cannot remove would block her checkout.
  */
 export async function listCartLines(userId: string) {
+  await ensureSalesCurrent();
   const withdrawn = await prisma.cartItem.findMany({
     where: { userId, product: { isPublished: false } },
     select: { id: true, product: { select: { name: true } } },
@@ -134,6 +136,7 @@ function optionFields(option: {
 }
 
 export async function addCartLine(userId: string, input: CartLineInput) {
+  await ensureSalesCurrent();
   const colorIdNorm = input.colorId?.trim() ? input.colorId : null;
   const quantity = Math.max(1, Math.floor(input.quantity));
   const sizeMode: SizeMode = input.sizeMode === "CUSTOM" ? "CUSTOM" : "STANDARD";
@@ -363,6 +366,7 @@ export async function updateCartLineQty(userId: string, itemId: string, quantity
 }
 
 export async function changeCartLineSize(userId: string, itemId: string, variantId: string) {
+  await ensureSalesCurrent();
   const item = await prisma.cartItem.findFirst({
     where: { id: itemId, userId },
     include: { variant: true },

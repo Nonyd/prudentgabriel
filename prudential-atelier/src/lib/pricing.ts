@@ -94,10 +94,27 @@ export function resolveCurrencyOverride(
 ): number | null {
   if (currency === "NGN") return null;
   const fromVariant = currency === "USD" ? variant.priceUSD : variant.priceGBP;
-  if (fromVariant != null && fromVariant > 0) return fromVariant;
   const fromProduct = currency === "USD" ? product.priceUSD : product.priceGBP;
-  if (fromProduct != null && fromProduct > 0) return fromProduct;
-  return null;
+  const listOverride =
+    fromVariant != null && fromVariant > 0
+      ? fromVariant
+      : fromProduct != null && fromProduct > 0
+        ? fromProduct
+        : null;
+  if (listOverride == null) return null;
+  return listOverride * saleRatio(variant, product.isOnSale);
+}
+
+/**
+ * A USD/GBP override is a list price. While the size is on sale, take the same
+ * share off it as the naira sale takes, so a foreign card gets the sale too.
+ */
+function saleRatio(variant: PricedVariant, isOnSale: boolean): number {
+  if (!isOnSale) return 1;
+  const sale = variant.salePriceNGN;
+  if (sale == null || !Number.isFinite(sale) || !(variant.priceNGN > 0)) return 1;
+  const r = sale / variant.priceNGN;
+  return r > 0 && r < 1 ? Math.round(r * 10_000) / 10_000 : 1;
 }
 
 /** Variant override, else product override, else convert from NGN. */

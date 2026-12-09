@@ -26,6 +26,7 @@ import { pageMetadata, productSeoDescription, productSeoTitle } from "@/lib/seo"
 import { breadcrumbJsonLd, productBreadcrumbItems, productJsonLd } from "@/lib/seo-jsonld";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { schemaAvailability } from "@/lib/product-orderability";
+import { ensureSalesCurrent } from "@/lib/sales";
 
 
 const RelatedProducts = nextDynamic(() => import("@/components/product/RelatedProducts").then((m) => ({ default: m.RelatedProducts })), {
@@ -96,6 +97,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 }
 
 export default async function ProductPage(props: { params: Promise<{ slug: string }> }) {
+  await ensureSalesCurrent();
   const params = await props.params;
   const product = await getPublishedProduct(params.slug);
 

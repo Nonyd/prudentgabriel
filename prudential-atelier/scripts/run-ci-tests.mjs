@@ -31,6 +31,7 @@ const TESTS = [
   "test-product-visibility",
   "test-signin-errors",
   "test-cron-registry",
+  "test-sales",
   "test-data-protection",
   "test-founder-note",
   "test-slice-ab",

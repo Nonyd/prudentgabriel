@@ -39,6 +39,7 @@ import { createLegalTermsSnapshot } from "@/lib/legal-tokens";
 import { sanitizeAttribution } from "@/lib/analytics/attribution";
 import { assertChosenOption } from "@/lib/product-options";
 import { firstUnorderableProduct } from "@/lib/product-orderability-db";
+import { ensureSalesCurrent } from "@/lib/sales";
 
 function snapshotFromAddress(a: AddressInput) {
   return {
@@ -189,6 +190,8 @@ export async function POST(req: NextRequest) {
     };
   }
 
+  // A sale that started or ended a moment ago must be priced right before we charge.
+  await ensureSalesCurrent({ force: true });
   const fx = await getLockedFx();
   const lines: Line[] = [];
 

@@ -56,6 +56,12 @@ export const CRON_CATALOG: CronCatalogEntry[] = [
     budgetMs: 50_000,
   },
   {
+    name: "sale-campaigns",
+    schedule: "* * * * *",
+    description: "Start and end the timed sales set up in Admin → Sales (the shop also checks on its own reads)",
+    migrated: true,
+  },
+  {
     name: "daily-report",
     schedule: "0 23 * * *",
     description: "Daily atelier operations report",

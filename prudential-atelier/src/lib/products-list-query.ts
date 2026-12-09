@@ -6,6 +6,7 @@ import { GALLERY_GRID_IMAGE_TAKE } from "@/lib/product-gallery";
 import { publishedProductIdsForCollection } from "@/lib/collection-products";
 import { unitsSoldByProductId } from "@/lib/finance/whats-selling";
 import { listOptionGroupSelect, mapListOptionGroup } from "@/lib/map-product-list-item";
+import { ensureSalesCurrent } from "@/lib/sales";
 
 const TYPES = new Set(["RTW", "BESPOKE"] as const);
 
@@ -36,6 +37,7 @@ export async function queryProductList(
   hasNext: boolean;
   hasPrev: boolean;
 }> {
+  await ensureSalesCurrent();
   const categoryParam = searchParams.get("category");
   const excludeCategories = parseCategoryList(searchParams.get("excludeCategory"));
   const typeParam = searchParams.get("type");

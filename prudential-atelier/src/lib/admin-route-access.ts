@@ -86,6 +86,7 @@ const PATH_RULES: PathRule[] = [
   { prefix: "/admin/orders", gate: perm("shop.orders") },
   { prefix: "/admin/checkouts", gate: perm("shop.orders") },
   { prefix: "/admin/coupons", gate: perm("shop.orders") },
+  { prefix: "/admin/sales", gate: perm("shop.products") },
   { prefix: "/admin/shipping", gate: perm("shop") },
 
   { prefix: "/admin/payments", gate: perm("payments") },
@@ -227,6 +228,7 @@ export const ADMIN_MATRIX_ROUTES: {
   { group: "Orders", path: "/admin/orders", api: "GET /api/admin/orders" },
   { group: "Shipping", path: "/admin/shipping", api: "GET /api/admin/shipping" },
   { group: "Coupons", path: "/admin/coupons", api: "GET /api/admin/coupons" },
+  { group: "Sales", path: "/admin/sales", api: "GET /api/admin/sales" },
   { group: "Staff", path: "/admin/staff", api: "GET /api/staff" },
   { group: "Invite staff", path: "/admin/staff/new", api: "POST /api/staff" },
   { group: "Attendance", path: "/admin/attendance", api: "GET /api/attendance/today" },
@@ -289,6 +291,7 @@ export const ADMIN_PAGE_OWNERS: readonly {
   { path: "/admin/content/media", owns: "Media library", linksTo: "Nav" },
   { path: "/admin/products/guide", owns: "Upload guide", linksTo: "Nav" },
   { path: "/admin/coupons", owns: "Coupons", linksTo: "Nav" },
+  { path: "/admin/sales", owns: "Timed sales (products, % off, start and end)", linksTo: "Nav" },
   { path: "/admin/shipping", owns: "Shipping modes and copy (not carrier keys)", linksTo: "Nav" },
   { path: "/admin/sizing", owns: "Sizing", linksTo: "Nav" },
   { path: "/admin/content", owns: "Content hub", linksTo: "Nav" },
@@ -480,6 +483,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSectionDef[] = [
     label: "Commerce setup",
     defaultOpen: false,
     items: [
+      { href: "/admin/sales", label: "Sales", icon: "sales" },
       { href: "/admin/coupons", label: "Coupons", icon: "coupons" },
       { href: "/admin/shipping", label: "Shipping", icon: "shipping" },
       { href: "/admin/sizing", label: "Sizing", icon: "sizing" },

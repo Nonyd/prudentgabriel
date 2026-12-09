@@ -24,6 +24,7 @@ import { run as runChatRetention } from "@/lib/cron/jobs/chat-retention";
 import { run as runChatAutoclose } from "@/lib/cron/jobs/chat-autoclose";
 import { run as runChatUnanswered } from "@/lib/cron/jobs/chat-unanswered";
 import { run as runDataRetention } from "@/lib/cron/jobs/data-retention";
+import { run as runSaleCampaigns } from "@/lib/cron/jobs/sale-campaigns";
 
 const HANDLERS: Record<string, CronJobHandler> = {
   "abandoned-cart": runAbandonedCart,
@@ -50,6 +51,7 @@ const HANDLERS: Record<string, CronJobHandler> = {
   "chat-autoclose": runChatAutoclose,
   "chat-unanswered": runChatUnanswered,
   "data-retention": runDataRetention,
+  "sale-campaigns": runSaleCampaigns,
 };
 
 /**

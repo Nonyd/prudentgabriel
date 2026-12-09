@@ -5,6 +5,7 @@ import type { ProductListItem } from "@/types/product";
 import { derivedCatalogMinNGN, minEffectiveNGN } from "@/lib/pricing";
 import { mapListVariant, listOptionGroupSelect, mapListOptionGroup } from "@/lib/map-product-list-item";
 import { GALLERY_GRID_IMAGE_TAKE } from "@/lib/product-gallery";
+import { ensureSalesCurrent } from "@/lib/sales";
 
 export const collectionListProductInclude = {
   images: { orderBy: { sortOrder: "asc" as const }, take: GALLERY_GRID_IMAGE_TAKE },
@@ -140,6 +141,7 @@ export async function mergePublishedCollectionProducts(
   collectionId: string,
   autoTag: string | null | undefined,
 ): Promise<CollectionProductWithMeta[]> {
+  await ensureSalesCurrent();
   const manualRows = await prisma.collectionProduct.findMany({
     where: { collectionId, product: { isPublished: true } },
     orderBy: { sortOrder: "asc" },
@@ -182,6 +184,7 @@ export async function mergeCollectionProductsForCampaign(
   autoTag: string | null | undefined,
   take = 8,
 ): Promise<CollectionProductWithMeta[]> {
+  await ensureSalesCurrent();
   const manualRows = await prisma.collectionProduct.findMany({
     where: { collectionId, product: PUBLIC_PRODUCT_WHERE },
     orderBy: { sortOrder: "asc" },
