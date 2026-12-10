@@ -12,6 +12,7 @@ import { BankTransferDetails } from "@/components/payment/BankTransferDetails";
 import { GatewayPaymentMarks } from "@/components/icons/PaymentMarks";
 import { paystackFeeCopy } from "@/lib/payments/paystack-fee";
 import { xhrPostFormData } from "@/lib/admin-upload-xhr";
+import { RECEIPT_MAX_BYTES, shrinkReceiptImage } from "@/lib/shrink-receipt-image";
 import { UploadProgressBar } from "@/components/ui/UploadProgressBar";
 type Props = {
   currency: PaymentCurrency;
@@ -107,8 +108,16 @@ export function PaymentMethodSelector({
     if (!onReceiptUploaded) return;
     setUploading(true);
     try {
+      const upload = await shrinkReceiptImage(file);
+      if (upload.size > RECEIPT_MAX_BYTES) {
+        throw new Error(
+          upload.type === "application/pdf"
+            ? "This PDF is over 5MB. Please upload a screenshot of the transfer instead."
+            : "This file is over 5MB. Please upload a screenshot of the transfer instead.",
+        );
+      }
       const fd = new FormData();
-      fd.set("file", file);
+      fd.set("file", upload);
       if (receiptUploadUrl) {
         setProgress(0);
         const j = (await xhrPostFormData(receiptUploadUrl, fd, { onProgress: setProgress, credentials: true })) as {
@@ -229,7 +238,7 @@ export function PaymentMethodSelector({
                     </button>
                     <UploadProgressBar value={progress} label="Receipt" tone="storefront" className="mt-3 max-w-xs" />
                     <p className="mt-2 font-sans text-[10px] text-text-light">
-                      A photo from your phone is fine, including iPhone photos. PDF also works. Max 5MB.
+                      A photo from your phone is fine, including iPhone photos. PDF also works.
                     </p>
                     {receiptUrl ? (
                       <p className="mt-2 font-sans text-xs text-nut">Receipt attached ✓</p>
