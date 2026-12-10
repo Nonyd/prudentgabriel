@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { RECEIPT_MAX_BYTES, shrinkReceiptImage } from "@/lib/shrink-receipt-image";
 
 /** Her bank-transfer receipt for the shipping fee, sent for the house to approve. */
 export function ShippingReceiptUpload({ orderId, code }: { orderId: string; code: string }) {
@@ -19,10 +20,18 @@ export function ShippingReceiptUpload({ orderId, code }: { orderId: string; code
     setBusy(true);
     setError(null);
     try {
+      const upload = await shrinkReceiptImage(file);
+      if (upload.size > RECEIPT_MAX_BYTES) {
+        throw new Error(
+          upload.type === "application/pdf"
+            ? "This PDF is over 5MB. Please send a screenshot of the transfer instead."
+            : "This file is over 5MB. Please send a screenshot of the transfer instead.",
+        );
+      }
       const form = new FormData();
       form.set("orderId", orderId);
       form.set("c", code);
-      form.set("file", file);
+      form.set("file", upload);
       const res = await fetch("/api/upload/shipping-receipt", { method: "POST", body: form });
       const data = (await res.json().catch(() => ({}))) as { error?: unknown };
       if (!res.ok) {
@@ -39,7 +48,7 @@ export function ShippingReceiptUpload({ orderId, code }: { orderId: string; code
     <div className="mt-4 border-t border-[var(--sand,#e5d9cc)] pt-4">
       <p className="font-body text-sm font-semibold text-[var(--chocolate)]">Paid by transfer? Upload your receipt</p>
       <p className="mt-1 font-body text-xs text-[var(--text-mid)]">
-        A screenshot or PDF of the transfer, up to 5MB. We check it against our account and email you once it is
+        A screenshot, photo or PDF of the transfer. We check it against our account and email you once it is
         confirmed.
       </p>
       <input
