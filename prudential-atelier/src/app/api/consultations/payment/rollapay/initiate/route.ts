@@ -65,9 +65,7 @@ export async function POST(req: NextRequest) {
         currency: charge.currency,
         amountNGN: booking.feeNGN,
       },
-      email: consultationGatewayEmail(booking),
-      name: booking.clientName,
-      phone: booking.clientPhone,
+      customer: { email: consultationGatewayEmail(booking), name: booking.clientName, phone: booking.clientPhone },
       description: `Prudential Atelier consultation ${booking.bookingNumber}`,
     });
 

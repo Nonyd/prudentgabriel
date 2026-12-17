@@ -14,6 +14,7 @@ import { prepareRtwPaymentAttempt } from "@/lib/checkout-reservations";
 import { receiptMediaUrlSchema } from "@/lib/media/stored-url";
 import { rtwGatewayEmail, rtwGatewayName } from "@/lib/payments/payer-email";
 import { rateLimitOr429 } from "@/lib/rate-limit";
+import { getSupportedGateways } from "@/lib/payments/config";
 
 const bodySchema = z.object({
   orderId: z.string().min(1),
@@ -63,6 +64,13 @@ export async function POST(req: NextRequest) {
 
   if (!canAcceptRtwPayment(order)) {
     return NextResponse.json({ error: "Order is not awaiting payment" }, { status: 400 });
+  }
+  // Where Rolla confirms transfers itself, the receipt-upload transfer is no longer offered.
+  if (!(await getSupportedGateways(order.currency, "RTW")).includes("BANK_TRANSFER")) {
+    return NextResponse.json(
+      { error: "Receipt uploads are no longer taken for shop orders. Please pay by bank transfer at checkout." },
+      { status: 400 },
+    );
   }
   if (order.paymentGateway !== PaymentGateway.BANK_TRANSFER) {
     await prisma.order.update({

@@ -39,7 +39,7 @@ type PaidCharge = { reference: string; amount: number; currency: string };
  */
 export async function settleRollapayReference(reference: string): Promise<RollapaySettlement> {
   const tx = await verifyTransaction(reference);
-  const charge = readRollapayCharge(tx.reference, tx.metadata);
+  const charge = readRollapayCharge(tx.reference, tx.metadata) ?? (await chargeFromStoredReference(tx));
   if (!charge) return { state: "unmatched", charge: null };
 
   if (tx.status === "failed") {
@@ -86,6 +86,26 @@ export async function settleRollapayReference(reference: string): Promise<Rollap
     orderId: charge.entityId,
   });
   return { state: "review", charge };
+}
+
+/**
+ * The popup carries our signed metadata through Rolla, but should a payment come
+ * back without it, the order whose current reference this is still owns it. The
+ * amount is worked out again here, never taken from Rolla.
+ */
+async function chargeFromStoredReference(tx: { reference: string; currency: string }): Promise<RollapayCharge | null> {
+  const currency = tx.currency.toUpperCase();
+  if (currency !== "NGN" && currency !== "USD") return null;
+  const order = await prisma.order.findFirst({ where: { paymentRef: tx.reference, paymentGateway: GATEWAY } });
+  if (!order) return null;
+  const amountNGN = rtwChargeAmountNGN(order);
+  return {
+    kind: "order",
+    entityId: order.id,
+    amount: currency === "USD" ? rtwChargeAmountForeign(order, "USD", lockedFxFromOrder(order)) : amountNGN,
+    currency,
+    amountNGN,
+  };
 }
 
 async function applyOrder(charge: RollapayCharge, paid: PaidCharge): Promise<boolean> {

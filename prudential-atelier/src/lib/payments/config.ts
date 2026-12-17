@@ -76,6 +76,11 @@ export async function getRollapaySecret(): Promise<string | null> {
   return getDashboardSecret("rollapay_secret_key");
 }
 
+/** Only for Rolla's popup (card and the other methods on our own page). Starts pk_test_ or pk_live_. */
+export async function getRollapayPublicKey(): Promise<string | null> {
+  return getDashboardSecret("rollapay_public_key");
+}
+
 /** The "signing key" beside the webhook URL in the Rolla dashboard. Test and live differ. */
 export async function getRollapayWebhookSecret(): Promise<string | null> {
   return getDashboardSecret("rollapay_webhook_secret");
@@ -176,19 +181,23 @@ export async function getSupportedGateways(
     isUsableCredential(monnifySecret) &&
     isUsableCredential(monnifyContract);
 
+  // In the shop, Rolla confirms transfers itself, so the receipt-upload transfer goes
+  // wherever Rolla covers the currency. Pounds (which Rolla lacks) keep it.
+  const rollaReplacesManual = businessLine === "RTW" && rollapayReady;
+
   const out: PaymentGatewayType[] = [];
   if (currency === "NGN") {
     if (paystackReady) out.push("PAYSTACK");
     if (flutterwaveReady) out.push("FLUTTERWAVE");
     if (monnifyReady) out.push("MONNIFY");
     if (rollapayReady) out.push("ROLLAPAY");
-    if (bankReady) out.push("BANK_TRANSFER");
+    if (bankReady && !rollaReplacesManual) out.push("BANK_TRANSFER");
   } else if (currency === "USD" || currency === "GBP") {
     if (paystackReady) out.push("PAYSTACK");
     if (flutterwaveReady) out.push("FLUTTERWAVE");
     if (stripeReady) out.push("STRIPE");
     if (rollapayReady) out.push("ROLLAPAY");
-    if (bankReady) out.push("BANK_TRANSFER");
+    if (bankReady && !rollaReplacesManual) out.push("BANK_TRANSFER");
   }
   return out;
 }
@@ -204,9 +213,10 @@ export async function getPublicPaymentConfig(businessLine: BusinessLineCode = "R
     paystack: string;
     flutterwave: string;
     stripe: string;
+    rollapay: string;
   };
 }> {
-  const [bankNgn, bankUsd, bankGbp, ngn, usd, gbp, paystackPk, flutterwavePk, stripePk, paystackUsd, paystackGbp] = await Promise.all([
+  const [bankNgn, bankUsd, bankGbp, ngn, usd, gbp, paystackPk, flutterwavePk, stripePk, paystackUsd, paystackGbp, rollapayPk] = await Promise.all([
     resolvePublicBankAccount("NGN", businessLine),
     resolvePublicBankAccount("USD", businessLine),
     resolvePublicBankAccount("GBP", businessLine),
@@ -218,6 +228,7 @@ export async function getPublicPaymentConfig(businessLine: BusinessLineCode = "R
     getStripePublicKey(),
     paystackChargeCurrency("USD"),
     paystackChargeCurrency("GBP"),
+    getRollapayPublicKey(),
   ]);
 
   const accounts: Partial<Record<PaymentCurrency, PublicBankAccount>> = {};
@@ -235,6 +246,7 @@ export async function getPublicPaymentConfig(businessLine: BusinessLineCode = "R
       paystack: isUsableCredential(paystackPk) ? paystackPk! : "",
       flutterwave: isUsableCredential(flutterwavePk) ? flutterwavePk! : "",
       stripe: isUsableCredential(stripePk) ? stripePk! : "",
+      rollapay: isUsableCredential(rollapayPk) && /^pk_(test|live)_/.test(rollapayPk!.trim()) ? rollapayPk!.trim() : "",
     },
   };
 }

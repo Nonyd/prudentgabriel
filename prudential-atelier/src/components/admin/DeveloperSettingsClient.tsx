@@ -73,13 +73,14 @@ const GATEWAYS = [
     ],
   },
   {
-    // Rolla's public key is only for its popup; the hosted page needs these two.
+    // Transfers need the first two. The public key adds the card popup on our own page.
     id: "rollapay" as const,
     title: "Rolla Pay",
     publicKey: "rollapay_secret_key",
     secretKey: "rollapay_webhook_secret",
     publicLabel: "Secret key",
     secretLabel: "Webhook signing key",
+    extraKeys: [{ key: "rollapay_public_key", label: "Public key (pk_…), for card and other methods on our page" }],
   },
 ];
 

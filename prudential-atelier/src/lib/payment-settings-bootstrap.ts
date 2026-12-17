@@ -31,6 +31,7 @@ const PAYMENT_SETTING_DEFS: {
   // Off until Rolla enables dollar cards on the account; otherwise every charge fails CURRENCY_NOT_SUPPORTED.
   { key: "rollapay_usd_enabled", value: "false", label: "Rolla Pay can charge US dollars (only once Rolla has enabled USD on the account)", type: SettingType.BOOLEAN, isPublic: false, sortOrder: 18 },
   { key: "rollapay_secret_key", value: "", label: "Rolla Pay Secret Key", type: SettingType.PASSWORD, isPublic: false, sortOrder: 19 },
+  { key: "rollapay_public_key", value: "", label: "Rolla Pay Public Key (pk_…, for the card popup)", type: SettingType.TEXT, isPublic: false, sortOrder: 19 },
   { key: "rollapay_webhook_secret", value: "", label: "Rolla Pay Webhook Signing Key", type: SettingType.PASSWORD, isPublic: false, sortOrder: 24 },
   { key: "bespoke_deposit_percent", value: "70", label: "Default bespoke deposit %", type: SettingType.NUMBER, isPublic: false, sortOrder: 25 },
   { key: "alteration_warranty_days", value: "30", label: "Alteration warranty (days)", type: SettingType.NUMBER, isPublic: false, sortOrder: 26 },

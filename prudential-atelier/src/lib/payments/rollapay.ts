@@ -93,39 +93,36 @@ const CLIENT_ERROR_CODES = new Set([
   "PAYMENT_METHOD_UNAVAILABLE",
 ]);
 
-export async function initializeTransaction(params: {
-  reference: string;
-  charge: RollapayCharge;
-  email: string;
-  name: string;
-  phone?: string | null;
-  description: string;
-}): Promise<{ checkoutUrl: string; reference: string }> {
+type RollapayCustomer = { email: string; name: string; phone?: string | null };
+
+function customerBody(c: RollapayCustomer) {
+  return {
+    email: c.email,
+    name: c.name.replace(/[<>]/g, "").trim() || "Client",
+    ...(c.phone?.trim() ? { phone: c.phone.trim() } : {}),
+  };
+}
+
+/** Where Rolla sends the client back. No query string of our own: Rolla adds ?reference=…&status=…. */
+function returnUrl(charge: RollapayCharge): string {
+  return `${getPublicAppUrl()}/api/payment/rollapay/return/${charge.kind}/${encodeURIComponent(charge.entityId)}`;
+}
+
+async function postToRolla<T>(
+  path: string,
+  body: Record<string, unknown>,
+  charge: RollapayCharge,
+  isOk: (data: T | undefined) => boolean,
+): Promise<T> {
   const secret = await getRollapaySecret();
   if (!secret) throw new Error("Rolla Pay secret key is not configured");
 
-  const { charge } = params;
-  // No query string of our own: Rolla adds ?reference=…&status=… to this URL.
-  const callbackUrl = `${getPublicAppUrl()}/api/payment/rollapay/return/${charge.kind}/${encodeURIComponent(charge.entityId)}`;
-
   let res: Response;
   try {
-    res = await fetch(`${ROLLAPAY_API}/transaction/checkout`, {
+    res = await fetch(`${ROLLAPAY_API}${path}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        amount: Math.round(charge.amount * 100) / 100,
-        currency: charge.currency,
-        customer: {
-          email: params.email,
-          name: params.name.replace(/[<>]/g, "").trim() || "Client",
-          ...(params.phone?.trim() ? { phone: params.phone.trim() } : {}),
-        },
-        reference: params.reference,
-        callbackUrl,
-        description: params.description.slice(0, 500),
-        metadata: signRollapayCharge(params.reference, charge),
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(20_000),
     });
   } catch (e) {
@@ -135,27 +132,129 @@ export async function initializeTransaction(params: {
     throw e;
   }
 
-  const json = await parseJsonResponse<{
-    success?: boolean;
-    code?: string;
-    message?: string;
-    data?: { reference?: string; checkout_url?: string };
-  }>(res, "Rolla Pay");
-
-  if (!res.ok || !json.success || !json.data?.checkout_url) {
+  const json = await parseJsonResponse<{ success?: boolean; code?: string; message?: string; data?: T }>(
+    res,
+    "Rolla Pay",
+  );
+  if (!res.ok || !json.success || !isOk(json.data)) {
     const detail = json.message ?? `HTTP ${res.status}`;
     if (json.code && CLIENT_ERROR_CODES.has(json.code)) throw new Error(detail);
     await logError({
       severity: "WARNING",
       errorType: "ROLLAPAY_INIT",
-      message: `${res.status} ${json.code ?? ""} ${detail}`.trim(),
+      message: `${path} ${res.status} ${json.code ?? ""} ${detail}`.trim(),
       orderId: charge.entityId,
     });
     throw new Error("Rolla Pay could not start this payment. Please choose another payment method.");
   }
-
-  return { checkoutUrl: json.data.checkout_url, reference: json.data.reference ?? params.reference };
+  return json.data as T;
 }
+
+type StartParams = {
+  reference: string;
+  charge: RollapayCharge;
+  customer: RollapayCustomer;
+  description: string;
+};
+
+/** Rolla's hosted page: the client leaves the site and comes back through returnUrl. */
+export async function initializeTransaction(
+  params: StartParams,
+): Promise<{ checkoutUrl: string; reference: string }> {
+  const { charge } = params;
+  const data = await postToRolla<{ reference?: string; checkout_url?: string }>(
+    "/transaction/checkout",
+    {
+      amount: Math.round(charge.amount * 100) / 100,
+      currency: charge.currency,
+      customer: customerBody(params.customer),
+      reference: params.reference,
+      callbackUrl: returnUrl(charge),
+      description: params.description.slice(0, 500),
+      metadata: signRollapayCharge(params.reference, charge),
+    },
+    charge,
+    (d) => Boolean(d?.checkout_url),
+  );
+  return { checkoutUrl: data.checkout_url!, reference: data.reference ?? params.reference };
+}
+
+export type RollapayTransferAccount = {
+  reference: string;
+  accountNumber: string;
+  bankName: string;
+  accountName: string;
+  /** The exact naira to send. */
+  amount: number;
+  expiresAt: string | null;
+};
+
+/**
+ * A one-off account number for this payment, shown on our own page. It
+ * expires (30 minutes by default); the payment then fails and a new one is
+ * needed. Naira only.
+ */
+export async function initiateBankTransfer(params: StartParams): Promise<RollapayTransferAccount> {
+  const { charge } = params;
+  if (charge.currency !== "NGN") throw new Error("Bank transfer is only available in naira");
+  const data = await postToRolla<{
+    reference?: string;
+    account_number?: string;
+    bank_name?: string;
+    account_name?: string;
+    amount?: number | string;
+    expires_at?: string;
+  }>(
+    "/transaction/initiate",
+    {
+      reference: params.reference,
+      amount: Math.round(charge.amount * 100) / 100,
+      currency: "NGN",
+      channel: "bank_transfer",
+      customer: customerBody(params.customer),
+      callbackUrl: returnUrl(charge),
+      description: params.description.slice(0, 500),
+      metadata: signRollapayCharge(params.reference, charge),
+    },
+    charge,
+    (d) => Boolean(d?.account_number && d.bank_name),
+  );
+  const amount = Number(data.amount);
+  return {
+    reference: data.reference ?? params.reference,
+    accountNumber: data.account_number!,
+    bankName: data.bank_name!,
+    accountName: data.account_name ?? "",
+    // The amount to show is the amount we asked for, whatever unit Rolla echoes it in.
+    amount: Number.isFinite(amount) && amount > 0 ? rollapayPaidMajor(amount, charge.amount) : charge.amount,
+    expiresAt: data.expires_at ?? null,
+  };
+}
+
+/**
+ * What the browser needs to open Rolla's popup over our page. Nothing is sent
+ * to Rolla yet: the popup creates the transaction itself, with this reference
+ * and our signed metadata. The popup's own success callback proves nothing;
+ * the reference is verified on the server before anything is fulfilled.
+ */
+export function popupTransaction(params: StartParams & { publicKey: string }) {
+  const { charge, customer } = params;
+  const name = customerBody(customer).name;
+  const [firstName, ...rest] = name.split(/\s+/);
+  return {
+    key: params.publicKey,
+    ref: params.reference,
+    email: customer.email,
+    amount: Math.round(charge.amount * 100) / 100,
+    currency: charge.currency,
+    firstName: firstName ?? "",
+    lastName: rest.join(" "),
+    ...(customer.phone?.trim() ? { phone: customer.phone.trim() } : {}),
+    metadata: signRollapayCharge(params.reference, charge),
+  };
+}
+
+export type RollapayPopupTransaction = ReturnType<typeof popupTransaction>;
 
 export type RollapayTransaction = {
   /** pending | requires_action | processing | successful | failed, or not_found */

@@ -170,6 +170,14 @@ export const CREDENTIAL_CATALOG: readonly CredentialCatalogEntry[] = [
     note: "Dashboard only. The env value is read once, by the copy button in Developer settings.",
   },
   {
+    id: "rollapay_public_key",
+    settingKey: "rollapay_public_key",
+    envKeys: ["ROLLAPAY_PUBLIC_KEY"],
+    home: "database",
+    runtime: "database",
+    note: "Dashboard only. Opens Rolla's card popup in the browser; safe to show to clients.",
+  },
+  {
     id: "rollapay_webhook_secret",
     settingKey: "rollapay_webhook_secret",
     envKeys: ["ROLLAPAY_WEBHOOK_SECRET"],

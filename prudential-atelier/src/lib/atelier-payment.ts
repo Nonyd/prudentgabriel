@@ -146,9 +146,7 @@ export async function initializeBespokeGatewayPayment(params: {
           currency,
           amountNGN: payAmountNGN,
         },
-        email,
-        name,
-        phone: order.clientPhone,
+        customer: { email, name, phone: order.clientPhone },
         description: `Prudential Atelier bespoke order ${order.orderRef}`,
       });
       return { ok: true, data: { paymentUrl: init.checkoutUrl, reference, amountNGN: payAmountNGN } };

@@ -30,6 +30,7 @@ export const DEVELOPER_SETTING_KEYS = new Set<string>([
   "monnify_contract_code",
   "monnify_environment",
   "rollapay_secret_key",
+  "rollapay_public_key",
   "rollapay_webhook_secret",
   "resend_api_key",
   "resend_webhook_secret",

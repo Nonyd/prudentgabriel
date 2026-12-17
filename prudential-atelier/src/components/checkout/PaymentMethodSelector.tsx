@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import clsx from "clsx";
-import { Building2, Landmark, Upload } from "lucide-react";
+import { Building2, CreditCard, Landmark, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import type { PaymentCurrency, PaymentGatewayType } from "@/lib/payments/index";
 import { formatPrice } from "@/lib/currency";
@@ -26,7 +26,14 @@ type Props = {
   paymentReference?: string | null;
   amountNGN?: number | null;
   receiptUploadUrl?: string | null;
+  /** Rolla in naira: a one-off account on this page (the default), or its card/other-methods popup. */
+  rollaMode?: RollaMode;
+  onRollaMode?: (mode: RollaMode) => void;
+  /** Whether Rolla's card window is set up (it needs the public key). */
+  onRollaCardAvailable?: (available: boolean) => void;
 };
+
+export type RollaMode = "transfer" | "popup";
 
 const GATEWAY_META: Record<
   Exclude<PaymentGatewayType, "BANK_TRANSFER">,
@@ -50,10 +57,8 @@ const GATEWAY_META: Record<
     subtitle: "Pay from your Nigerian bank",
     badge: "NGN",
   },
-  ROLLAPAY: {
-    title: "Instant bank transfer",
-    subtitle: "Transfer to a one-time account, confirmed automatically · Rolla Pay",
-  },
+  // Drawn by rollaOption below.
+  ROLLAPAY: { title: "Bank transfer", subtitle: "" },
 };
 
 export function PaymentMethodSelector({
@@ -68,6 +73,9 @@ export function PaymentMethodSelector({
   paymentReference,
   amountNGN,
   receiptUploadUrl,
+  rollaMode = "transfer",
+  onRollaMode,
+  onRollaCardAvailable,
 }: Props) {
   const { status } = useSession();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -76,6 +84,7 @@ export function PaymentMethodSelector({
   const [gateways, setGateways] = useState<PaymentGatewayType[]>([]);
   const [bank, setBank] = useState<PublicBankAccount | null>(null);
   const [paystackChargesIn, setPaystackChargesIn] = useState<PaymentCurrency>(currency);
+  const [rollaPopup, setRollaPopup] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -87,10 +96,14 @@ export function PaymentMethodSelector({
         accounts?: Partial<Record<PaymentCurrency, PublicBankAccount>>;
         gateways?: Record<PaymentCurrency, PaymentGatewayType[]>;
         paystackChargesIn?: Record<PaymentCurrency, PaymentCurrency>;
+        publicKeys?: { rollapay?: string };
       }) => {
         if (cancelled) return;
         setBank(data.accounts?.[currency] ?? null);
-        setGateways(data.gateways?.[currency] ?? []);
+        // Rolla first: it is the house's own way to pay.
+        const list = data.gateways?.[currency] ?? [];
+        setGateways(list.includes("ROLLAPAY") ? ["ROLLAPAY", ...list.filter((g) => g !== "ROLLAPAY")] : list);
+        setRollaPopup(Boolean(data.publicKeys?.rollapay));
         setPaystackChargesIn(data.paystackChargesIn?.[currency] ?? currency);
         setLoaded(true);
       })
@@ -107,6 +120,63 @@ export function PaymentMethodSelector({
   }, [currency, businessLine]);
 
   const paystackInNaira = currency !== "NGN" && paystackChargesIn === "NGN";
+
+  useEffect(() => {
+    onRollaCardAvailable?.(rollaPopup);
+  }, [rollaPopup, onRollaCardAvailable]);
+
+  // Bank transfer through Rolla is the default whenever it is offered.
+  useEffect(() => {
+    if (!loaded || selected || !gateways.includes("ROLLAPAY")) return;
+    onSelect("ROLLAPAY");
+    onRollaMode?.(currency === "NGN" ? "transfer" : "popup");
+  }, [loaded, selected, gateways, currency, onSelect, onRollaMode]);
+
+  function rollaOption(mode: RollaMode, title: string, subtitle: string, icon: "bank" | "card") {
+    const isSelected = selected === "ROLLAPAY" && (currency !== "NGN" || rollaMode === mode);
+    return (
+      <button
+        key={`ROLLAPAY-${mode}`}
+        type="button"
+        onClick={() => {
+          onSelect("ROLLAPAY");
+          onRollaMode?.(mode);
+        }}
+        className={clsx(
+          "flex w-full items-start gap-3 rounded-none border p-4 text-left transition-colors",
+          isSelected ? "border-[1.5px] border-choc bg-[rgba(68,41,19,0.04)]" : "border-[0.5px] border-sand bg-bg-card",
+        )}
+      >
+        <span
+          className={clsx(
+            "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+            isSelected ? "border-nut bg-nut" : "border-sand",
+          )}
+        >
+          {isSelected ? <span className="h-1.5 w-1.5 rounded-full bg-cream" /> : null}
+        </span>
+        {icon === "bank" ? (
+          <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
+        ) : (
+          <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-body text-base text-choc">{title}</p>
+            <span className="font-sans text-[10px] uppercase text-text-light">{currency}</span>
+          </div>
+          <p className="mt-0.5 font-body text-sm text-text-light">{subtitle}</p>
+          {icon === "card" ? (
+            <GatewayPaymentMarks
+              gateway="ROLLAPAY"
+              currency={currency}
+              className="mt-2.5 flex flex-wrap items-center gap-1 text-choc"
+            />
+          ) : null}
+        </div>
+      </button>
+    );
+  }
 
   async function uploadReceipt(file: File) {
     if (!onReceiptUploaded) return;
@@ -257,6 +327,25 @@ export function PaymentMethodSelector({
             );
           }
 
+          if (gw === "ROLLAPAY") {
+            if (currency !== "NGN") {
+              return rollaOption("popup", "Card", "Visa, Mastercard · secure Rolla Pay window, on this page", "card");
+            }
+            return (
+              <div key={gw} className="space-y-3">
+                {rollaOption(
+                  "transfer",
+                  "Bank transfer",
+                  "Pay into an account made for this order. Confirmed automatically, no receipt needed.",
+                  "bank",
+                )}
+                {rollaPopup
+                  ? rollaOption("popup", "Card, PalmPay and more", "Secure Rolla Pay window, on this page", "card")
+                  : null}
+              </div>
+            );
+          }
+
           const meta = GATEWAY_META[gw];
           const isSelected = selected === gw;
           const badge =
@@ -266,16 +355,13 @@ export function PaymentMethodSelector({
                 : "USD"
               : gw === "PAYSTACK"
                 ? paystackChargesIn
-                : gw === "FLUTTERWAVE" || gw === "ROLLAPAY"
+                : gw === "FLUTTERWAVE"
                   ? currency
                   : meta.badge;
-          // Rolla takes naira by transfer and dollars by card.
-          const rollaCard = gw === "ROLLAPAY" && currency !== "NGN";
-          const bankStyle = gw === "MONNIFY" || (gw === "ROLLAPAY" && !rollaCard);
-          const title = rollaCard ? "International card" : meta.title;
-          const subtitle = rollaCard
-            ? "Visa, Mastercard · Rolla Pay"
-            : gw === "PAYSTACK" && currency !== "NGN"
+          const bankStyle = gw === "MONNIFY";
+          const title = meta.title;
+          const subtitle =
+            gw === "PAYSTACK" && currency !== "NGN"
               ? paystackInNaira
                 ? "Visa, Mastercard · charged in naira"
                 : "Visa, Mastercard"
