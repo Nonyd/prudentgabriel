@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { PaymentMethodSelector } from "@/components/checkout/PaymentMethodSelector";
+import { PaymentMethodSelector, type RollaMode } from "@/components/checkout/PaymentMethodSelector";
+import { useRollaPayment } from "@/components/payment/useRollaPayment";
+import type { RollaPayStart } from "@/lib/payments/rollapay-start";
 import { StripePayBlock } from "@/components/checkout/StripePayBlock";
 import type { PaymentCurrency, PaymentGatewayType } from "@/lib/payments/index";
 import { convertAtLockedRate } from "@/lib/fx";
@@ -64,6 +66,26 @@ export function BespokePayClient({ order }: { order: BespokePayView }) {
   );
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
   const [stripePk, setStripePk] = useState("");
+  const [rollaMode, setRollaMode] = useState<RollaMode>("transfer");
+  const [rollaCard, setRollaCard] = useState(false);
+  const rolla = useRollaPayment({
+    pendingType: "bespoke",
+    cardAvailable: rollaCard,
+    start: async (mode) => {
+      const res = await fetch(`/api/bespoke/${order.id}/initialize-payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: amountNGN, currency: payCurrency, gateway: "ROLLAPAY", rollaMode: mode }),
+      });
+      const data = (await res.json()) as { rolla?: RollaPayStart; error?: string };
+      const started = data.rolla;
+      if (!res.ok || !started) throw new Error(data.error ?? "Could not start payment");
+      return started;
+    },
+    onPaid: (reference) => {
+      window.location.href = `/payment/success?type=bespoke&orderId=${encodeURIComponent(order.id)}&reference=${encodeURIComponent(reference)}`;
+    },
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -128,6 +150,12 @@ export function BespokePayClient({ order }: { order: BespokePayView }) {
         const data = (await res.json()) as { redirectUrl?: string; error?: string };
         if (!res.ok) throw new Error(data.error ?? "Could not submit receipt");
         window.location.href = data.redirectUrl!;
+        return;
+      }
+
+      if (gateway === "ROLLAPAY") {
+        await rolla.begin(payCurrency === "NGN" ? rollaMode : "popup");
+        setBusy(false);
         return;
       }
 
@@ -313,12 +341,23 @@ export function BespokePayClient({ order }: { order: BespokePayView }) {
           amountNGN={amountNGN}
           paymentReference={paymentRef}
           selected={gateway}
-          onSelect={setGateway}
+          onSelect={(g) => {
+            setGateway(g);
+            if (g !== "ROLLAPAY") rolla.reset();
+          }}
+          rollaMode={rollaMode}
+          onRollaMode={(m) => {
+            setRollaMode(m);
+            rolla.reset();
+          }}
+          onRollaCardAvailable={setRollaCard}
           receiptUrl={receiptUrl}
           onReceiptUploaded={setReceiptUrl}
         />
 
-        {stripeClientSecret && stripePk ? (
+        {rolla.panel ? <div className="mt-6">{rolla.panel}</div> : null}
+
+        {rolla.active ? null : stripeClientSecret && stripePk ? (
           <StripePayBlock
             clientSecret={stripeClientSecret}
             publishableKey={stripePk}

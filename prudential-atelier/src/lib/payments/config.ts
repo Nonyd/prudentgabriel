@@ -116,10 +116,10 @@ async function rollapayOffered(currency: PaymentCurrency): Promise<boolean> {
   return on && currencyOn && isUsableCredential(secret) && isUsableCredential(webhookSecret);
 }
 
-/** In the shop, dollars are card only, and card is the popup only. */
-async function rollapayOfferedIn(currency: PaymentCurrency, businessLine: BusinessLineCode): Promise<boolean> {
+/** Dollars are card only, and card is Rolla's window over our page only (never its own page). */
+async function rollapayOfferedIn(currency: PaymentCurrency): Promise<boolean> {
   if (!(await rollapayOffered(currency))) return false;
-  if (businessLine === "RTW" && currency !== "NGN") return Boolean(await getRollapayPopupKey());
+  if (currency !== "NGN") return Boolean(await getRollapayPopupKey());
   return true;
 }
 
@@ -188,7 +188,7 @@ export async function getSupportedGateways(
     getMonnifySecret(),
     getMonnifyContractCode(),
     bankTransferAvailable(currency, businessLine),
-    rollapayOfferedIn(currency, businessLine),
+    rollapayOfferedIn(currency),
   ]);
 
   const paystackReady = paystackOn && isUsableCredential(paystackSecret) && isUsableCredential(paystackPk);
@@ -201,9 +201,9 @@ export async function getSupportedGateways(
     isUsableCredential(monnifySecret) &&
     isUsableCredential(monnifyContract);
 
-  // In the shop, Rolla confirms transfers itself, so the receipt-upload transfer goes
-  // wherever Rolla covers the currency. Pounds (which Rolla lacks) keep it.
-  const rollaReplacesManual = businessLine === "RTW" && rollapayReady;
+  // Rolla confirms transfers itself, so the receipt-upload transfer goes wherever Rolla
+  // covers the currency. Pounds (which Rolla lacks) keep it.
+  const rollaReplacesManual = rollapayReady;
 
   const out: PaymentGatewayType[] = [];
   if (currency === "NGN") {

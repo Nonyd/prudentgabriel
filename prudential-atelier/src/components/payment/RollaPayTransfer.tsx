@@ -149,7 +149,7 @@ export function RollaPayTransfer({ account, checkStatus, onPaid, onReview, onRen
         <div>
           <p className="font-display text-lg text-choc">Transfer {formatNaira(account.amount)}</p>
           <p className="mt-1 font-body text-sm leading-6 text-text-mid">
-            Send exactly this amount from your bank app to the account below. It is for this order only.
+            Send exactly this amount from your bank app to the account below. It is for this payment only.
           </p>
         </div>
       </div>

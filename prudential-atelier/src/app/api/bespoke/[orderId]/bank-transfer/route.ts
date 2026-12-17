@@ -16,7 +16,7 @@ import {
   parseBespokePaymentRef,
 } from "@/lib/bespoke-order-access";
 import { generatePaymentReference } from "@/lib/payments/index";
-import { bankTransferAvailable } from "@/lib/payments/bank-account";
+import { getSupportedGateways } from "@/lib/payments/config";
 import {
   appendPayment,
   getOrderPaymentSummary,
@@ -57,8 +57,12 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ orderId: s
   }
 
   const payCurrency = parsed.data.currency ?? "NGN";
-  if (!(await bankTransferAvailable(payCurrency, "ATELIER"))) {
-    return NextResponse.json({ error: "Bank transfer is not available for this currency" }, { status: 400 });
+  // Offered only where Rolla does not confirm transfers itself (and an account is set up).
+  if (!(await getSupportedGateways(payCurrency, "ATELIER")).includes("BANK_TRANSFER")) {
+    return NextResponse.json(
+      { error: "Receipt uploads are not taken for this currency. Please pay by bank transfer on the payment page." },
+      { status: 400 },
+    );
   }
 
   const summary = await getOrderPaymentSummary(order.id);

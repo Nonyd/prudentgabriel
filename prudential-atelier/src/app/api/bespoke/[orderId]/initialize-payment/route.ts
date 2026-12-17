@@ -9,6 +9,7 @@ const bodySchema = z.object({
   amount: z.number().positive(),
   currency: z.enum(["NGN", "USD", "GBP"]),
   gateway: z.enum(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "ROLLAPAY", "BANK_TRANSFER"]),
+  rollaMode: z.enum(["transfer", "popup"]).optional(),
 });
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ orderId: string }> }) {
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ orderId: s
     gateway,
     email: session.user.email,
     name: session.user.name ?? session.user.email.split("@")[0] ?? "Client",
+    rollaMode: parsed.data.rollaMode,
   });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });

@@ -2,7 +2,7 @@ import { OrderStatus, PaymentGateway, PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
 import { lockedFxFromOrder } from "@/lib/fx";
-import { expectedConsultationBind } from "@/lib/consultation-fees";
+import { consultationChargeIn, expectedConsultationBind } from "@/lib/consultation-fees";
 import { fulfillPaidConsultationBooking } from "@/lib/consultation-payment";
 import { fulfillPaidOrder } from "@/lib/order-payment";
 import { markRtwOrderPaymentFailed, prepareRtwPaymentAttempt } from "@/lib/checkout-reservations";
@@ -40,7 +40,18 @@ type PaidCharge = { reference: string; amount: number; currency: string };
 export async function settleRollapayReference(reference: string): Promise<RollapaySettlement> {
   const tx = await verifyTransaction(reference);
   const charge = readRollapayCharge(tx.reference, tx.metadata) ?? (await chargeFromStoredReference(tx));
-  if (!charge) return { state: "unmatched", charge: null };
+  if (!charge) {
+    // Money Rolla took that nothing here claims. A payment from another site on the same
+    // Rolla account is fine to ignore, but one of ours that lost its details must be seen.
+    if (tx.status === "successful" && /^PA-/.test(tx.reference)) {
+      await logError({
+        severity: "CRITICAL",
+        errorType: "ROLLAPAY_PAYMENT_UNMATCHED",
+        message: `Rolla Pay took ${tx.currency} ${tx.amount} (${tx.reference}) but no order, consultation or commission holds that reference. Find it in the Rolla dashboard and record it by hand.`,
+      });
+    }
+    return { state: "unmatched", charge: null };
+  }
 
   if (tx.status === "failed") {
     await applyFailure(tx.reference, charge);
@@ -96,16 +107,26 @@ export async function settleRollapayReference(reference: string): Promise<Rollap
 async function chargeFromStoredReference(tx: { reference: string; currency: string }): Promise<RollapayCharge | null> {
   const currency = tx.currency.toUpperCase();
   if (currency !== "NGN" && currency !== "USD") return null;
+
   const order = await prisma.order.findFirst({ where: { paymentRef: tx.reference, paymentGateway: GATEWAY } });
-  if (!order) return null;
-  const amountNGN = rtwChargeAmountNGN(order);
-  return {
-    kind: "order",
-    entityId: order.id,
-    amount: currency === "USD" ? rtwChargeAmountForeign(order, "USD", lockedFxFromOrder(order)) : amountNGN,
-    currency,
-    amountNGN,
-  };
+  if (order) {
+    const amountNGN = rtwChargeAmountNGN(order);
+    return {
+      kind: "order",
+      entityId: order.id,
+      amount: currency === "USD" ? rtwChargeAmountForeign(order, "USD", lockedFxFromOrder(order)) : amountNGN,
+      currency,
+      amountNGN,
+    };
+  }
+
+  const booking = await prisma.consultationBooking.findFirst({ where: { paymentRef: tx.reference } });
+  if (booking) {
+    const charge = await consultationChargeIn(booking, currency);
+    if (!charge) return null;
+    return { kind: "consultation", entityId: booking.id, amount: charge.major, currency, amountNGN: booking.feeNGN };
+  }
+  return null;
 }
 
 async function applyOrder(charge: RollapayCharge, paid: PaidCharge): Promise<boolean> {

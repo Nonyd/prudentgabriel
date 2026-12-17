@@ -6,7 +6,7 @@ import { generatePaymentReference, type PaymentGatewayType } from "@/lib/payment
 import { initializeTransaction as initPaystack } from "@/lib/payments/paystack";
 import { initializeTransaction as initFlutterwave } from "@/lib/payments/flutterwave";
 import { initializeTransaction as initMonnify } from "@/lib/payments/monnify";
-import { initializeTransaction as initRollapay } from "@/lib/payments/rollapay";
+import { RollaStartError, startRollaOnPage, type RollaPayMode, type RollaPayStart } from "@/lib/payments/rollapay-start";
 import { paymentInitHttpStatus } from "@/lib/payments/init-error";
 import { createBespokePaymentIntent } from "@/lib/payments/stripe";
 import { getStripePublicKey, getSupportedGateways, paystackChargeCurrency } from "@/lib/payments/config";
@@ -38,6 +38,8 @@ export type BespokeGatewayInit = {
   publishableKey?: string;
   reference: string;
   amountNGN: number;
+  /** Rolla, on our page: the one-off account or the card window to open. */
+  rolla?: RollaPayStart;
 };
 
 export async function initializeBespokeGatewayPayment(params: {
@@ -47,6 +49,8 @@ export async function initializeBespokeGatewayPayment(params: {
   gateway: Exclude<PaymentGatewayType, "BANK_TRANSFER">;
   email: string;
   name: string;
+  /** Rolla only: bank transfer (naira, the default) or the card window. */
+  rollaMode?: RollaPayMode;
 }): Promise<{ ok: true; data: BespokeGatewayInit } | { ok: false; status: number; error: string }> {
   const { order, email, name } = params;
   const currency = asShopPayCurrency(params.currency);
@@ -137,7 +141,8 @@ export async function initializeBespokeGatewayPayment(params: {
 
   if (params.gateway === "ROLLAPAY") {
     try {
-      const init = await initRollapay({
+      const rolla = await startRollaOnPage({
+        mode: params.rollaMode ?? (currency === "NGN" ? "transfer" : "popup"),
         reference,
         charge: {
           kind: "bespoke",
@@ -149,10 +154,10 @@ export async function initializeBespokeGatewayPayment(params: {
         customer: { email, name, phone: order.clientPhone },
         description: `Prudential Atelier bespoke order ${order.orderRef}`,
       });
-      return { ok: true, data: { paymentUrl: init.checkoutUrl, reference, amountNGN: payAmountNGN } };
+      return { ok: true, data: { reference, amountNGN: payAmountNGN, rolla } };
     } catch (e) {
       const error = e instanceof Error ? e.message : "Payment could not be started";
-      return { ok: false, status: paymentInitHttpStatus(error), error };
+      return { ok: false, status: e instanceof RollaStartError ? 400 : paymentInitHttpStatus(error), error };
     }
   }
 

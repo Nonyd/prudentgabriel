@@ -336,7 +336,7 @@ export function PaymentMethodSelector({
                 {rollaOption(
                   "transfer",
                   "Bank transfer",
-                  "Pay into an account made for this order. Confirmed automatically, no receipt needed.",
+                  "Pay into an account made just for this payment. Confirmed automatically, no receipt needed.",
                   "bank",
                 )}
                 {rollaPopup

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import clsx from "clsx";
 import { Check } from "lucide-react";
@@ -21,7 +21,9 @@ import {
 import { consultationTermsText } from "@/lib/consultation-enquiry-shared";
 import type { ConsultationFeeQuote } from "@/lib/consultation-fees";
 import { StripePayBlock } from "@/components/checkout/StripePayBlock";
-import { PaymentMethodSelector } from "@/components/checkout/PaymentMethodSelector";
+import { PaymentMethodSelector, type RollaMode } from "@/components/checkout/PaymentMethodSelector";
+import { useRollaPayment } from "@/components/payment/useRollaPayment";
+import type { RollaPayStart } from "@/lib/payments/rollapay-start";
 import type { PaymentGatewayType } from "@/lib/payments/index";
 import { formatPrice } from "@/lib/currency";
 import { cmsGet } from "@/lib/cms-helpers";
@@ -135,6 +137,35 @@ export function ConsultationInvitationFlow({
   const [bookingNumber, setBookingNumber] = useState<string | null>(null);
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
   const [stripePk, setStripePk] = useState("");
+  const [rollaMode, setRollaMode] = useState<RollaMode>("transfer");
+  const [rollaCard, setRollaCard] = useState(false);
+  /** The booking made on the first try; a second try (popup closed, account expired) pays the same one. */
+  const booked = useRef<{ id: string; number: string } | null>(null);
+  const rolla = useRollaPayment({
+    pendingType: "consultation",
+    cardAvailable: rollaCard,
+    start: async (mode) => {
+      const b = booked.current;
+      if (!b) throw new Error("Please try again");
+      const res = await fetch("/api/consultations/payment/rollapay/initiate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId: b.id,
+          currency,
+          mode,
+          guestEmail: session?.user ? undefined : invitation.clientEmail,
+        }),
+      });
+      const data = (await res.json()) as RollaPayStart & { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Could not start payment");
+      return data;
+    },
+    onPaid: () => {
+      const b = booked.current;
+      if (b) window.location.href = `/consultation/success?booking=${encodeURIComponent(b.number)}`;
+    },
+  });
   const minDate = useMemo(() => addDaysToWatYmd(getWatYmd(), 3), []);
   const paymentRef = useMemo(
     () => `PA-CONSULT-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
@@ -195,6 +226,7 @@ export function ConsultationInvitationFlow({
       return;
     }
     setSubmitting(true);
+    let bookingIdForPay: string;
     try {
       const body = {
         enquiryToken: invitation.token,
@@ -217,18 +249,25 @@ export function ConsultationInvitationFlow({
         attribution: readHeldAttribution() ?? undefined,
       };
 
-      const cr = await fetch("/api/consultations/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const cj = (await cr.json()) as { bookingId?: string; bookingNumber?: string; error?: unknown };
-      if (cr.status === 409) {
-        throw new Error(typeof cj.error === "string" ? `${cj.error} Please reload the page.` : "Please reload the page.");
+      if (!booked.current) {
+        const cr = await fetch("/api/consultations/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const cj = (await cr.json()) as { bookingId?: string; bookingNumber?: string; error?: unknown };
+        if (cr.status === 409) {
+          throw new Error(typeof cj.error === "string" ? `${cj.error} Please reload the page.` : "Please reload the page.");
+        }
+        if (!cr.ok) throw new Error(typeof cj.error === "string" ? cj.error : "Could not create booking");
+        // Only Rolla pays again from this page; every other method leaves it.
+        if (gateway === "ROLLAPAY") booked.current = { id: cj.bookingId!, number: cj.bookingNumber! };
+        setBookingNumber(cj.bookingNumber!);
+        bookingIdForPay = cj.bookingId!;
+      } else {
+        bookingIdForPay = booked.current.id;
       }
-      if (!cr.ok) throw new Error(typeof cj.error === "string" ? cj.error : "Could not create booking");
-      const bid = cj.bookingId!;
-      setBookingNumber(cj.bookingNumber!);
+      const bid = bookingIdForPay;
 
       const guestEmail = session?.user ? undefined : invitation.clientEmail;
 
@@ -266,7 +305,9 @@ export function ConsultationInvitationFlow({
       }
       if (gateway === "MONNIFY") return await redirectVia("/api/consultations/payment/monnify/initiate", {}, "checkoutUrl");
       if (gateway === "ROLLAPAY") {
-        return await redirectVia("/api/consultations/payment/rollapay/initiate", { currency }, "checkoutUrl");
+        await rolla.begin(currency === "NGN" ? rollaMode : "popup");
+        setSubmitting(false);
+        return;
       }
       if (gateway === "BANK_TRANSFER") {
         if (!receiptUrl) throw new Error("Upload your payment receipt");
@@ -679,13 +720,22 @@ export function ConsultationInvitationFlow({
               onSelect={(g) => {
                 setGateway(g);
                 if (g !== "BANK_TRANSFER") setReceiptUrl(null);
+                if (g !== "ROLLAPAY") rolla.reset();
               }}
+              rollaMode={rollaMode}
+              onRollaMode={(m) => {
+                setRollaMode(m);
+                rolla.reset();
+              }}
+              onRollaCardAvailable={setRollaCard}
               receiptUrl={receiptUrl}
               onReceiptUploaded={setReceiptUrl}
               guestEmail={invitation.clientEmail}
             />
 
-            {stripeClientSecret && stripePk ? (
+            {rolla.panel}
+
+            {rolla.active ? null : stripeClientSecret && stripePk ? (
               <StripePayBlock clientSecret={stripeClientSecret} publishableKey={stripePk} returnUrl={stripeReturnUrl} />
             ) : (
               <div className="flex gap-3">

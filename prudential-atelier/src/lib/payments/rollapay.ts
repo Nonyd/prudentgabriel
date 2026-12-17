@@ -157,28 +157,6 @@ type StartParams = {
   description: string;
 };
 
-/** Rolla's hosted page: the client leaves the site and comes back through returnUrl. */
-export async function initializeTransaction(
-  params: StartParams,
-): Promise<{ checkoutUrl: string; reference: string }> {
-  const { charge } = params;
-  const data = await postToRolla<{ reference?: string; checkout_url?: string }>(
-    "/transaction/checkout",
-    {
-      amount: Math.round(charge.amount * 100) / 100,
-      currency: charge.currency,
-      customer: customerBody(params.customer),
-      reference: params.reference,
-      callbackUrl: returnUrl(charge),
-      description: params.description.slice(0, 500),
-      metadata: signRollapayCharge(params.reference, charge),
-    },
-    charge,
-    (d) => Boolean(d?.checkout_url),
-  );
-  return { checkoutUrl: data.checkout_url!, reference: data.reference ?? params.reference };
-}
-
 export type RollapayTransferAccount = {
   reference: string;
   accountNumber: string;

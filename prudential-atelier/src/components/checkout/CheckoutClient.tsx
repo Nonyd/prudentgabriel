@@ -15,9 +15,8 @@ import type { AddressInput } from "@/validations/order";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { StripePayBlock } from "@/components/checkout/StripePayBlock";
 import { PaymentMethodSelector, type RollaMode } from "@/components/checkout/PaymentMethodSelector";
-import { RollaPayTransfer, type RollaState } from "@/components/payment/RollaPayTransfer";
-import { openRollaPopup } from "@/lib/rollapay-popup";
-import type { RollapayPopupTransaction, RollapayTransferAccount } from "@/lib/payments/rollapay";
+import { useRollaPayment } from "@/components/payment/useRollaPayment";
+import type { RollaPayStart } from "@/lib/payments/rollapay-start";
 import { PrudentPointsPayOption } from "@/components/checkout/PrudentPointsPayOption";
 import type { PaymentGatewayType } from "@/lib/payments/index";
 import { formatPrice } from "@/lib/currency";
@@ -161,8 +160,6 @@ export function CheckoutClient() {
     null,
   );
   const [rollaMode, setRollaMode] = useState<RollaMode>("transfer");
-  const [rollaAccount, setRollaAccount] = useState<RollapayTransferAccount | null>(null);
-  const [rollaRenewing, setRollaRenewing] = useState(false);
   const [rollaCardReady, setRollaCardReady] = useState(false);
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
   const [stripePk, setStripePk] = useState("");
@@ -685,7 +682,8 @@ export function CheckoutClient() {
         return;
       }
       if (gateway === "ROLLAPAY") {
-        await startRolla(orderId, orderNumber, currency === "NGN" ? rollaMode : "popup");
+        createdOrderRef.current = { id: orderId, number: orderNumber };
+        await rolla.begin(currency === "NGN" ? rollaMode : "popup");
         setSubmitting(false);
         return;
       }
@@ -717,72 +715,27 @@ export function CheckoutClient() {
     return `/checkout/success?order=${encodeURIComponent(orderNumber)}${q}`;
   }
 
-  async function rollaStatus(orderId: string, reference: string): Promise<RollaState> {
-    const r = await fetch("/api/payment/rollapay/status", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, reference, guestEmail: guestEmail || undefined }),
-    });
-    const j = await readJsonBody(r);
-    if (!r.ok) throw new Error(jsonErrorMessage(j.error, "Could not check the payment"));
-    const state = j.state as RollaState | undefined;
-    return state === "paid" || state === "failed" || state === "review" ? state : "pending";
-  }
-
-  function rollaPendingPage(reference: string) {
-    window.location.href = `/payment/pending?via=online&type=order&reference=${encodeURIComponent(reference)}`;
-  }
-
-  /** Rolla, on this page: the one-off account (naira), or the card window over it. */
-  async function startRolla(orderId: string, orderNumber: string, mode: RollaMode) {
-    const pr = await fetch("/api/payment/rollapay/initiate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, currency, mode, guestEmail: guestEmail || undefined }),
-    });
-    const p = await readJsonBody(pr);
-    if (!pr.ok) throw new Error(jsonErrorMessage(p.error, "Could not start payment"));
-
-    if (p.mode === "transfer") {
-      setRollaAccount(p.account as RollapayTransferAccount);
-      return;
-    }
-    setRollaAccount(null);
-    const reference = await openRollaPopup(p.popup as RollapayPopupTransaction);
-    if (!reference) {
-      toast("Payment not completed. Your order is saved; you can try again.");
-      return;
-    }
-    // The popup's word is not proof. Ask Rolla through the server, briefly, then hand over to the webhook.
-    for (let i = 0; i < 10; i++) {
-      const state = await rollaStatus(orderId, reference).catch(() => "pending" as const);
-      if (state === "paid") {
-        window.location.href = successUrl(orderNumber);
-        return;
-      }
-      if (state === "failed") {
-        toast.error("The payment did not go through. Please try again or choose another method.");
-        return;
-      }
-      if (state === "review") break;
-      await new Promise((r) => setTimeout(r, 3000));
-    }
-    rollaPendingPage(reference);
-  }
-
-  async function rollaAgain(mode: RollaMode) {
-    const order = createdOrderRef.current;
-    if (!order) return;
-    setRollaRenewing(true);
-    try {
-      setRollaMode(mode);
-      await startRolla(order.id, order.number, mode);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not start payment");
-    } finally {
-      setRollaRenewing(false);
-    }
-  }
+  const rolla = useRollaPayment({
+    pendingType: "order",
+    cardAvailable: rollaCardReady,
+    statusFields: () => ({ orderId: createdOrderRef.current?.id, guestEmail: guestEmail || undefined }),
+    start: async (mode) => {
+      const order = createdOrderRef.current;
+      if (!order) throw new Error("Place the order first");
+      const pr = await fetch("/api/payment/rollapay/initiate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id, currency, mode, guestEmail: guestEmail || undefined }),
+      });
+      const p = await readJsonBody(pr);
+      if (!pr.ok) throw new Error(jsonErrorMessage(p.error, "Could not start payment"));
+      return p as unknown as RollaPayStart;
+    },
+    onPaid: () => {
+      const order = createdOrderRef.current;
+      if (order) window.location.href = successUrl(order.number);
+    },
+  });
 
   const stripeReturnUrl = useMemo(() => {
     if (!createdOrder?.number) return "";
@@ -1487,11 +1440,11 @@ export function CheckoutClient() {
                   onRollaCardAvailable={setRollaCardReady}
                   onRollaMode={(m) => {
                     setRollaMode(m);
-                    setRollaAccount(null);
+                    rolla.reset();
                   }}
                   onSelect={(g) => {
                     setGateway(g);
-                    if (g !== "ROLLAPAY") setRollaAccount(null);
+                    if (g !== "ROLLAPAY") rolla.reset();
                     clearFieldError("gateway");
                     if (g !== "BANK_TRANSFER") setReceiptUrl(null);
                   }}
@@ -1534,20 +1487,8 @@ export function CheckoutClient() {
             {isInternational && dduDisclosure ? (
               <p className="font-body text-sm leading-6 text-charcoal-mid">{dduDisclosure}</p>
             ) : null}
-            {rollaAccount && createdOrder ? (
-              <RollaPayTransfer
-                account={rollaAccount}
-                checkStatus={(reference) => rollaStatus(createdOrder.id, reference)}
-                onPaid={() => {
-                  window.location.href = successUrl(createdOrder.number);
-                }}
-                onReview={() => rollaPendingPage(rollaAccount.reference)}
-                onRenew={() => void rollaAgain("transfer")}
-                onUseCard={rollaCardReady ? () => void rollaAgain("popup") : undefined}
-                renewing={rollaRenewing}
-              />
-            ) : null}
-            {!stripeClientSecret && !rollaAccount && (
+            {rolla.panel}
+            {!stripeClientSecret && !rolla.active && (
               <div className="flex flex-col-reverse gap-3 border-t border-border pt-8 sm:flex-row sm:items-center">
                 <button
                   type="button"

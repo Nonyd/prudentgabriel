@@ -8,12 +8,13 @@ import { catchPaymentInit } from "@/lib/payments/catch-init";
 import { getSupportedGateways } from "@/lib/payments/config";
 import { generatePaymentReference } from "@/lib/payments/index";
 import { consultationGatewayEmail } from "@/lib/payments/payer-email";
-import { initializeTransaction } from "@/lib/payments/rollapay";
+import { RollaStartError, startRollaOnPage } from "@/lib/payments/rollapay-start";
 
 const bodySchema = z.object({
   bookingId: z.string().min(1),
   currency: z.enum(["NGN", "USD"]),
   guestEmail: z.string().email().optional(),
+  mode: z.enum(["transfer", "popup"]),
 });
 
 export async function POST(req: NextRequest) {
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { bookingId, currency, guestEmail } = parsed.data;
+  const { bookingId, currency, guestEmail, mode } = parsed.data;
   return catchPaymentInit(bookingId, async () => {
     const booking = await prisma.consultationBooking.findUnique({ where: { id: bookingId } });
     if (!booking || booking.paymentStatus !== PaymentStatus.PENDING) {
@@ -56,21 +57,25 @@ export async function POST(req: NextRequest) {
     const charge = await consultationChargeIn(booking, currency);
     if (!charge) return NextResponse.json({ error: "This booking is priced in another currency." }, { status: 409 });
 
-    const init = await initializeTransaction({
-      reference: generatePaymentReference("CONSULT"),
-      charge: {
-        kind: "consultation",
-        entityId: booking.id,
-        amount: charge.major,
-        currency: charge.currency,
-        amountNGN: booking.feeNGN,
-      },
-      customer: { email: consultationGatewayEmail(booking), name: booking.clientName, phone: booking.clientPhone },
-      description: `Prudential Atelier consultation ${booking.bookingNumber}`,
-    });
-
-    await prisma.consultationBooking.update({ where: { id: booking.id }, data: { paymentRef: init.reference } });
-
-    return NextResponse.json({ checkoutUrl: init.checkoutUrl });
+    try {
+      const started = await startRollaOnPage({
+        mode,
+        reference: generatePaymentReference("CONSULT"),
+        charge: {
+          kind: "consultation",
+          entityId: booking.id,
+          amount: charge.major,
+          currency: charge.currency,
+          amountNGN: booking.feeNGN,
+        },
+        customer: { email: consultationGatewayEmail(booking), name: booking.clientName, phone: booking.clientPhone },
+        description: `Prudential Atelier consultation ${booking.bookingNumber}`,
+      });
+      await prisma.consultationBooking.update({ where: { id: booking.id }, data: { paymentRef: started.reference } });
+      return NextResponse.json(started);
+    } catch (e) {
+      if (e instanceof RollaStartError) return NextResponse.json({ error: e.message }, { status: 400 });
+      throw e;
+    }
   });
 }

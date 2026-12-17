@@ -82,7 +82,6 @@ const db: any = new Proxy(
 /** What the fake Rolla says about each reference. */
 const rolla: Record<string, Row> = {};
 let rollaDown = false;
-let lastCheckout: Row | null = null;
 let lastInitiate: Row | null = null;
 globalThis.fetch = (async (url: string, init?: RequestInit) => {
   const u = String(url);
@@ -97,11 +96,6 @@ globalThis.fetch = (async (url: string, init?: RequestInit) => {
   if (!u.startsWith("https://api.rollapay.com")) return reply(200, {});
   assert(new Headers(init?.headers).get("authorization") === "Bearer sk_test_abc123", "secret key is sent");
   if (rollaDown) return reply(500, { success: false, message: "down" });
-  if (u.endsWith("/transaction/checkout")) {
-    lastCheckout = JSON.parse(String(init?.body));
-    const ref = lastCheckout!.reference;
-    return reply(200, { success: true, data: { reference: ref, checkout_url: `https://pay.rollapay.com/checkout/${ref}` } });
-  }
   if (u.endsWith("/transaction/initiate")) {
     lastInitiate = JSON.parse(String(init?.body));
     const ref = lastInitiate!.reference;
@@ -169,20 +163,11 @@ async function main() {
   assert(!(await getSupportedGateways("GBP")).includes("ROLLAPAY"), "no pounds");
   settings.rollapay_usd_enabled = "true";
   clearSettingCacheKey("rollapay_usd_enabled");
-  assert((await getSupportedGateways("USD", "ATELIER")).includes("ROLLAPAY"), "dollars once switched on");
+  assert(!(await getSupportedGateways("USD", "ATELIER")).includes("ROLLAPAY"), "dollars also wait for the card window");
   settings.rollapay_webhook_secret = "";
   clearSettingCacheKey("rollapay_webhook_secret");
   assert(!(await getSupportedGateways("NGN")).includes("ROLLAPAY"), "not offered without the webhook key");
   settings.rollapay_webhook_secret = WEBHOOK_KEY;
-
-  // Checkout request
-  const init = await lib.initializeTransaction({
-    reference: "RC", charge: charge("o1"), customer: { email: "a@b.co", name: "Ada <b>" }, description: "x",
-  });
-  assert(init.checkoutUrl.endsWith("/checkout/RC"), "checkout url");
-  assert(lastCheckout!.amount === 50_000 && lastCheckout!.currency === "NGN", "amount goes out in naira");
-  assert(!/[<>]/.test(lastCheckout!.customer.name), "Rolla refuses < and > in names");
-  assert(lastCheckout!.callbackUrl === "https://shop.test/api/payment/rollapay/return/order/o1", "callback has no query of its own");
 
   // A one-off account for a transfer on our own page
   const acct = await lib.initiateBankTransfer({
@@ -192,6 +177,8 @@ async function main() {
   assert(lastInitiate!.channel === "bank_transfer" && lastInitiate!.currency === "NGN", "a naira bank transfer");
   assert(lib.readRollapayCharge("RT1", lastInitiate!.metadata)?.entityId === "o1", "it carries our signed charge");
   assert(lastInitiate!.callbackUrl === "https://shop.test/api/payment/rollapay/return/order/o1", "and the return page");
+  await lib.initiateBankTransfer({ reference: "RT3", charge: charge("o1"), customer: { email: "a@b.co", name: "Ada <b>" }, description: "x" });
+  assert(!/[<>]/.test(lastInitiate!.customer.name), "Rolla refuses < and > in names");
   let refused = false;
   await lib
     .initiateBankTransfer({ reference: "RT2", charge: charge("o1", { currency: "USD", amount: 40 }), customer: { email: "a@b.co", name: "A" }, description: "x" })
@@ -223,7 +210,8 @@ async function main() {
   assert(!(await getSupportedGateways("NGN", "RTW")).includes("BANK_TRANSFER"), "naira shop: Rolla replaces receipts");
   assert((await getSupportedGateways("USD", "RTW")).includes("BANK_TRANSFER"), "dollar shop keeps receipts until Rolla's card window works");
   assert((await getSupportedGateways("GBP", "RTW")).includes("BANK_TRANSFER"), "pounds keep it: Rolla has none");
-  assert((await getSupportedGateways("NGN", "ATELIER")).includes("BANK_TRANSFER"), "atelier payments are not changed yet");
+  assert(!(await getSupportedGateways("NGN", "ATELIER")).includes("BANK_TRANSFER"), "consultations, commissions and invoices too");
+  assert((await getSupportedGateways("GBP", "ATELIER")).includes("BANK_TRANSFER"), "atelier pounds keep receipts");
   settings.rollapay_enabled = "false";
   clearSettingCacheKey("rollapay_enabled");
   assert((await getSupportedGateways("NGN", "RTW")).includes("BANK_TRANSFER"), "Rolla off: receipts come back");
@@ -245,6 +233,7 @@ async function main() {
   assert((await getPublicPaymentConfig("RTW")).publicKeys.rollapay === "pk_test_ours", "public key for the popup");
   assert((await getSupportedGateways("USD", "RTW")).includes("ROLLAPAY"), "dollars by card once the key is known");
   assert(!(await getSupportedGateways("USD", "RTW")).includes("BANK_TRANSFER"), "and then receipts leave the dollar shop");
+  assert((await getSupportedGateways("USD", "ATELIER")).includes("ROLLAPAY"), "and atelier dollars by card");
 
   // Settling an order, in either unit, once
   order("o1");

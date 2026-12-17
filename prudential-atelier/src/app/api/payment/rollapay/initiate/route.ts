@@ -5,11 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { lockedFxFromOrder } from "@/lib/fx";
 import { prepareRtwPaymentAttempt } from "@/lib/checkout-reservations";
 import { catchPaymentInit } from "@/lib/payments/catch-init";
-import { getRollapayPopupKey, getSupportedGateways } from "@/lib/payments/config";
+import { getSupportedGateways } from "@/lib/payments/config";
 import { generatePaymentReference } from "@/lib/payments/index";
 import { rtwGatewayEmail, rtwGatewayName } from "@/lib/payments/payer-email";
-import { initiateBankTransfer, popupTransaction } from "@/lib/payments/rollapay";
-import { logError } from "@/lib/logger";
+import { RollaStartError, startRollaOnPage } from "@/lib/payments/rollapay-start";
 import { canAcceptRtwPayment, rtwChargeAmountForeign, rtwChargeAmountNGN } from "@/lib/payments/rtw-totals";
 import { rtwOrderBelongsTo } from "@/lib/payments/rollapay-rtw";
 
@@ -53,25 +52,6 @@ export async function POST(req: NextRequest) {
     if (!(await getSupportedGateways(currency, "RTW")).includes("ROLLAPAY")) {
       return NextResponse.json({ error: "That payment method is not available for this currency" }, { status: 400 });
     }
-    if (mode === "transfer" && currency !== "NGN") {
-      return NextResponse.json({ error: "Bank transfer is only available in naira" }, { status: 400 });
-    }
-    // Never Rolla's own page in the shop: after a card payment there it does not send her back.
-    const publicKey = mode === "popup" ? await getRollapayPopupKey() : "";
-    if (mode === "popup" && !publicKey) {
-      await logError({
-        severity: "WARNING",
-        errorType: "ROLLAPAY_PUBLIC_KEY",
-        message:
-          "A client chose card, but Rolla Pay does not recognise the public key in Developer settings. Copy the public key again from the Rolla dashboard (test and live differ).",
-        orderId: order.id,
-      });
-      return NextResponse.json(
-        { error: "Card payment is not available right now. Please pay by bank transfer." },
-        { status: 400 },
-      );
-    }
-
     const prep = await prepareRtwPaymentAttempt(order.id);
     if (prep.error) return NextResponse.json({ error: prep.error }, { status: 400 });
 
@@ -96,14 +76,14 @@ export async function POST(req: NextRequest) {
       description: `Prudential Atelier order ${order.orderNumber}`,
     };
 
-    if (mode === "transfer") {
-      const account = await initiateBankTransfer(start);
-      await prisma.order.update({ where: { id: order.id }, data: { paymentRef: account.reference } });
-      return NextResponse.json({ mode, account });
+    try {
+      const started = await startRollaOnPage({ mode, ...start });
+      // Stored before she pays, so the webhook can match it even if the page is closed.
+      await prisma.order.update({ where: { id: order.id }, data: { paymentRef: started.reference } });
+      return NextResponse.json(started);
+    } catch (e) {
+      if (e instanceof RollaStartError) return NextResponse.json({ error: e.message }, { status: 400 });
+      throw e;
     }
-    const popup = popupTransaction({ ...start, publicKey });
-    // Stored before the popup opens, so the webhook can match it even if the page is closed.
-    await prisma.order.update({ where: { id: order.id }, data: { paymentRef: popup.ref } });
-    return NextResponse.json({ mode, popup });
   });
 }
