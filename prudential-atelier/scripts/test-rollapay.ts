@@ -7,6 +7,8 @@
 import "./preload-test-env";
 import crypto from "node:crypto";
 
+// CI sets this, and it makes every setting read as empty. The database here is in memory.
+delete process.env.SKIP_DB_BUILD;
 process.env.AUTH_SECRET = "test-auth-secret-for-rollapay";
 process.env.NEXT_PUBLIC_APP_URL = "https://shop.test";
 process.env.NEXTAUTH_URL = "https://shop.test";
