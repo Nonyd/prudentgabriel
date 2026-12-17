@@ -87,6 +87,13 @@ let lastInitiate: Row | null = null;
 globalThis.fetch = (async (url: string, init?: RequestInit) => {
   const u = String(url);
   const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+  if (u.startsWith("https://payment.rollapay.com/api/checkout/merchant/")) {
+    const pk = decodeURIComponent(u.split("/merchant/")[1] ?? "");
+    if (pk === "pk_test_down") return reply(502, "bad gateway");
+    return pk === "pk_test_ours"
+      ? reply(200, { success: true, data: { merchant: { name: "Prudential Atelier" }, checkout: {} } })
+      : reply(404, { success: false, status: 404, code: "NOT_FOUND", message: "Merchant not found" });
+  }
   if (!u.startsWith("https://api.rollapay.com")) return reply(200, {});
   assert(new Headers(init?.headers).get("authorization") === "Bearer sk_test_abc123", "secret key is sent");
   if (rollaDown) return reply(500, { success: false, message: "down" });
@@ -200,6 +207,9 @@ async function main() {
   assert(pop.firstName === "Ada" && !/[<>]/.test(pop.lastName), "names, cleaned");
   assert(lib.readRollapayCharge("RP1", pop.metadata)?.amount === 50_000, "the popup carries our signed charge");
   assert(!JSON.stringify(pop).includes("sk_test"), "never the secret key");
+  assert((await lib.rollapayPublicKeyKnown("pk_test_ours")) === true, "Rolla knows our public key");
+  assert((await lib.rollapayPublicKeyKnown("pk_test_stranger")) === false, "\"Merchant not found\" means a bad key");
+  assert((await lib.rollapayPublicKeyKnown("pk_test_down")) === null, "Rolla unreachable: not a verdict on the key");
 
   // The receipt-upload transfer goes where Rolla covers the shop
   rows("bankAccount").push(

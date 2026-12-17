@@ -9,10 +9,11 @@ import {
   getMonnifySecret,
   getPaystackSecret,
   getRollapaySecret,
+  getRollapayPublicKey,
   getRollapayWebhookSecret,
   getStripeSecret,
 } from "@/lib/payments/config";
-import { ROLLAPAY_API } from "@/lib/payments/rollapay";
+import { ROLLAPAY_API, rollapayPublicKeyKnown } from "@/lib/payments/rollapay";
 import { logServerError } from "@/lib/logger";
 
 const bodySchema = z.object({
@@ -104,7 +105,27 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, message: "Key accepted, but the webhook signing key is missing" });
       }
       const mode = secret.startsWith("sk_test_") ? "test" : "live";
-      return NextResponse.json({ ok: true, message: `Rolla Pay accepted the ${mode} key` });
+      const pk = (await getRollapayPublicKey())?.trim() ?? "";
+      if (!pk) {
+        return NextResponse.json({
+          ok: true,
+          message: `Rolla Pay accepted the ${mode} key. Add the public key to offer card payments on our own page.`,
+        });
+      }
+      if (!pk.startsWith(mode === "test" ? "pk_test_" : "pk_live_")) {
+        return NextResponse.json({
+          ok: false,
+          message: `The secret key is a ${mode} key but the public key is not. Use the ${mode} pair from the Rolla dashboard.`,
+        });
+      }
+      if ((await rollapayPublicKeyKnown(pk)) === false) {
+        return NextResponse.json({
+          ok: false,
+          message:
+            "The secret key works, but Rolla does not recognise the public key (\"Merchant not found\"). Copy it again from the Rolla dashboard; until then card payments use Rolla's own page.",
+        });
+      }
+      return NextResponse.json({ ok: true, message: `Rolla Pay accepted the ${mode} keys, public key included` });
     }
 
     const apiKey = await getMonnifyApiKey();

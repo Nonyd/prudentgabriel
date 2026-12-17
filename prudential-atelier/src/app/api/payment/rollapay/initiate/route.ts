@@ -8,7 +8,13 @@ import { catchPaymentInit } from "@/lib/payments/catch-init";
 import { getRollapayPublicKey, getSupportedGateways, isUsableCredential } from "@/lib/payments/config";
 import { generatePaymentReference } from "@/lib/payments/index";
 import { rtwGatewayEmail, rtwGatewayName } from "@/lib/payments/payer-email";
-import { initializeTransaction, initiateBankTransfer, popupTransaction } from "@/lib/payments/rollapay";
+import {
+  initializeTransaction,
+  initiateBankTransfer,
+  popupTransaction,
+  rollapayPublicKeyKnown,
+} from "@/lib/payments/rollapay";
+import { logError } from "@/lib/logger";
 import { canAcceptRtwPayment, rtwChargeAmountForeign, rtwChargeAmountNGN } from "@/lib/payments/rtw-totals";
 import { rtwOrderBelongsTo } from "@/lib/payments/rollapay-rtw";
 
@@ -60,6 +66,18 @@ export async function POST(req: NextRequest) {
     const publicKey = await getRollapayPublicKey();
     const popupReady = isUsableCredential(publicKey) && /^pk_(test|live)_/.test(publicKey!.trim());
     if (mode === "popup" && !popupReady) mode = "hosted";
+    // A key Rolla cannot match to the business leaves her looking at an error in the
+    // popup. Send her to Rolla's own page instead, and tell staff to fix the key.
+    if (mode === "popup" && (await rollapayPublicKeyKnown(publicKey!.trim())) === false) {
+      await logError({
+        severity: "WARNING",
+        errorType: "ROLLAPAY_PUBLIC_KEY",
+        message:
+          "Rolla Pay does not recognise the public key in Developer settings, so card payments are using Rolla's own page instead of the popup. Copy the public key again from the Rolla dashboard (test and live differ).",
+        orderId: order.id,
+      });
+      mode = "hosted";
+    }
 
     const prep = await prepareRtwPaymentAttempt(order.id);
     if (prep.error) return NextResponse.json({ error: prep.error }, { status: 400 });
