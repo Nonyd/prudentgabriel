@@ -5,15 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { lockedFxFromOrder } from "@/lib/fx";
 import { prepareRtwPaymentAttempt } from "@/lib/checkout-reservations";
 import { catchPaymentInit } from "@/lib/payments/catch-init";
-import { getRollapayPublicKey, getSupportedGateways, isUsableCredential } from "@/lib/payments/config";
+import { getRollapayPopupKey, getSupportedGateways } from "@/lib/payments/config";
 import { generatePaymentReference } from "@/lib/payments/index";
 import { rtwGatewayEmail, rtwGatewayName } from "@/lib/payments/payer-email";
-import {
-  initializeTransaction,
-  initiateBankTransfer,
-  popupTransaction,
-  rollapayPublicKeyKnown,
-} from "@/lib/payments/rollapay";
+import { initiateBankTransfer, popupTransaction } from "@/lib/payments/rollapay";
 import { logError } from "@/lib/logger";
 import { canAcceptRtwPayment, rtwChargeAmountForeign, rtwChargeAmountNGN } from "@/lib/payments/rtw-totals";
 import { rtwOrderBelongsTo } from "@/lib/payments/rollapay-rtw";
@@ -25,9 +20,8 @@ const bodySchema = z.object({
   /**
    * transfer: a one-off account shown on our page (naira).
    * popup: Rolla's card/other-methods window over our page.
-   * hosted: Rolla's own page (only when there is no public key for the popup).
    */
-  mode: z.enum(["transfer", "popup", "hosted"]).default("hosted"),
+  mode: z.enum(["transfer", "popup"]),
 });
 
 export async function POST(req: NextRequest) {
@@ -44,8 +38,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { orderId, currency, guestEmail } = parsed.data;
-  let { mode } = parsed.data;
+  const { orderId, currency, guestEmail, mode } = parsed.data;
   return catchPaymentInit(orderId, async () => {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -63,20 +56,20 @@ export async function POST(req: NextRequest) {
     if (mode === "transfer" && currency !== "NGN") {
       return NextResponse.json({ error: "Bank transfer is only available in naira" }, { status: 400 });
     }
-    const publicKey = await getRollapayPublicKey();
-    const popupReady = isUsableCredential(publicKey) && /^pk_(test|live)_/.test(publicKey!.trim());
-    if (mode === "popup" && !popupReady) mode = "hosted";
-    // A key Rolla cannot match to the business leaves her looking at an error in the
-    // popup. Send her to Rolla's own page instead, and tell staff to fix the key.
-    if (mode === "popup" && (await rollapayPublicKeyKnown(publicKey!.trim())) === false) {
+    // Never Rolla's own page in the shop: after a card payment there it does not send her back.
+    const publicKey = mode === "popup" ? await getRollapayPopupKey() : "";
+    if (mode === "popup" && !publicKey) {
       await logError({
         severity: "WARNING",
         errorType: "ROLLAPAY_PUBLIC_KEY",
         message:
-          "Rolla Pay does not recognise the public key in Developer settings, so card payments are using Rolla's own page instead of the popup. Copy the public key again from the Rolla dashboard (test and live differ).",
+          "A client chose card, but Rolla Pay does not recognise the public key in Developer settings. Copy the public key again from the Rolla dashboard (test and live differ).",
         orderId: order.id,
       });
-      mode = "hosted";
+      return NextResponse.json(
+        { error: "Card payment is not available right now. Please pay by bank transfer." },
+        { status: 400 },
+      );
     }
 
     const prep = await prepareRtwPaymentAttempt(order.id);
@@ -108,14 +101,9 @@ export async function POST(req: NextRequest) {
       await prisma.order.update({ where: { id: order.id }, data: { paymentRef: account.reference } });
       return NextResponse.json({ mode, account });
     }
-    if (mode === "popup") {
-      const popup = popupTransaction({ ...start, publicKey: publicKey!.trim() });
-      // Stored before the popup opens, so the webhook can match it even if the page is closed.
-      await prisma.order.update({ where: { id: order.id }, data: { paymentRef: popup.ref } });
-      return NextResponse.json({ mode, popup });
-    }
-    const init = await initializeTransaction(start);
-    await prisma.order.update({ where: { id: order.id }, data: { paymentRef: init.reference } });
-    return NextResponse.json({ mode, checkoutUrl: init.checkoutUrl });
+    const popup = popupTransaction({ ...start, publicKey });
+    // Stored before the popup opens, so the webhook can match it even if the page is closed.
+    await prisma.order.update({ where: { id: order.id }, data: { paymentRef: popup.ref } });
+    return NextResponse.json({ mode, popup });
   });
 }

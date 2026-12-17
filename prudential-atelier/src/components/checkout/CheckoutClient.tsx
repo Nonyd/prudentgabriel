@@ -734,7 +734,7 @@ export function CheckoutClient() {
   }
 
   /** Rolla, on this page: the one-off account (naira), or the card window over it. */
-  async function startRolla(orderId: string, orderNumber: string, mode: RollaMode | "hosted") {
+  async function startRolla(orderId: string, orderNumber: string, mode: RollaMode) {
     const pr = await fetch("/api/payment/rollapay/initiate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -745,10 +745,6 @@ export function CheckoutClient() {
 
     if (p.mode === "transfer") {
       setRollaAccount(p.account as RollapayTransferAccount);
-      return;
-    }
-    if (p.mode === "hosted") {
-      window.location.href = p.checkoutUrl as string;
       return;
     }
     setRollaAccount(null);

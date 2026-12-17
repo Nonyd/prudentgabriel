@@ -169,7 +169,7 @@ async function main() {
   assert(!(await getSupportedGateways("GBP")).includes("ROLLAPAY"), "no pounds");
   settings.rollapay_usd_enabled = "true";
   clearSettingCacheKey("rollapay_usd_enabled");
-  assert((await getSupportedGateways("USD")).includes("ROLLAPAY"), "dollars once switched on");
+  assert((await getSupportedGateways("USD", "ATELIER")).includes("ROLLAPAY"), "dollars once switched on");
   settings.rollapay_webhook_secret = "";
   clearSettingCacheKey("rollapay_webhook_secret");
   assert(!(await getSupportedGateways("NGN")).includes("ROLLAPAY"), "not offered without the webhook key");
@@ -221,7 +221,7 @@ async function main() {
     ),
   );
   assert(!(await getSupportedGateways("NGN", "RTW")).includes("BANK_TRANSFER"), "naira shop: Rolla replaces receipts");
-  assert(!(await getSupportedGateways("USD", "RTW")).includes("BANK_TRANSFER"), "dollar shop too, once Rolla takes dollars");
+  assert((await getSupportedGateways("USD", "RTW")).includes("BANK_TRANSFER"), "dollar shop keeps receipts until Rolla's card window works");
   assert((await getSupportedGateways("GBP", "RTW")).includes("BANK_TRANSFER"), "pounds keep it: Rolla has none");
   assert((await getSupportedGateways("NGN", "ATELIER")).includes("BANK_TRANSFER"), "atelier payments are not changed yet");
   settings.rollapay_enabled = "false";
@@ -236,9 +236,15 @@ async function main() {
   settings.rollapay_public_key = "sk_test_wrong_field";
   clearSettingCacheKey("rollapay_public_key");
   assert((await getPublicPaymentConfig("RTW")).publicKeys.rollapay === "", "a secret key pasted in the wrong box is never sent out");
-  settings.rollapay_public_key = "pk_test_abc";
+  settings.rollapay_public_key = "pk_test_stranger";
   clearSettingCacheKey("rollapay_public_key");
-  assert((await getPublicPaymentConfig("RTW")).publicKeys.rollapay === "pk_test_abc", "public key for the popup");
+  assert((await getPublicPaymentConfig("RTW")).publicKeys.rollapay === "", "a key Rolla does not know: no card window");
+  assert(!(await getSupportedGateways("USD", "RTW")).includes("ROLLAPAY"), "and no Rolla in dollars, which is card only");
+  settings.rollapay_public_key = "pk_test_ours";
+  clearSettingCacheKey("rollapay_public_key");
+  assert((await getPublicPaymentConfig("RTW")).publicKeys.rollapay === "pk_test_ours", "public key for the popup");
+  assert((await getSupportedGateways("USD", "RTW")).includes("ROLLAPAY"), "dollars by card once the key is known");
+  assert(!(await getSupportedGateways("USD", "RTW")).includes("BANK_TRANSFER"), "and then receipts leave the dollar shop");
 
   // Settling an order, in either unit, once
   order("o1");

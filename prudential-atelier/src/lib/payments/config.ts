@@ -1,5 +1,6 @@
 import { getDashboardSecret } from "@/lib/credential-catalog";
 import { getSetting } from "@/lib/settings";
+import { rollapayPublicKeyKnown } from "@/lib/payments/rollapay-key";
 import type { PaymentCurrency, PaymentGatewayType } from "@/lib/payments/index";
 import {
   bankTransferAvailable,
@@ -81,6 +82,18 @@ export async function getRollapayPublicKey(): Promise<string | null> {
   return getDashboardSecret("rollapay_public_key");
 }
 
+/**
+ * The public key, when Rolla's card window can use it; otherwise "". A key
+ * Rolla does not recognise opens a window that only says "We couldn't load
+ * this payment", and Rolla's own page cannot stand in for it: after a card
+ * payment there it never sends the client back. So no key, no card in the shop.
+ */
+export async function getRollapayPopupKey(): Promise<string> {
+  const pk = (await getRollapayPublicKey())?.trim() ?? "";
+  if (!isUsableCredential(pk) || !/^pk_(test|live)_/.test(pk)) return "";
+  return (await rollapayPublicKeyKnown(pk)) === false ? "" : pk;
+}
+
 /** The "signing key" beside the webhook URL in the Rolla dashboard. Test and live differ. */
 export async function getRollapayWebhookSecret(): Promise<string | null> {
   return getDashboardSecret("rollapay_webhook_secret");
@@ -101,6 +114,13 @@ async function rollapayOffered(currency: PaymentCurrency): Promise<boolean> {
     getRollapayWebhookSecret(),
   ]);
   return on && currencyOn && isUsableCredential(secret) && isUsableCredential(webhookSecret);
+}
+
+/** In the shop, dollars are card only, and card is the popup only. */
+async function rollapayOfferedIn(currency: PaymentCurrency, businessLine: BusinessLineCode): Promise<boolean> {
+  if (!(await rollapayOffered(currency))) return false;
+  if (businessLine === "RTW" && currency !== "NGN") return Boolean(await getRollapayPopupKey());
+  return true;
 }
 
 export type BankAccountDetails = PublicBankAccount;
@@ -168,7 +188,7 @@ export async function getSupportedGateways(
     getMonnifySecret(),
     getMonnifyContractCode(),
     bankTransferAvailable(currency, businessLine),
-    rollapayOffered(currency),
+    rollapayOfferedIn(currency, businessLine),
   ]);
 
   const paystackReady = paystackOn && isUsableCredential(paystackSecret) && isUsableCredential(paystackPk);
@@ -228,7 +248,7 @@ export async function getPublicPaymentConfig(businessLine: BusinessLineCode = "R
     getStripePublicKey(),
     paystackChargeCurrency("USD"),
     paystackChargeCurrency("GBP"),
-    getRollapayPublicKey(),
+    getRollapayPopupKey(),
   ]);
 
   const accounts: Partial<Record<PaymentCurrency, PublicBankAccount>> = {};
@@ -246,7 +266,7 @@ export async function getPublicPaymentConfig(businessLine: BusinessLineCode = "R
       paystack: isUsableCredential(paystackPk) ? paystackPk! : "",
       flutterwave: isUsableCredential(flutterwavePk) ? flutterwavePk! : "",
       stripe: isUsableCredential(stripePk) ? stripePk! : "",
-      rollapay: isUsableCredential(rollapayPk) && /^pk_(test|live)_/.test(rollapayPk!.trim()) ? rollapayPk!.trim() : "",
+      rollapay: rollapayPk,
     },
   };
 }
