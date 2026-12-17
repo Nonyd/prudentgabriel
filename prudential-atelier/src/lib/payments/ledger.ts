@@ -46,6 +46,8 @@ export function gatewayToPaymentMethod(gateway: PaymentGateway | null | undefine
       return PaymentMethod.STRIPE;
     case "MONNIFY":
       return PaymentMethod.MONNIFY;
+    case "ROLLAPAY":
+      return PaymentMethod.ROLLAPAY;
     case "BANK_TRANSFER":
       return PaymentMethod.BANK_TRANSFER;
     default:

@@ -55,7 +55,7 @@ Colours on screen vary between devices, and because every piece is made by hand,
 
 Prices are set in Nigerian naira and include any taxes we are required to charge, unless an invoice shows Value Added Tax separately. Delivery is charged separately, as our [Shipping Policy](/shipping-policy) explains. Prices in US dollars or British pounds are conversions at a rate locked when you check out; the naira amount on your order is the amount of the contract. Any fees your bank charges for an international payment are yours.
 
-We accept card and bank payments through Paystack, Flutterwave, Monnify and Stripe, and bank transfer to the accounts shown at checkout. A bank transfer counts as paid only when we have confirmed receipt of the funds. {{#currencies_offered}}Bank transfer is currently offered in {{currencies_offered}}.{{/currencies_offered}}
+We accept card and bank payments through Paystack, Flutterwave, Monnify, Rolla Pay and Stripe, and bank transfer to the accounts shown at checkout. A bank transfer counts as paid only when we have confirmed receipt of the funds. {{#currencies_offered}}Bank transfer is currently offered in {{currencies_offered}}.{{/currencies_offered}}
 
 If you pay without an account, we open one for you with that email address and send you a link to set your password.
 

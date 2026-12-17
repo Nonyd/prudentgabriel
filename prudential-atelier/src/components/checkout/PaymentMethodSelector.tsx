@@ -50,6 +50,10 @@ const GATEWAY_META: Record<
     subtitle: "Pay from your Nigerian bank",
     badge: "NGN",
   },
+  ROLLAPAY: {
+    title: "Instant bank transfer",
+    subtitle: "Transfer to a one-time account, confirmed automatically · Rolla Pay",
+  },
 };
 
 export function PaymentMethodSelector({
@@ -262,11 +266,16 @@ export function PaymentMethodSelector({
                 : "USD"
               : gw === "PAYSTACK"
                 ? paystackChargesIn
-                : gw === "FLUTTERWAVE"
+                : gw === "FLUTTERWAVE" || gw === "ROLLAPAY"
                   ? currency
                   : meta.badge;
-          const subtitle =
-            gw === "PAYSTACK" && currency !== "NGN"
+          // Rolla takes naira by transfer and dollars by card.
+          const rollaCard = gw === "ROLLAPAY" && currency !== "NGN";
+          const bankStyle = gw === "MONNIFY" || (gw === "ROLLAPAY" && !rollaCard);
+          const title = rollaCard ? "International card" : meta.title;
+          const subtitle = rollaCard
+            ? "Visa, Mastercard · Rolla Pay"
+            : gw === "PAYSTACK" && currency !== "NGN"
               ? paystackInNaira
                 ? "Visa, Mastercard · charged in naira"
                 : "Visa, Mastercard"
@@ -292,18 +301,18 @@ export function PaymentMethodSelector({
               >
                 {isSelected ? <span className="h-1.5 w-1.5 rounded-full bg-cream" /> : null}
               </span>
-              {gw === "MONNIFY" ? (
+              {bankStyle ? (
                 <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
               ) : null}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-body text-base text-choc">{meta.title}</p>
+                  <p className="font-body text-base text-choc">{title}</p>
                   {badge ? (
                     <span className="font-sans text-[10px] uppercase text-text-light">{badge}</span>
                   ) : null}
                 </div>
                 <p className="mt-0.5 font-body text-sm text-text-light">{subtitle}</p>
-                {gw !== "MONNIFY" ? (
+                {!bankStyle ? (
                   <GatewayPaymentMarks
                     gateway={gw}
                     currency={currency}

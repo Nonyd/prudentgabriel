@@ -59,6 +59,7 @@ function gatewayLabel(g: PaymentGateway | null | undefined) {
   if (g === "FLUTTERWAVE") return "Flutterwave";
   if (g === "STRIPE") return "Stripe";
   if (g === "MONNIFY") return "Monnify";
+  if (g === "ROLLAPAY") return "Rolla Pay";
   return g;
 }
 

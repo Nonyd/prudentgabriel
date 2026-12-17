@@ -205,7 +205,7 @@ function runFacts() {
   );
   // FX: Open Exchange Rates receives no personal data, so ND-1 rightly leaves it out of
   // "Who we share it with". What the policy must name is every provider that does receive it.
-  for (const provider of ["Paystack", "Flutterwave", "Monnify", "Stripe", "Resend", "Brevo", "Contabo", "Cloudflare", "Google", "GIG", "DHL"]) {
+  for (const provider of ["Paystack", "Flutterwave", "Monnify", "Rolla Pay", "Stripe", "Resend", "Brevo", "Contabo", "Cloudflare", "Google", "GIG", "DHL"]) {
     assert(PRIVACY_POLICY_MD.includes(provider), `${provider} named`);
   }
   assert(

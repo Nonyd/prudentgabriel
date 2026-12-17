@@ -30,6 +30,7 @@ function gatewayClass(g: PaymentGateway | null): string {
     case "STRIPE":
       return "bg-info-soft text-info";
     case "MONNIFY":
+    case "ROLLAPAY":
       return "bg-warning-soft text-warning";
     case "BANK_TRANSFER":
       return "bg-sand/30 text-ink";
@@ -177,7 +178,7 @@ export default async function AdminPaymentsPage() {
   const monthRevenue = paidRows.filter((row) => row.createdAt >= monthStart).reduce((sum, row) => sum + row.amountNGN, 0);
   const avgOrderValue = paidRows.length ? totalRevenue / paidRows.length : 0;
   const refundsIssued = rows.filter((row) => row.statusLabel.toUpperCase().includes("REFUND")).reduce((sum, row) => sum + row.amountNGN, 0);
-  const gateways: PaymentGateway[] = ["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "BANK_TRANSFER"];
+  const gateways: PaymentGateway[] = ["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "ROLLAPAY", "BANK_TRANSFER"];
   const gatewaySummary = gateways.map((gateway) => {
     const matches = rows.filter((row) => row.gateway === gateway);
     return {

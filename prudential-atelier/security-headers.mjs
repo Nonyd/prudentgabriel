@@ -2,7 +2,7 @@
  * Security headers (Slice AZ4). Plain ESM so next.config.mjs and tests share it.
  *
  * CSP ships REPORT-ONLY: Stripe loads its own scripts and frames, Paystack /
- * Flutterwave / Monnify redirect to hosted pages, and the contact page embeds
+ * Flutterwave / Monnify / Rolla Pay redirect to hosted pages, and the contact page embeds
  * Google Maps. Violations land in /api/csp-report (aggregated by directive and
  * blocked origin in CspViolation). Enforce only once those reports show every
  * origin the site needs.

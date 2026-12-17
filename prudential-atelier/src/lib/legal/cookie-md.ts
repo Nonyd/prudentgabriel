@@ -44,7 +44,7 @@ If you choose **Essential only**, none of this happens. Withdrawing consent thro
 ## Third-party content
 
 - **Google Maps.** The map on our contact page loads only when you click to show it. Google may then set its own cookies under its privacy policy.
-- **Payment providers.** When you pay by card, the payment provider (Paystack, Flutterwave, Monnify or Stripe) may set cookies in its own payment window to process the payment and prevent fraud.
+- **Payment providers.** When you pay by card, the payment provider (Paystack, Flutterwave, Monnify, Rolla Pay or Stripe) may set cookies in its own payment window to process the payment and prevent fraud.
 - **Cloudflare.** Our site is delivered through Cloudflare, which may set strictly necessary security cookies to protect the site from attacks.
 
 ## Controlling storage in your browser

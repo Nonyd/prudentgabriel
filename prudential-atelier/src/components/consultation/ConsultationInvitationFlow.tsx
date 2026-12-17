@@ -265,6 +265,9 @@ export function ConsultationInvitationFlow({
         return await redirectVia("/api/consultations/payment/flutterwave/initiate", { currency }, "paymentLink");
       }
       if (gateway === "MONNIFY") return await redirectVia("/api/consultations/payment/monnify/initiate", {}, "checkoutUrl");
+      if (gateway === "ROLLAPAY") {
+        return await redirectVia("/api/consultations/payment/rollapay/initiate", { currency }, "checkoutUrl");
+      }
       if (gateway === "BANK_TRANSFER") {
         if (!receiptUrl) throw new Error("Upload your payment receipt");
         return await redirectVia("/api/consultations/bank-transfer", { receiptUrl }, "redirectUrl");

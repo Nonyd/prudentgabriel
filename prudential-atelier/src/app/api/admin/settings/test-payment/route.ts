@@ -8,12 +8,15 @@ import {
   getMonnifyContractCode,
   getMonnifySecret,
   getPaystackSecret,
+  getRollapaySecret,
+  getRollapayWebhookSecret,
   getStripeSecret,
 } from "@/lib/payments/config";
+import { ROLLAPAY_API } from "@/lib/payments/rollapay";
 import { logServerError } from "@/lib/logger";
 
 const bodySchema = z.object({
-  gateway: z.enum(["paystack", "flutterwave", "stripe", "monnify"]),
+  gateway: z.enum(["paystack", "flutterwave", "stripe", "monnify", "rollapay"]),
 });
 
 export async function POST(req: NextRequest) {
@@ -81,6 +84,27 @@ export async function POST(req: NextRequest) {
         });
       }
       return NextResponse.json({ ok: true, message: "Stripe credentials accepted" });
+    }
+
+    if (gateway === "rollapay") {
+      const secret = await getRollapaySecret();
+      if (!secret) {
+        return NextResponse.json({ ok: false, message: "Rolla Pay secret key not configured" });
+      }
+      // The wallet endpoint refuses test keys; a lookup of a made-up reference works with both.
+      const res = await fetch(`${ROLLAPAY_API}/transaction/verify/PA-CONNECTION-TEST`, {
+        headers: { Authorization: `Bearer ${secret}` },
+        signal: AbortSignal.timeout(20_000),
+      });
+      const data = (await res.json()) as { success?: boolean; code?: string; message?: string };
+      if (!data.success && data.code !== "TRANSACTION_NOT_FOUND") {
+        return NextResponse.json({ ok: false, message: data.message ?? `HTTP ${res.status}` });
+      }
+      if (!(await getRollapayWebhookSecret())) {
+        return NextResponse.json({ ok: false, message: "Key accepted, but the webhook signing key is missing" });
+      }
+      const mode = secret.startsWith("sk_test_") ? "test" : "live";
+      return NextResponse.json({ ok: true, message: `Rolla Pay accepted the ${mode} key` });
     }
 
     const apiKey = await getMonnifyApiKey();

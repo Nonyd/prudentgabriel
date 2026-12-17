@@ -136,7 +136,7 @@ export function GatewayPaymentMarks({
   className,
   markClassName,
 }: {
-  gateway: "PAYSTACK" | "FLUTTERWAVE" | "STRIPE" | "MONNIFY";
+  gateway: "PAYSTACK" | "FLUTTERWAVE" | "STRIPE" | "MONNIFY" | "ROLLAPAY";
   currency?: string;
   className?: string;
   markClassName?: string;

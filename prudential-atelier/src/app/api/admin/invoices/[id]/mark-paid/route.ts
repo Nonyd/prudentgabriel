@@ -26,6 +26,7 @@ function mapMethod(method: string): PaymentMethod {
   if (m.includes("FLUTTER")) return PaymentMethod.FLUTTERWAVE;
   if (m.includes("STRIPE")) return PaymentMethod.STRIPE;
   if (m.includes("MONNIFY")) return PaymentMethod.MONNIFY;
+  if (m.includes("ROLLA")) return PaymentMethod.ROLLAPAY;
   if (m.includes("BANK") || m.includes("TRANSFER")) return PaymentMethod.BANK_TRANSFER;
   return PaymentMethod.MANUAL;
 }

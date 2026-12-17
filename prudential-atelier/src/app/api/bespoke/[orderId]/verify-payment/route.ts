@@ -6,12 +6,9 @@ import { getPublicAppUrl } from "@/lib/app-url";
 import { verifyTransaction as verifyPaystack } from "@/lib/payments/paystack";
 import { verifyTransaction as verifyFlutterwave } from "@/lib/payments/flutterwave";
 import { verifyTransaction as verifyMonnify } from "@/lib/payments/monnify";
-import { fulfillBespokeOrderBalance } from "@/lib/bespoke-order-payment";
 import { parseBespokePaymentRef } from "@/lib/bespoke-order-access";
-import { sendPaymentConfirmedEmail } from "@/lib/email";
-import { logActivity } from "@/lib/logger";
 import { getStripeSecret } from "@/lib/payments/config";
-import { ensureTrackingRaw } from "@/lib/capability-token-lookup";
+import { completeBespokePayment } from "@/lib/payments/complete-bespoke";
 import { atelierChargeAmountForeign, asShopPayCurrency, lockedFxFromAtelier } from "@/lib/atelier-fx";
 
 function redirectSuccess(appUrl: string, orderId: string, reference: string) {
@@ -24,41 +21,6 @@ function redirectFailed(appUrl: string, orderId: string, reference: string) {
   return NextResponse.redirect(
     `${appUrl}/payment/failed?type=bespoke&orderId=${encodeURIComponent(orderId)}&reference=${encodeURIComponent(reference)}`,
   );
-}
-
-async function completeBespokePayment(params: {
-  orderId: string;
-  paymentRef: string;
-  amountNGN: number;
-  gateway: PaymentGateway;
-}) {
-  const order = await prisma.bespokeOrder.findUnique({ where: { id: params.orderId } });
-  if (!order) return false;
-
-  const ok = await fulfillBespokeOrderBalance({
-    orderId: params.orderId,
-    amount: params.amountNGN,
-    paymentRef: params.paymentRef,
-    gateway: params.gateway,
-  });
-  if (!ok) return false;
-
-  void sendPaymentConfirmedEmail({
-    to: order.clientEmail,
-    ref: order.orderRef,
-    amountNGN: params.amountNGN,
-    kind: "bespoke",
-    paymentRef: params.paymentRef,
-    trackUrl: `${getPublicAppUrl()}/track/${encodeURIComponent(await ensureTrackingRaw(order))}`,
-  });
-  void logActivity({
-    action: "PAYMENT_CONFIRM",
-    module: "payments",
-    description: `Bespoke payment ${params.paymentRef} via ${params.gateway}`,
-    recordId: order.id,
-    recordType: "BespokeOrder",
-  });
-  return true;
 }
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ orderId: string }> }) {

@@ -32,6 +32,7 @@ function gatewayBadgeClass(g: PaymentGateway | null): string {
     case "STRIPE":
       return "bg-info-soft text-info";
     case "MONNIFY":
+    case "ROLLAPAY":
       return "bg-warning-soft text-warning";
     case "BANK_TRANSFER":
       return "bg-sand/30 text-ink";

@@ -15,7 +15,7 @@ async function isEnabled(settingKey: string, fallback = true): Promise<boolean> 
   return fallback;
 }
 
-export function getWebhookUrl(gateway: "paystack" | "flutterwave" | "stripe" | "monnify"): string {
+export function getWebhookUrl(gateway: "paystack" | "flutterwave" | "stripe" | "monnify" | "rollapay"): string {
   const app =
     (process.env.NEXT_PUBLIC_APP_URL ?? process.env.NEXTAUTH_URL ?? "").replace(/\/$/, "");
   const base = app || "https://prudentgabriel.com";
@@ -72,6 +72,32 @@ export async function getMonnifyBaseUrl(): Promise<string> {
   return (env || "https://api.monnify.com").replace(/\/$/, "");
 }
 
+export async function getRollapaySecret(): Promise<string | null> {
+  return getDashboardSecret("rollapay_secret_key");
+}
+
+/** The "signing key" beside the webhook URL in the Rolla dashboard. Test and live differ. */
+export async function getRollapayWebhookSecret(): Promise<string | null> {
+  return getDashboardSecret("rollapay_webhook_secret");
+}
+
+/**
+ * Rolla takes naira by bank transfer or PalmPay and dollars by card; it has no
+ * pounds. Dollars wait for the house to say Rolla has enabled them. The webhook
+ * key is required: a naira transfer can land after the client has left, and
+ * only the webhook tells us.
+ */
+async function rollapayOffered(currency: PaymentCurrency): Promise<boolean> {
+  if (currency === "GBP") return false;
+  const [on, currencyOn, secret, webhookSecret] = await Promise.all([
+    isEnabled("rollapay_enabled"),
+    currency === "NGN" ? true : isEnabled("rollapay_usd_enabled", false),
+    getRollapaySecret(),
+    getRollapayWebhookSecret(),
+  ]);
+  return on && currencyOn && isUsableCredential(secret) && isUsableCredential(webhookSecret);
+}
+
 export type BankAccountDetails = PublicBankAccount;
 
 export async function getBankTransferDetails(
@@ -121,6 +147,7 @@ export async function getSupportedGateways(
     monnifySecret,
     monnifyContract,
     bankReady,
+    rollapayReady,
   ] = await Promise.all([
     isEnabled("paystack_enabled"),
     isEnabled("flutterwave_enabled"),
@@ -136,6 +163,7 @@ export async function getSupportedGateways(
     getMonnifySecret(),
     getMonnifyContractCode(),
     bankTransferAvailable(currency, businessLine),
+    rollapayOffered(currency),
   ]);
 
   const paystackReady = paystackOn && isUsableCredential(paystackSecret) && isUsableCredential(paystackPk);
@@ -153,11 +181,13 @@ export async function getSupportedGateways(
     if (paystackReady) out.push("PAYSTACK");
     if (flutterwaveReady) out.push("FLUTTERWAVE");
     if (monnifyReady) out.push("MONNIFY");
+    if (rollapayReady) out.push("ROLLAPAY");
     if (bankReady) out.push("BANK_TRANSFER");
   } else if (currency === "USD" || currency === "GBP") {
     if (paystackReady) out.push("PAYSTACK");
     if (flutterwaveReady) out.push("FLUTTERWAVE");
     if (stripeReady) out.push("STRIPE");
+    if (rollapayReady) out.push("ROLLAPAY");
     if (bankReady) out.push("BANK_TRANSFER");
   }
   return out;

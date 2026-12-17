@@ -72,6 +72,15 @@ const GATEWAYS = [
       { key: "monnify_environment", label: "Environment" },
     ],
   },
+  {
+    // Rolla's public key is only for its popup; the hosted page needs these two.
+    id: "rollapay" as const,
+    title: "Rolla Pay",
+    publicKey: "rollapay_secret_key",
+    secretKey: "rollapay_webhook_secret",
+    publicLabel: "Secret key",
+    secretLabel: "Webhook signing key",
+  },
 ];
 
 function WebhookUrl({ url, label = "Webhook URL" }: { url: string; label?: string }) {

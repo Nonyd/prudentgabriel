@@ -8,7 +8,7 @@ import { initializeBespokeGatewayPayment } from "@/lib/atelier-payment";
 const bodySchema = z.object({
   amount: z.number().positive(),
   currency: z.enum(["NGN", "USD", "GBP"]),
-  gateway: z.enum(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "BANK_TRANSFER"]),
+  gateway: z.enum(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "ROLLAPAY", "BANK_TRANSFER"]),
 });
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ orderId: string }> }) {

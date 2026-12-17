@@ -550,6 +550,7 @@ export async function POST(req: NextRequest) {
     FLUTTERWAVE: PaymentGateway.FLUTTERWAVE,
     STRIPE: PaymentGateway.STRIPE,
     MONNIFY: PaymentGateway.MONNIFY,
+    ROLLAPAY: PaymentGateway.ROLLAPAY,
     BANK_TRANSFER: PaymentGateway.BANK_TRANSFER,
   };
 

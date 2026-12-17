@@ -29,6 +29,8 @@ export const DEVELOPER_SETTING_KEYS = new Set<string>([
   "monnify_secret_key",
   "monnify_contract_code",
   "monnify_environment",
+  "rollapay_secret_key",
+  "rollapay_webhook_secret",
   "resend_api_key",
   "resend_webhook_secret",
   "brevo_api_key",
@@ -56,6 +58,8 @@ export const COMMERCIAL_PAYMENTS_KEYS = new Set<string>([
   "flutterwave_enabled",
   "stripe_enabled",
   "monnify_enabled",
+  "rollapay_enabled",
+  "rollapay_usd_enabled",
   "bespoke_deposit_percent",
   "alteration_warranty_days",
   "fabric_promise_hours",
@@ -120,7 +124,7 @@ export function redactSettingsForRole<T extends { key: string }>(rows: T[]): T[]
 }
 
 export type GatewayAdminStatus = {
-  id: "paystack" | "flutterwave" | "stripe" | "monnify";
+  id: "paystack" | "flutterwave" | "stripe" | "monnify" | "rollapay";
   label: string;
   enabled: boolean;
   configured: boolean;
@@ -140,6 +144,8 @@ export async function getGatewayAdminStatus(): Promise<GatewayAdminStatus[]> {
     getMonnifyApiKey,
     getMonnifySecret,
     getMonnifyContractCode,
+    getRollapaySecret,
+    getRollapayWebhookSecret,
   } = await import("@/lib/payments/config");
   const { getSetting } = await import("@/lib/settings");
 
@@ -164,6 +170,9 @@ export async function getGatewayAdminStatus(): Promise<GatewayAdminStatus[]> {
     monnifyKey,
     monnifySecret,
     monnifyContract,
+    rollapayOn,
+    rollapaySecret,
+    rollapayWh,
   ] = await Promise.all([
     enabled("paystack_enabled"),
     enabled("flutterwave_enabled"),
@@ -179,6 +188,9 @@ export async function getGatewayAdminStatus(): Promise<GatewayAdminStatus[]> {
     getMonnifyApiKey(),
     getMonnifySecret(),
     getMonnifyContractCode(),
+    enabled("rollapay_enabled"),
+    getRollapaySecret(),
+    getRollapayWebhookSecret(),
   ]);
 
   const row = (
@@ -209,6 +221,10 @@ export async function getGatewayAdminStatus(): Promise<GatewayAdminStatus[]> {
       { label: "API key", ok: isUsableCredential(monnifyKey) },
       { label: "secret key", ok: isUsableCredential(monnifySecret) },
       { label: "contract code", ok: isUsableCredential(monnifyContract) },
+    ]),
+    row("rollapay", "Rolla Pay", rollapayOn, [
+      { label: "secret key", ok: isUsableCredential(rollapaySecret) },
+      { label: "webhook signing key", ok: isUsableCredential(rollapayWh) },
     ]),
   ];
 }

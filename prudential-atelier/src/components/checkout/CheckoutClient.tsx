@@ -677,6 +677,17 @@ export function CheckoutClient() {
         window.location.href = p.checkoutUrl as string;
         return;
       }
+      if (gateway === "ROLLAPAY") {
+        const pr = await fetch("/api/payment/rollapay/initiate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, currency, guestEmail: guestEmail || undefined }),
+        });
+        const p = await readJsonBody(pr);
+        if (!pr.ok) throw new Error(jsonErrorMessage(p.error, "Could not start payment"));
+        window.location.href = p.checkoutUrl as string;
+        return;
+      }
       if (gateway === "STRIPE") {
         const pr = await fetch("/api/payment/stripe/initiate", {
           method: "POST",

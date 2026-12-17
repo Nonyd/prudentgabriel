@@ -202,7 +202,7 @@ export function CustomerProfileDrawer({
               <div className="my-5 border-t border-border" />
               <p className="mb-2 font-body text-[11px] uppercase tracking-[0.08em] text-text-mid">Payment Preferences</p>
               <div className="space-y-2">
-                {(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY"] as PaymentGateway[]).map((gateway) => (
+                {(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "ROLLAPAY"] as PaymentGateway[]).map((gateway) => (
                   <label key={gateway} className="flex items-center justify-between border border-border px-3 py-2 font-body text-sm">
                     <span>{gateway}</span>
                     <input type="radio" checked={preferredGateway === gateway} onChange={() => setPreferredGateway(gateway)} />

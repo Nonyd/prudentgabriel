@@ -302,7 +302,7 @@ export function buildFaq(facts: FaqFacts): FaqSection[] {
           "How can I pay?",
           ul(
             ["By card through Paystack or Flutterwave, and through Stripe when you pay in US dollars or pounds"],
-            ["Through Monnify, for naira payments"],
+            ["Through Monnify or Rolla Pay, for naira payments"],
             ["By bank transfer, uploading your receipt at checkout"],
           ),
           p("The options shown at checkout depend on your currency."),

@@ -13,7 +13,7 @@ import { CAPABILITY_EXPIRED_COPY } from "@/lib/capability-token";
 const bodySchema = z.object({
   amount: z.union([z.literal("deposit"), z.literal("full"), z.number().positive()]),
   currency: z.enum(["NGN", "USD", "GBP"]),
-  gateway: z.enum(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY"]),
+  gateway: z.enum(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "ROLLAPAY"]),
 });
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ token: string }> }) {

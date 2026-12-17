@@ -6,6 +6,8 @@ import { generatePaymentReference, type PaymentGatewayType } from "@/lib/payment
 import { initializeTransaction as initPaystack } from "@/lib/payments/paystack";
 import { initializeTransaction as initFlutterwave } from "@/lib/payments/flutterwave";
 import { initializeTransaction as initMonnify } from "@/lib/payments/monnify";
+import { initializeTransaction as initRollapay } from "@/lib/payments/rollapay";
+import { paymentInitHttpStatus } from "@/lib/payments/init-error";
 import { createBespokePaymentIntent } from "@/lib/payments/stripe";
 import { getStripePublicKey, getSupportedGateways, paystackChargeCurrency } from "@/lib/payments/config";
 import { encodeBespokePaymentRef } from "@/lib/bespoke-order-access";
@@ -131,6 +133,29 @@ export async function initializeBespokeGatewayPayment(params: {
       redirectUrl: `${verifyBase}?gateway=MONNIFY`,
     });
     return { ok: true, data: { paymentUrl: init.checkoutUrl, reference, amountNGN: payAmountNGN } };
+  }
+
+  if (params.gateway === "ROLLAPAY") {
+    try {
+      const init = await initRollapay({
+        reference,
+        charge: {
+          kind: "bespoke",
+          entityId: order.id,
+          amount: currency === "NGN" ? payAmountNGN : chargeForeign,
+          currency,
+          amountNGN: payAmountNGN,
+        },
+        email,
+        name,
+        phone: order.clientPhone,
+        description: `Prudential Atelier bespoke order ${order.orderRef}`,
+      });
+      return { ok: true, data: { paymentUrl: init.checkoutUrl, reference, amountNGN: payAmountNGN } };
+    } catch (e) {
+      const error = e instanceof Error ? e.message : "Payment could not be started";
+      return { ok: false, status: paymentInitHttpStatus(error), error };
+    }
   }
 
   if (params.gateway === "STRIPE") {

@@ -75,7 +75,7 @@ We do not sell your personal data. We share it only with providers who help us r
 
 - **Hosting.** Contabo GmbH, Germany: the servers that run the website, our database and our files (including receipts, consultation pictures and CVs).
 - **Website protection and delivery.** Cloudflare, Inc. (United States, global network): all traffic to the site, and the security check on our enquiry form (Turnstile).
-- **Payments.** Paystack and Monnify (Nigeria), Flutterwave (Nigeria and abroad) and Stripe (United States and Ireland): your name, email address, the amount and a reference, so they can take and confirm payment. Card details go straight to them.
+- **Payments.** Paystack and Monnify (Nigeria), Flutterwave (Nigeria and abroad), Rolla Pay and Stripe (United States and Ireland): your name, email address, phone number, the amount and a reference, so they can take and confirm payment. Card details go straight to them.
 - **Email delivery.** Resend (United States), Brevo (France) or our configured mail host: the address, subject and content of the emails we send you.
 - **Sign-in.** Google (United States), if you choose to sign in with Google.
 - **Meetings.** Zoom or Google, if your virtual consultation uses their service.

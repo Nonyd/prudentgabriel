@@ -78,7 +78,7 @@ export const consultationBookingSchema = z.object({
   virtualPlatform: z.enum(["zoom", "google_meet", "whatsapp_video"]).optional(),
   /** Consultations are priced in NGN, USD or GBP only (BA3 locks USD/GBP). */
   currency: z.enum([Currency.NGN, Currency.USD, Currency.GBP]).default(Currency.NGN),
-  gateway: z.enum(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "BANK_TRANSFER"]),
+  gateway: z.enum(["PAYSTACK", "FLUTTERWAVE", "STRIPE", "MONNIFY", "ROLLAPAY", "BANK_TRANSFER"]),
   paymentRef: z.string().regex(/^PA-CONSULT-/i).optional(),
 
   clientPhone: z.string().min(7).max(20).optional(),

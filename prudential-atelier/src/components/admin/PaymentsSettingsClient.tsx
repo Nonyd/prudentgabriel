@@ -7,7 +7,7 @@ import type { SettingType } from "@prisma/client";
 import { FieldInput, patchGroup } from "@/components/admin/AdminSettingsClient";
 
 type GatewayAdminStatus = {
-  id: "paystack" | "flutterwave" | "stripe" | "monnify";
+  id: "paystack" | "flutterwave" | "stripe" | "monnify" | "rollapay";
   label: string;
   enabled: boolean;
   configured: boolean;
@@ -46,6 +46,8 @@ const COMMERCIAL_ORDER = [
   "flutterwave_enabled",
   "stripe_enabled",
   "monnify_enabled",
+  "rollapay_enabled",
+  "rollapay_usd_enabled",
   "bespoke_deposit_percent",
   "alteration_warranty_days",
 ];

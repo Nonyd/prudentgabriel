@@ -5,6 +5,7 @@ const HANDLERS: Record<string, () => Promise<{ POST: (req: NextRequest) => Promi
   flutterwave: () => import("@/app/api/payment/flutterwave/webhook/route"),
   stripe: () => import("@/app/api/payment/stripe/webhook/route"),
   monnify: () => import("@/app/api/payment/monnify/webhook/route"),
+  rollapay: () => import("@/app/api/payment/rollapay/webhook/route"),
 };
 
 export async function POST(req: NextRequest, props: { params: Promise<{ gateway: string }> }) {

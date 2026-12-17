@@ -228,7 +228,7 @@ export function AdminSettingsClient() {
     [settings],
   );
 
-  const paymentsTest = async (gateway: "paystack" | "flutterwave" | "stripe" | "monnify") => {
+  const paymentsTest = async (gateway: "paystack" | "flutterwave" | "stripe" | "monnify" | "rollapay") => {
     const res = await fetch("/api/admin/settings/test-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -299,7 +299,7 @@ export function AdminSettingsClient() {
             read from settings.
           </div>
           <Accordion.Root type="multiple" className="space-y-2">
-            {(["paystack", "flutterwave", "stripe", "monnify"] as const).map((gw) => (
+            {(["paystack", "flutterwave", "stripe", "monnify", "rollapay"] as const).map((gw) => (
               <Accordion.Item key={gw} value={gw} className="rounded-sm border border-sand bg-canvas">
                 <Accordion.Header>
                   <Accordion.Trigger className="flex w-full items-center justify-between px-4 py-3 font-body text-sm font-medium capitalize">

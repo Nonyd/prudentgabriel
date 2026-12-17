@@ -162,6 +162,22 @@ export const CREDENTIAL_CATALOG: readonly CredentialCatalogEntry[] = [
     note: "Was database-then-env. Env fallback removed.",
   },
   {
+    id: "rollapay_secret_key",
+    settingKey: "rollapay_secret_key",
+    envKeys: ["ROLLAPAY_SECRET_KEY"],
+    home: "database",
+    runtime: "database",
+    note: "Dashboard only. The env value is read once, by the copy button in Developer settings.",
+  },
+  {
+    id: "rollapay_webhook_secret",
+    settingKey: "rollapay_webhook_secret",
+    envKeys: ["ROLLAPAY_WEBHOOK_SECRET"],
+    home: "database",
+    runtime: "database",
+    note: "Dashboard only. Rolla's webhook signing key; test and live differ.",
+  },
+  {
     id: "resend_api_key",
     settingKey: "resend_api_key",
     envKeys: ["RESEND_API_KEY"],

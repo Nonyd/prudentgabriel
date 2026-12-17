@@ -27,6 +27,11 @@ const PAYMENT_SETTING_DEFS: {
   { key: "monnify_secret_key", value: "", label: "Monnify Secret Key", type: SettingType.PASSWORD, isPublic: false, sortOrder: 12 },
   { key: "monnify_contract_code", value: "", label: "Monnify Contract Code", type: SettingType.TEXT, isPublic: false, sortOrder: 13 },
   { key: "monnify_environment", value: "sandbox", label: "Monnify Environment", type: SettingType.SELECT, isPublic: false, sortOrder: 14 },
+  { key: "rollapay_enabled", value: "true", label: "Rolla Pay Enabled", type: SettingType.BOOLEAN, isPublic: false, sortOrder: 17 },
+  // Off until Rolla enables dollar cards on the account; otherwise every charge fails CURRENCY_NOT_SUPPORTED.
+  { key: "rollapay_usd_enabled", value: "false", label: "Rolla Pay can charge US dollars (only once Rolla has enabled USD on the account)", type: SettingType.BOOLEAN, isPublic: false, sortOrder: 18 },
+  { key: "rollapay_secret_key", value: "", label: "Rolla Pay Secret Key", type: SettingType.PASSWORD, isPublic: false, sortOrder: 19 },
+  { key: "rollapay_webhook_secret", value: "", label: "Rolla Pay Webhook Signing Key", type: SettingType.PASSWORD, isPublic: false, sortOrder: 24 },
   { key: "bespoke_deposit_percent", value: "70", label: "Default bespoke deposit %", type: SettingType.NUMBER, isPublic: false, sortOrder: 25 },
   { key: "alteration_warranty_days", value: "30", label: "Alteration warranty (days)", type: SettingType.NUMBER, isPublic: false, sortOrder: 26 },
   { key: "fabric_promise_hours", value: "48", label: "Fabric unavailable: offer alternative or refund within (hours)", type: SettingType.NUMBER, isPublic: false, sortOrder: 27 },

@@ -1802,6 +1802,7 @@ enum PaymentGateway {
   STRIPE
   MONNIFY
   BANK_TRANSFER
+  ROLLAPAY
 }
 
 /// Channel used on Payment ledger rows. Mirrors PaymentGateway plus MANUAL for staff-recorded entries.
@@ -1813,6 +1814,7 @@ enum PaymentMethod {
   BANK_TRANSFER
   MANUAL
   POINTS
+  ROLLAPAY
 }
 
 enum PaymentPurpose {

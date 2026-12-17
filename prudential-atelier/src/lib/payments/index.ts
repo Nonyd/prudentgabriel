@@ -3,6 +3,7 @@ export type PaymentGatewayType =
   | "FLUTTERWAVE"
   | "STRIPE"
   | "MONNIFY"
+  | "ROLLAPAY"
   | "BANK_TRANSFER";
 
 export type PaymentCurrency = "NGN" | "USD" | "GBP";

@@ -25,7 +25,7 @@ export type BindTarget = {
 export type PspCharge = {
   gateway: PaymentGateway;
   reference: string;
-  /** Paystack: kobo. Stripe: minor unit. Flutterwave / Monnify: major unit. */
+  /** Paystack: kobo. Stripe: minor unit. Flutterwave / Monnify / Rolla Pay: major unit. */
   amount: number;
   currency: string;
   metadataEntityId?: string | null;
@@ -45,6 +45,7 @@ export function expectedAmountInPspUnits(
       return Math.round(majorUnits * 100);
     case PaymentGateway.FLUTTERWAVE:
     case PaymentGateway.MONNIFY:
+    case PaymentGateway.ROLLAPAY:
       return Math.round(majorUnits * 100) / 100;
     default:
       return Math.round(majorUnits * 100) / 100;
