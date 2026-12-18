@@ -143,3 +143,10 @@ export function optimizeImageUrl(url: string, width = 600): string {
 
   return url;
 }
+
+/** One of five soft tints for an initials circle (.calm-avatar[data-tone]); the same name always gets the same tint. */
+export function avatarTone(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return h % 5;
+}

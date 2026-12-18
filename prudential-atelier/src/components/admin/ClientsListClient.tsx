@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import type { LoyaltyTier } from "@prisma/client";
 import { BulkSelectTable, type BulkColumn } from "@/components/ui/BulkSelectTable";
-import { getInitials } from "@/lib/utils";
+import { avatarTone, getInitials } from "@/lib/utils";
 import { CascadeConfirmDialog } from "@/components/admin/ProductCascadeDialog";
 import {
   clientDialogCopy,
@@ -143,10 +143,10 @@ export function ClientsListClient() {
         key: "client",
         header: "Client",
         cell: (row) => (
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-choc/10 font-sans text-10px font-medium text-choc">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="calm-avatar" data-tone={avatarTone(row.name)} aria-hidden>
               {getInitials(row.name)}
-            </div>
+            </span>
             <Link
               href={`/admin/clients/${row.id}`}
               onClick={(e) => e.stopPropagation()}
@@ -279,8 +279,6 @@ export function ClientsListClient() {
 /** Atelier (has a commission) or RTW (has a shop order); a client can carry both. */
 function KindTag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full border border-sand px-2 py-0.5 font-sans text-10px font-semibold uppercase tracking-[0.12em] text-text-mid">
-      {children}
-    </span>
+    <span className="calm-tag">{children}</span>
   );
 }

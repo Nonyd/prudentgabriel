@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/Badge";
 import { STAGE_LABELS, STAGE_ORDER, getDeliveryUrgency, getOrderTrackStatus } from "@/lib/bespoke-stages";
 import type { CommissionRow } from "@/lib/atelier/commission-list";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { cn, formatDate } from "@/lib/utils";
+import { ChevronRight } from "lucide-react";
+import { avatarTone, cn, formatDate, getInitials } from "@/lib/utils";
 
 type LibraryFeature = { id: string; key: string; label: string };
 type ClientMatch = { id: string; name: string; email: string; phone: string | null };
@@ -34,7 +35,7 @@ function Progress({ progress, total }: { progress: number; total: number }) {
     <div className="w-28" title={`${progress} of ${total} stages done`}>
       <div className="mb-1 font-sans text-10px text-text-light">{progress}/{total}</div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-sand/40">
-        <div className="h-full rounded-full bg-lightbr" style={{ width: `${pct}%` }} />
+        <div className="calm-progress h-full rounded-full bg-lightbr" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -69,12 +70,16 @@ function TrackStatusPill({ row }: { row: CommissionRow }) {
 /** BD1: one framed row per commission — title first, readable across a room. */
 function CommissionCard({ row, canOpenClients }: { row: CommissionRow; canOpenClients: boolean }) {
   return (
-    <li className="card-surface p-4 sm:p-5">
+    <li className="calm-card card-surface relative p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
+        <span className="calm-avatar mt-0.5" data-tone={avatarTone(row.clientName)} aria-hidden>
+          {getInitials(row.clientName)}
+        </span>
         <div className="min-w-0 flex-1">
+          {/* The title's link covers the whole card; the client and phone links sit above it. */}
           <Link
             href={`/admin/bespoke/${row.id}`}
-            className="block font-sans text-lg font-semibold leading-snug text-ink hover:underline"
+            className="block font-sans text-lg font-semibold leading-snug text-ink after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
           >
             {row.title.text}
           </Link>
@@ -94,7 +99,7 @@ function CommissionCard({ row, canOpenClients }: { row: CommissionRow; canOpenCl
           <dt className="sr-only">Client</dt>
           <dd>
             {row.clientProfileId && canOpenClients ? (
-              <Link href={`/admin/clients/${row.clientProfileId}`} className="text-ink hover:underline">
+              <Link href={`/admin/clients/${row.clientProfileId}`} className="relative z-[1] text-ink hover:underline">
                 {row.clientName}
               </Link>
             ) : (
@@ -106,7 +111,7 @@ function CommissionCard({ row, canOpenClients }: { row: CommissionRow; canOpenCl
           <dt className="sr-only">Phone</dt>
           <dd>
             {row.phone ? (
-              <a href={`tel:${row.phone}`} className="text-ink underline decoration-sand underline-offset-2">
+              <a href={`tel:${row.phone}`} className="relative z-[1] text-ink underline decoration-sand underline-offset-2">
                 {row.phone}
               </a>
             ) : (
@@ -146,6 +151,9 @@ function CommissionCard({ row, canOpenClients }: { row: CommissionRow; canOpenCl
             ))}
           </div>
           <Progress progress={row.progress} total={row.totalSteps} />
+          <span className="pill-chevron" aria-hidden>
+            <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+          </span>
         </div>
       </div>
     </li>

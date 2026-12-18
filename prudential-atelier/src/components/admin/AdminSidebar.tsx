@@ -10,28 +10,13 @@ import { cn, getInitials } from "@/lib/utils";
 import { roleLabel } from "@/lib/roles";
 import { Logo } from "@/components/ui/Logo";
 import {
-  ADMIN_NAV_STORAGE_KEY,
   adminNavItemIsActive,
   adminNavItemMatchesQuery,
   adminNavSectionIdForPath,
-  defaultAdminNavOpenState,
   visibleAdminNavSections,
   type AdminNavItemDef,
 } from "@/lib/admin-route-access";
 import { iconFor } from "./admin-nav-icons";
-
-function readStoredOpen(): Record<string, boolean> | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(ADMIN_NAV_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object") return null;
-    return parsed as Record<string, boolean>;
-  } catch {
-    return null;
-  }
-}
 
 export function AdminSidebar({
   session,
@@ -71,14 +56,11 @@ export function AdminSidebar({
 
   const search = searchParams.toString();
   const [hash, setHash] = useState("");
-  const [open, setOpen] = useState<Record<string, boolean>>(defaultAdminNavOpenState);
+  const currentSectionId = adminNavSectionIdForPath(pathname);
+  // One group open at a time: the one she is in, or the one she last opened.
+  const [openId, setOpenId] = useState<string | null>(currentSectionId);
   const [menuQuery, setMenuQuery] = useState("");
   const menuSearchRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const stored = readStoredOpen();
-    setOpen((prev) => ({ ...prev, ...(stored ?? {}) }));
-  }, []);
 
   useEffect(() => {
     const apply = () => setHash(window.location.hash);
@@ -87,20 +69,8 @@ export function AdminSidebar({
     return () => window.removeEventListener("hashchange", apply);
   }, [pathname]);
 
-  const currentSectionId = adminNavSectionIdForPath(pathname);
-
   useEffect(() => {
-    if (!currentSectionId) return;
-    setOpen((prev) => {
-      if (prev[currentSectionId]) return prev;
-      const next = { ...prev, [currentSectionId]: true };
-      try {
-        window.localStorage.setItem(ADMIN_NAV_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        /* private mode */
-      }
-      return next;
-    });
+    if (currentSectionId) setOpenId(currentSectionId);
   }, [currentSectionId]);
 
   const grantsKey = permissionGrants.join(",");
@@ -157,15 +127,7 @@ export function AdminSidebar({
   }
 
   function toggleSection(id: string) {
-    setOpen((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      try {
-        window.localStorage.setItem(ADMIN_NAV_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        /* private mode */
-      }
-      return next;
-    });
+    setOpenId((prev) => (prev === id ? null : id));
   }
 
   return (
@@ -221,7 +183,7 @@ export function AdminSidebar({
           <p className="px-2 py-3 font-sans text-12px text-text-light">No menu items match.</p>
         ) : null}
         {filteredSections.map((section) => {
-          const expanded = filtering || open[section.id] !== false;
+          const expanded = filtering || openId === section.id;
           const panelId = `admin-nav-${section.id}`;
           const headingId = `${panelId}-label`;
 

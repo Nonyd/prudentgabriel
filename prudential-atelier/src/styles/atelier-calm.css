@@ -1,0 +1,353 @@
+/*
+ * Direction A · Atelier Calm — the admin and staff workrooms.
+ *
+ * A quiet, solid ivory room instead of glass over a gradient: white cards with a
+ * warm hairline, a cream menu whose open page is a chocolate pill, page titles set
+ * plainly in Cormorant, and every listed item its own rounded pill that lifts
+ * under the pointer. Colours below are light-theme only; dark mode keeps the
+ * glass tokens. Shape and motion apply to both.
+ *
+ * Imported before Tailwind's utilities, so selectors here carry two classes
+ * where they must beat a single utility (rounded-none, bg-sand/25 …).
+ */
+
+/* ---------- The room ---------- */
+
+:root:not([data-theme="dark"]) .admin-area {
+  background: #f7f2ec;
+}
+:root:not([data-theme="dark"]) .admin-area > .admin-field {
+  display: none;
+}
+
+/* Every page settles in as it opens. */
+.admin-main > * {
+  animation: calm-rise 0.42s var(--ease-out) backwards;
+}
+
+@keyframes calm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Menu ---------- */
+
+:root:not([data-theme="dark"]) .admin-sidebar.glass-1 {
+  background: #fbf7f2;
+  border-color: #eadccf;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.admin-sidebar .admin-nav-section-label {
+  border-radius: 8px !important;
+}
+
+/* Rounded now that the side border is gone (a pill plus a right border drew a crescent). */
+.admin-sidebar .admin-nav-item {
+  border-radius: 10px !important;
+  border-right-width: 0 !important;
+  border-left-width: 0 !important;
+  min-height: 38px;
+  transition:
+    background-color 160ms var(--ease-glass),
+    color 160ms var(--ease-glass),
+    transform 160ms var(--ease-glass);
+}
+
+.admin-sidebar .admin-nav-item:hover {
+  transform: translateX(2px);
+}
+
+:root:not([data-theme="dark"]) .admin-sidebar .admin-nav-item:hover {
+  background: #f1e8de;
+}
+
+/* The open page: a chocolate pill with ivory type. */
+.admin-sidebar .admin-nav-item[aria-current="page"],
+:root:not([data-theme="dark"]) .admin-sidebar .admin-nav-item[aria-current="page"] {
+  background: #442913;
+  color: #f7f2ec;
+  font-weight: 500;
+}
+
+.admin-sidebar .admin-nav-item[aria-current="page"] > span.rounded-full {
+  border-color: transparent;
+  background: #c9a84c;
+  color: #2a1a0e;
+}
+
+/* An opened group unfolds rather than appearing. */
+.admin-sidebar-nav ul[role="list"] {
+  animation: calm-unfold 0.24s var(--ease-out) both;
+}
+
+@keyframes calm-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Top bar ---------- */
+
+:root:not([data-theme="dark"]) .admin-topbar.glass-1 {
+  background: rgb(247 242 236 / 0.92);
+  border-color: #eadccf;
+  box-shadow: none;
+}
+
+/* ---------- Page titles: plain Cormorant, no pill around them ---------- */
+
+.admin-shell h1.font-display,
+.admin-shell h1.admin-heading-pill {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Cards ---------- */
+
+:root:not([data-theme="dark"]) .admin-area .card-surface {
+  background: #fff;
+  border-color: #eadccf;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(68 41 19 / 0.04);
+}
+
+/* ---------- Listed items as pills ---------- */
+
+/* The frame around a pill list steps back, so each row is its own frame. */
+:root:not([data-theme="dark"]) .admin-area .card-surface:has(table.pill-rows) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+table.pill-rows {
+  border-spacing: 0 0.625rem;
+}
+
+table.pill-rows > tbody > tr {
+  height: 64px;
+  animation: calm-rise 0.42s var(--ease-out) backwards;
+}
+
+table.pill-rows > tbody > tr:nth-child(2) { animation-delay: 0.03s; }
+table.pill-rows > tbody > tr:nth-child(3) { animation-delay: 0.06s; }
+table.pill-rows > tbody > tr:nth-child(4) { animation-delay: 0.09s; }
+table.pill-rows > tbody > tr:nth-child(5) { animation-delay: 0.12s; }
+table.pill-rows > tbody > tr:nth-child(6) { animation-delay: 0.15s; }
+table.pill-rows > tbody > tr:nth-child(7) { animation-delay: 0.18s; }
+table.pill-rows > tbody > tr:nth-child(n + 8) { animation-delay: 0.21s; }
+
+:root:not([data-theme="dark"]) table.pill-rows > tbody > tr > td {
+  background: #fffdfa;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-top: 1px solid #efe3d6;
+  border-bottom: 1px solid #efe3d6;
+  transition:
+    background-color 200ms var(--ease-glass),
+    border-color 200ms var(--ease-glass);
+}
+
+:root:not([data-theme="dark"]) table.pill-rows > tbody > tr > td:first-child {
+  border-left: 1px solid #efe3d6;
+}
+
+:root:not([data-theme="dark"]) table.pill-rows > tbody > tr > td:last-child {
+  border-right: 1px solid #efe3d6;
+}
+
+:root:not([data-theme="dark"]) table.pill-rows > tbody > tr:hover > td {
+  background: #fff;
+  border-color: #d9c3ad;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  table.pill-rows > tbody > tr.pill-clickable:hover {
+    transform: translateY(-2px);
+  }
+  :root:not([data-theme="dark"]) table.pill-rows > tbody > tr.pill-clickable:hover {
+    filter: drop-shadow(0 10px 14px rgb(68 41 19 / 0.08));
+  }
+}
+
+/* A ticked pill wears a gold edge. */
+:root:not([data-theme="dark"]) table.pill-rows > tbody > tr[data-selected] > td {
+  background: #fffaf0;
+  border-color: #c9a84c;
+}
+[data-theme="dark"] table.pill-rows > tbody > tr[data-selected] > td {
+  border-color: rgb(201 168 76 / 0.7);
+}
+
+/* The arrow at the end of a pill that opens something. */
+.pill-chevron {
+  display: inline-flex;
+  height: 32px;
+  width: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--text-mid);
+  transition:
+    background-color 200ms var(--ease-glass),
+    color 200ms var(--ease-glass),
+    transform 200ms var(--ease-glass);
+}
+
+tr.pill-clickable:hover .pill-chevron,
+tr.pill-clickable:focus-visible .pill-chevron {
+  background: #442913;
+  color: #f7f2ec;
+  transform: translateX(2px);
+}
+
+/* Initials in a soft tint; five tints so a list reads as people, not a column. */
+.calm-avatar {
+  display: inline-flex;
+  height: 40px;
+  width: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.calm-avatar[data-tone="0"] { background: #efe5da; color: #442913; }
+.calm-avatar[data-tone="1"] { background: #f3e3e5; color: #6b1c2a; }
+.calm-avatar[data-tone="2"] { background: #e6efe8; color: #2f5e3d; }
+.calm-avatar[data-tone="3"] { background: #f5edd6; color: #6e5010; }
+.calm-avatar[data-tone="4"] { background: #e3ecf3; color: #24496b; }
+
+/* A small tag pill beside a name (Atelier, RTW …). */
+.calm-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--sand);
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mid);
+}
+:root:not([data-theme="dark"]) .calm-tag {
+  background: #fbf6ef;
+}
+
+/* The bar that appears when pills are ticked. */
+.calm-bulkbar {
+  animation: calm-bar-in 0.32s var(--ease-out) both;
+}
+
+@keyframes calm-bar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-main > *,
+  table.pill-rows > tbody > tr,
+  .admin-sidebar-nav ul[role="list"],
+  .calm-bulkbar {
+    animation: none;
+  }
+  .admin-sidebar .admin-nav-item:hover,
+  tr.pill-clickable:hover .pill-chevron {
+    transform: none;
+  }
+}
+
+/* ---------- Cards that open something (the pipeline) ---------- */
+
+.calm-card {
+  transition:
+    transform 220ms var(--ease-glass),
+    box-shadow 220ms var(--ease-glass),
+    border-color 220ms var(--ease-glass);
+  animation: calm-rise 0.42s var(--ease-out) backwards;
+}
+.calm-card:nth-child(2) { animation-delay: 0.04s; }
+.calm-card:nth-child(3) { animation-delay: 0.08s; }
+.calm-card:nth-child(4) { animation-delay: 0.12s; }
+.calm-card:nth-child(n + 5) { animation-delay: 0.16s; }
+
+@media (hover: hover) and (pointer: fine) {
+  .calm-card:hover {
+    transform: translateY(-2px);
+  }
+  :root:not([data-theme="dark"]) .admin-area .calm-card:hover {
+    border-color: #d9c3ad;
+    box-shadow: 0 12px 28px rgb(68 41 19 / 0.09);
+  }
+}
+
+.calm-card:hover .pill-chevron,
+.calm-card:has(a:focus-visible) .pill-chevron {
+  background: #442913;
+  color: #f7f2ec;
+  transform: translateX(2px);
+}
+
+.calm-card:has(a:focus-visible) {
+  outline: 2px solid var(--choc);
+  outline-offset: 2px;
+}
+
+/* Progress bars fill in from the left. */
+.calm-progress {
+  transform-origin: left center;
+  animation: calm-fill 0.7s var(--ease-out) 0.15s backwards;
+}
+
+@keyframes calm-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-card,
+  .calm-progress {
+    animation: none;
+  }
+  .calm-card:hover,
+  .calm-card:hover .pill-chevron {
+    transform: none;
+  }
+}

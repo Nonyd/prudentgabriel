@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -88,13 +89,14 @@ export function BulkSelectTable<T extends { id: string }>({
                     {col.header}
                   </th>
                 ))}
+                {onRowClick ? <th className="w-14" aria-hidden /> : null}
               </tr>
             </thead>
             <tbody>
               {data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={columns.length + 1}
+                    colSpan={columns.length + (onRowClick ? 2 : 1)}
                     className="px-4 py-12 text-center font-sans text-sm text-text-mid"
                   >
                     {emptyMessage}
@@ -104,6 +106,7 @@ export function BulkSelectTable<T extends { id: string }>({
                 data.map((row) => (
                   <tr
                     key={row.id}
+                    data-selected={selected.has(row.id) ? "" : undefined}
                     className={cn(
                       "border-b border-sand/70 font-sans text-xs text-text-dark",
                       onRowClick && "pill-clickable cursor-pointer",
@@ -137,6 +140,13 @@ export function BulkSelectTable<T extends { id: string }>({
                         {col.cell(row)}
                       </td>
                     ))}
+                    {onRowClick ? (
+                      <td className="w-14 py-3 pl-1 pr-4 text-right">
+                        <span className="pill-chevron" aria-hidden>
+                          <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                        </span>
+                      </td>
+                    ) : null}
                   </tr>
                 ))
               )}
@@ -146,22 +156,31 @@ export function BulkSelectTable<T extends { id: string }>({
       </div>
 
       {selected.size > 0 ? (
-        <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-lg border border-sand bg-ivory px-5 py-3 shadow-lg">
-          <span className="font-sans text-xs text-text-mid">{selected.size} selected</span>
-          <Button type="button" variant="danger" size="sm" onClick={() =>
+        <div
+          role="region"
+          aria-label="Selected items"
+          className="calm-bulkbar fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#2a1a0e] py-2 pl-6 pr-2 text-[#f7f2ec] shadow-[0_18px_40px_rgb(42_26_14_/_0.28)]"
+        >
+          <span className="font-sans text-sm" aria-live="polite">
+            {selected.size} selected
+          </span>
+          <button
+            type="button"
+            onClick={() =>
               onBulkDeleteRequest
                 ? onBulkDeleteRequest(ids, () => setSelected(new Set()))
                 : setConfirmOpen(true)
             }
+            className="min-h-[40px] rounded-full bg-[#f3e3e5] px-5 font-sans text-sm font-medium text-[#6b1c2a] transition-opacity hover:opacity-90"
           >
-            Delete Selected
-          </Button>
+            Delete selected
+          </button>
           <button
             type="button"
-            className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-mid"
+            className="min-h-[40px] rounded-full px-4 font-sans text-sm text-[#e2d1c2] transition-colors hover:bg-white/10 hover:text-[#f7f2ec]"
             onClick={() => setSelected(new Set())}
           >
-            Deselect All
+            Clear
           </button>
         </div>
       ) : null}
