@@ -110,8 +110,9 @@
 
 /* ---------- Page titles: plain Cormorant, no pill around them ---------- */
 
-.admin-shell h1.font-display,
-.admin-shell h1.admin-heading-pill {
+/* :root lifts these past glass.css's .admin-shell h1.font-display:not(.admin-heading-pill). */
+:root .admin-shell h1.font-display,
+:root .admin-shell h1.admin-heading-pill {
   display: block;
   min-height: 0;
   padding: 0;
@@ -349,5 +350,96 @@ tr.pill-clickable:focus-visible .pill-chevron {
   .calm-card:hover,
   .calm-card:hover .pill-chevron {
     transform: none;
+  }
+}
+
+/* ---------- The bespoke order page ---------- */
+
+/* Status chips: done, needs her, wine (late), neutral. */
+.calm-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border-radius: 999px;
+  padding: 0 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+}
+.calm-chip[data-tone="done"] { background: #e6efe8; color: #2f5e3d; }
+.calm-chip[data-tone="needs"] { background: #f5edd6; color: #6e5010; }
+.calm-chip[data-tone="wine"] { background: #f3e3e5; color: #6b1c2a; }
+.calm-chip[data-tone="neutral"] { background: #efe5da; color: #442913; }
+
+/* The stage bar: done in chocolate, under way in gold and breathing, the rest waiting. */
+.calm-seg { background: rgb(212 187 172 / 0.45); }
+.calm-seg[data-status="DONE"] { background: #5c3422; }
+.calm-seg[data-status="ACTIVE"] {
+  background: #c9a84c;
+  animation: calm-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes calm-breathe {
+  50% { opacity: 0.55; }
+}
+
+/* Section tabs. */
+.calm-tab {
+  color: var(--text-mid);
+  transition: background-color 180ms var(--ease-glass), color 180ms var(--ease-glass);
+}
+.calm-tab:hover { color: var(--text-primary); background: rgb(212 187 172 / 0.25); }
+.calm-tab[aria-current="true"],
+.calm-tab[aria-current="true"]:hover {
+  background: #442913;
+  color: #f7f2ec;
+}
+.calm-tabs { scrollbar-width: none; }
+.calm-tabs::-webkit-scrollbar { display: none; }
+
+.calm-tabpanel {
+  animation: calm-rise 0.32s var(--ease-out) backwards;
+}
+
+/* The Now card carries a gold rule on its left: the one thing to do. */
+:root:not([data-theme="dark"]) .admin-area .calm-now {
+  border-left: 3px solid #c9a84c;
+}
+
+/* Checklist pills: done in green, still to do in amber, not needed quiet. */
+.calm-check { border-color: rgb(212 187 172 / 0.7); color: var(--text-primary); }
+.calm-check-mark {
+  display: inline-flex;
+  height: 22px;
+  width: 22px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+}
+.calm-check[data-tone="done"] { border-color: #cfe0d4; }
+.calm-check[data-tone="done"] .calm-check-mark {
+  border-color: #2f5e3d;
+  background: #2f5e3d;
+  color: #fff;
+  animation: calm-pop 0.3s var(--ease-out);
+}
+.calm-check[data-tone="not_required"] { color: var(--text-light); }
+.calm-check:not([data-tone="done"]):not([data-tone="not_required"]) { border-color: #ead9b4; }
+.calm-check:not([data-tone="done"]):not([data-tone="not_required"]) .calm-check-mark { color: #8a5220; }
+:root:not([data-theme="dark"]) .calm-check:not([data-tone="done"]):not([data-tone="not_required"]) { background: #fffaf0; }
+:root:not([data-theme="dark"]) .calm-check[data-tone="done"] { background: #f5faf6; }
+
+@keyframes calm-pop {
+  from { transform: scale(0.6); }
+  70% { transform: scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-seg[data-status="ACTIVE"],
+  .calm-tabpanel,
+  .calm-check[data-tone="done"] .calm-check-mark {
+    animation: none;
   }
 }

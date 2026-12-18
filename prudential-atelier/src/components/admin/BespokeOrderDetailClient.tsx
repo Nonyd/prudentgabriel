@@ -50,14 +50,15 @@ import { BESPOKE_MANAGER_ROLES, sessionHasRole } from "@/lib/bespoke-roles";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { STAGE_LABELS } from "@/lib/bespoke-stages";
 import { stageRoleAllows } from "@/lib/atelier/stage-requirements";
-import { leadStep, sortSteps, stepLabel, stepProgress, stepRequirement } from "@/lib/atelier/pipeline";
+import { leadStep, sortSteps, stepLabel, stepProgress, stepRequirement, visibleSteps } from "@/lib/atelier/pipeline";
 import {
   buildStageChecklistFacts,
   mergeStageMedia,
   notesDraftForStage,
   presentStageChecklist,
 } from "@/lib/atelier/stage-checklist";
-import { cn, formatDate } from "@/lib/utils";
+import { Check, ChevronLeft, ExternalLink, ImagePlus, Minus, Video } from "lucide-react";
+import { avatarTone, cn, formatDate, getInitials } from "@/lib/utils";
 import { uploadAdminAsset, uploadAdminVideo } from "@/lib/admin-upload-xhr";
 import { UploadProgressBar } from "@/components/admin/UploadProgressBar";
 
@@ -107,6 +108,16 @@ function workingStep(steps: PanelStep[] | undefined, preferId?: string | null): 
 function ledgerAmount(p: LedgerPayment): number {
   return typeof p.amount === "number" ? p.amount : Number(p.amount.toString());
 }
+
+/** The order page's sections: what to do now first, the rest a tap away. */
+const ORDER_TABS = [
+  { id: "now", label: "Now" },
+  { id: "stages", label: "All stages" },
+  { id: "commission", label: "The commission" },
+  { id: "money", label: "Money" },
+  { id: "notes", label: "Notes" },
+] as const;
+type OrderTab = (typeof ORDER_TABS)[number]["id"];
 
 type StaffOption = { id: string; userId: string; name: string; department: string; activeOrders: number };
 
@@ -202,6 +213,15 @@ export function BespokeOrderDetailClient({
   // The stage gate engine's own role rule; the page does not offer what it will refuse.
   const roleMayWorkStage = step ? stageRoleAllows(actorRole, step.stage) : false;
   const isArchived = order.status === "ARCHIVED";
+  const [tab, setTab] = useState<OrderTab>("now");
+  const progress = stepProgress(steps);
+  const numberedSteps = visibleSteps(steps);
+  const deliveryDays = order.deliveryDate
+    ? Math.round((new Date(order.deliveryDate).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000)
+    : null;
+  const latestUpdate = [...order.stageHistory].sort(
+    (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime(),
+  )[0];
   const deliveryComplete = Boolean(order.deliveredAt);
 
   const seedNotesFromOrder = (next: OrderWithRelations, preferId: string | null = selectedStepId) => {
@@ -456,111 +476,109 @@ export function BespokeOrderDetailClient({
   };
 
   return (
-    <div className="space-y-8">
-      <Link href="/admin/bespoke" className="font-sans text-11px uppercase text-text-light hover:text-nut">
-        ← Orders pipeline
+    <div className="space-y-6">
+      <Link href="/admin/bespoke" className="inline-flex items-center gap-1 font-sans text-sm text-text-mid hover:text-nut">
+        <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        Pipeline
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 glass-1 glass-panel px-5 py-4">
-        <div>
-          <h1 className="font-display text-2xl text-ink">{title?.text ?? order.orderRef}</h1>
-          <p className="mt-1 font-sans text-sm text-text-mid">
-            {order.orderRef} · {order.clientName}
-          </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-mono text-11px text-text-light">{order.orderRef}</p>
+          <h1 className="font-display text-ink">{title?.text ?? order.orderRef}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {isArchived ? (
+              <span className="calm-chip" data-tone="neutral">Archived</span>
+            ) : deliveryComplete ? (
+              <span className="calm-chip" data-tone="done">Delivered</span>
+            ) : deliveryDays !== null && deliveryDays < 0 ? (
+              <span className="calm-chip" data-tone="wine">
+                {-deliveryDays} day{deliveryDays === -1 ? "" : "s"} past delivery
+              </span>
+            ) : null}
+            {!canRecordMoney && order.paymentsHidden ? null : order.balance > 0 ? (
+              <span className="calm-chip" data-tone="needs">Balance {formatNgnKobo(order.balance)}</span>
+            ) : (
+              <span className="calm-chip" data-tone="done">Paid in full</span>
+            )}
+            {!order.productionUnlockedAt ? (
+              <span className="calm-chip" data-tone="needs">Deposit not yet paid</span>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href={trackingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-block font-sans text-xs text-nut underline"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-sand px-4 font-sans text-sm text-ink hover:border-nut"
           >
-            Public tracking link
+            <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            Her tracking page
           </a>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          {isArchived ? (
-            <span className="rounded-full bg-sand px-3 py-1 font-sans text-10px font-semibold uppercase tracking-wide text-text-mid">
-              Archived
-            </span>
-          ) : deliveryComplete ? (
-            <span className="rounded-full bg-lightbr/15 px-3 py-1 font-sans text-10px font-semibold uppercase tracking-wide text-nut">
-              Delivered
-            </span>
+          {order.clientProfileId && canOpenClients ? (
+            <Link
+              href={`/admin/clients/${order.clientProfileId}`}
+              className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90"
+            >
+              Open her client file
+            </Link>
           ) : null}
-          <StepBadge steps={steps} />
           {isAdminActor ? <CommissionDeleteControl orderId={order.id} orderRef={order.orderRef} /> : null}
         </div>
-      </div>
+      </header>
 
-      {order.consultationId ? (
-        <ConsultationBriefPanel
-          variant="admin"
-          brief={{
-            consultationId: order.consultationId,
-            bookingNumber: order.consultation?.bookingNumber ?? "—",
-            occasion: order.occasionDetails ?? order.occasionType,
-            outfitBrief: order.outfitBrief ?? order.sessionNotes ?? order.outfitDescription,
-            moodboardImages: order.moodboardImages ?? [],
-          }}
-        />
-      ) : null}
+      <section aria-label="Stages" className="card-surface px-5 py-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="font-sans text-sm text-ink">
+            {deliveryComplete || progress.done === progress.total ? (
+              "Every stage done"
+            ) : (
+              <>
+                Stage {Math.min(progress.done + 1, progress.total)} of {progress.total}
+                {stepName ? <span className="text-text-mid"> · {stepName}</span> : null}
+              </>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => setTab("stages")}
+            className="font-sans text-xs text-nut underline underline-offset-2"
+          >
+            See all stages
+          </button>
+        </div>
+        <ol className="mt-3 flex gap-1" aria-hidden>
+          {numberedSteps.map((s) => (
+            <li
+              key={s.id}
+              title={`${s.number}. ${stepLabel(s)}`}
+              data-status={s.status}
+              className="calm-seg h-2 flex-1 rounded-full"
+            />
+          ))}
+        </ol>
+      </section>
 
-      <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-8">
-          <NotesStream
-            endpoint={`/api/bespoke/${order.id}/notes`}
-            sections={[...NOTE_SECTIONS]}
-            defaultSection="brief"
-            canAdd={canManage && !isArchived}
-            title="Notes"
-            intro="Call summaries and changes she asks for. The consultation record and the brief are never rewritten by a note."
-          />
+      <nav aria-label="Order sections" className="calm-tabs -mx-1 flex gap-1 overflow-x-auto px-1">
+        {ORDER_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-current={tab === t.id ? "true" : undefined}
+            onClick={() => setTab(t.id)}
+            className="calm-tab min-h-[40px] shrink-0 rounded-full px-4 font-sans text-sm"
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
 
-          <OrderStepsPanel<OrderWithRelations>
-            orderId={order.id}
-            steps={steps}
-            assignments={order.assignments}
-            canEdit={Boolean(access?.pipeline) && !isArchived && !deliveryComplete}
-            canReopen={isAdminActor}
-            productionUnlocked={Boolean(order.productionUnlockedAt)}
-            onChanged={(item) => {
-              setOrder((o) => ({ ...o, ...item }));
-              seedNotesFromOrder(item);
-            }}
-          />
-
-          {order.stageHistory.length > 0 ? (
-            <section className="card-surface p-6">
-              <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-text-light">
-                Stage history
-              </h2>
-              <ul className="mt-4 space-y-6">
-                {order.stageHistory.map((h) => (
-                  <li key={h.id} className="border-b border-sand pb-4 last:border-0">
-                    <p className="font-sans text-sm font-medium text-ink">
-                      {stepsById.get(h.orderStageId) ? stepLabel(stepsById.get(h.orderStageId)!) : STAGE_LABELS[h.stage]}
-                    </p>
-                    <p className="mt-1 font-sans text-11px text-text-light">
-                      {formatDate(h.completedAt)} · {h.completedByName ?? "Admin"}
-                    </p>
-                    {h.notes ? (
-                      <p className="mt-2 whitespace-pre-wrap font-sans text-sm text-text-mid">{h.notes}</p>
-                    ) : null}
-                    {h.images.length > 0 ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {h.images.map((url) => (
-                          <div key={url} className="relative h-16 w-16 overflow-hidden border border-sand">
-                            <Image src={url} alt="" fill className="object-cover" unoptimized />
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <section className="card-surface p-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div key={tab} className="calm-tabpanel min-w-0 space-y-6">
+          {tab === "now" ? (
+            <>
+          <section className="card-surface calm-now p-6 sm:p-7">
             {isArchived ? (
               <>
                 <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-text-light">
@@ -616,9 +634,10 @@ export function BespokeOrderDetailClient({
                 </div>
               </div>
             ) : null}
-            <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-text-light">
-              Complete {running.length > 1 ? "" : "current "}stage — {stepName}
-            </h2>
+            <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
+              Now · {running.length > 1 ? "one of the steps under way" : "the step under way"}
+            </p>
+            <h2 className="mt-1 font-display text-[28px] font-medium leading-tight text-ink">{stepName}</h2>
             <div className="mt-4">
               <p className="font-sans text-11px font-semibold uppercase tracking-wider text-text-light">
                 Assign staff to this stage
@@ -678,31 +697,46 @@ export function BespokeOrderDetailClient({
                 </Button>
               </div>
             </div>
-            <ul className="mt-4 space-y-1.5">
-              {checklist.map((item) => (
-                <li
-                  key={item.key}
-                  className={cn(
-                    "flex items-start gap-2 font-sans text-xs",
-                    item.tone === "not_required"
-                      ? "text-text-light"
-                      : item.tone === "done"
-                        ? "text-ink"
-                        : "text-warning",
-                  )}
-                >
-                  <span aria-hidden>{item.mark === "tick" ? "✓" : item.mark === "open" ? "○" : "–"}</span>
-                  <span>{item.displayLabel}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
+                  Before it can be marked complete
+                </p>
+                <p className="font-sans text-xs text-text-mid" aria-live="polite">
+                  {checklist.filter((c) => c.required && c.met).length} of {checklist.filter((c) => c.required).length}{" "}
+                  ready
+                </p>
+              </div>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {checklist.filter((item) => item.tone !== "not_required").map((item) => (
+                  <li
+                    key={item.key}
+                    data-tone={item.tone}
+                    className="calm-check flex items-center gap-3 rounded-full border px-3 py-2 font-sans text-sm"
+                  >
+                    <span className="calm-check-mark" aria-hidden>
+                      {item.mark === "tick" ? (
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                      ) : item.mark === "open" ? null : (
+                        <Minus className="h-3.5 w-3.5" strokeWidth={2} />
+                      )}
+                    </span>
+                    <span>{item.displayLabel}</span>
+                    <span className="sr-only">
+                      {item.tone === "done" ? " (done)" : item.tone === "not_required" ? " (not needed)" : " (still to do)"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               onBlur={() => void persistNotes(notes)}
-              placeholder="Stage notes for the client (required)…"
+              placeholder="A note for her about this stage (required)…"
+              aria-label={`Note for ${order.clientName} about ${stepName}`}
               rows={4}
-              className="mt-4 w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className="mt-5 w-full rounded-xl border border-sand px-4 py-3 font-sans text-sm"
             />
             {step.stage === "CONSULTATION_SESSION" && !order.measurementsHidden ? (
               <div className="mt-4">
@@ -720,8 +754,9 @@ export function BespokeOrderDetailClient({
             ) : null}
             <div className="mt-4 flex flex-wrap gap-3">
               <label className="cursor-pointer">
-                <span className="inline-flex rounded border border-sand px-3 py-2 font-sans text-xs">
-                  {uploading ? "Uploading…" : "Add images"}
+                <span className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-sand px-4 font-sans text-sm">
+                  <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                  {uploading ? "Uploading…" : "Add pictures of the work"}
                 </span>
                 <input
                   type="file"
@@ -732,7 +767,8 @@ export function BespokeOrderDetailClient({
                 />
               </label>
               <label className="cursor-pointer">
-                <span className="inline-flex rounded border border-sand px-3 py-2 font-sans text-xs">
+                <span className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-sand px-4 font-sans text-sm">
+                  <Video className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                   Add videos
                 </span>
                 <input
@@ -755,7 +791,7 @@ export function BespokeOrderDetailClient({
                         href={m.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex h-20 w-20 items-center justify-center border border-sand bg-ivory font-sans text-11px text-nut underline"
+                        className="flex h-20 w-20 items-center justify-center rounded-xl border border-sand bg-ivory font-sans text-11px text-nut underline"
                       >
                         Video
                       </a>
@@ -765,7 +801,7 @@ export function BespokeOrderDetailClient({
                         href={m.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="relative block h-20 w-20 overflow-hidden border border-sand"
+                        className="relative block h-20 w-20 overflow-hidden rounded-xl border border-sand"
                         title="Open full size"
                       >
                         <Image src={m.url} alt={`${stepName} photo`} fill className="object-cover" unoptimized />
@@ -775,11 +811,11 @@ export function BespokeOrderDetailClient({
                 </div>
                 <p className="mt-2 font-sans text-11px text-text-light">
                   {stageMedia.length} uploaded for {stepName}. When you mark it complete they go to her with the stage
-                  update (email and tracking page) and stay in the stage history below.
+                  update (email and tracking page) and stay in All stages.
                 </p>
               </div>
             ) : null}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-sand/60 pt-5">
               {req?.requiresClientApproval ? (
                 <Button
                   variant="secondary"
@@ -794,7 +830,7 @@ export function BespokeOrderDetailClient({
                 disabled={!canComplete || !roleMayWorkStage}
                 onClick={() => setConfirmOpen(true)}
               >
-                Mark Stage Complete
+                Mark {stepName} complete
               </Button>
               {isAdminActor ? (
                 <RecordProgressControl<OrderWithRelations>
@@ -809,7 +845,7 @@ export function BespokeOrderDetailClient({
               ) : null}
               {isAdminActor ? (
                 <Button variant="ghost" onClick={() => setRevertOpen(true)}>
-                  Revert stage
+                  Reopen a stage
                 </Button>
               ) : null}
             </div>
@@ -819,15 +855,114 @@ export function BespokeOrderDetailClient({
               </p>
             ) : !canComplete ? (
               <p className="mt-2 font-sans text-11px text-text-light">
-                Complete the checklist above. The server will still refuse if anything is missing.
+                {unmet.length === 1 ? "One thing" : `${unmet.length} things`} still to do above before this can be
+                marked complete.
               </p>
             ) : null}
               </>
             )}
           </section>
-        </div>
+            {latestUpdate ? (
+              <section className="card-surface p-6">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
+                    Latest update she had
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab("stages")}
+                    className="font-sans text-xs text-nut underline underline-offset-2"
+                  >
+                    All stages
+                  </button>
+                </div>
+                <p className="mt-3 font-sans text-sm font-medium text-ink">
+                  {stepsById.get(latestUpdate.orderStageId)
+                    ? stepLabel(stepsById.get(latestUpdate.orderStageId)!)
+                    : STAGE_LABELS[latestUpdate.stage]}
+                </p>
+                <p className="mt-1 font-sans text-11px text-text-light">
+                  {formatDate(latestUpdate.completedAt)} · {latestUpdate.completedByName ?? "Admin"}
+                </p>
+                {latestUpdate.notes ? (
+                  <p className="mt-2 line-clamp-3 whitespace-pre-wrap font-sans text-sm text-text-mid">{latestUpdate.notes}</p>
+                ) : null}
+                {latestUpdate.images.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {latestUpdate.images.slice(0, 6).map((url) => (
+                      <div key={url} className="relative h-16 w-16 overflow-hidden rounded-xl border border-sand">
+                        <Image src={url} alt="" fill className="object-cover" unoptimized />
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+            </>
+          ) : null}
 
-        <div className="space-y-6">
+          {tab === "stages" ? (
+            <>
+          <OrderStepsPanel<OrderWithRelations>
+            orderId={order.id}
+            steps={steps}
+            assignments={order.assignments}
+            canEdit={Boolean(access?.pipeline) && !isArchived && !deliveryComplete}
+            canReopen={isAdminActor}
+            productionUnlocked={Boolean(order.productionUnlockedAt)}
+            onChanged={(item) => {
+              setOrder((o) => ({ ...o, ...item }));
+              seedNotesFromOrder(item);
+            }}
+          />
+          {order.stageHistory.length > 0 ? (
+            <section className="card-surface p-6">
+              <h2 className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
+                Stage history
+              </h2>
+              <ul className="mt-4 space-y-6">
+                {order.stageHistory.map((h) => (
+                  <li key={h.id} className="border-b border-sand pb-4 last:border-0">
+                    <p className="font-sans text-sm font-medium text-ink">
+                      {stepsById.get(h.orderStageId) ? stepLabel(stepsById.get(h.orderStageId)!) : STAGE_LABELS[h.stage]}
+                    </p>
+                    <p className="mt-1 font-sans text-11px text-text-light">
+                      {formatDate(h.completedAt)} · {h.completedByName ?? "Admin"}
+                    </p>
+                    {h.notes ? (
+                      <p className="mt-2 whitespace-pre-wrap font-sans text-sm text-text-mid">{h.notes}</p>
+                    ) : null}
+                    {h.images.length > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {h.images.map((url) => (
+                          <div key={url} className="relative h-16 w-16 overflow-hidden rounded-xl border border-sand">
+                            <Image src={url} alt="" fill className="object-cover" unoptimized />
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+            </>
+          ) : null}
+
+          {tab === "commission" ? (
+            <>
+      {order.consultationId ? (
+        <ConsultationBriefPanel
+          variant="admin"
+          brief={{
+            consultationId: order.consultationId,
+            bookingNumber: order.consultation?.bookingNumber ?? "—",
+            occasion: order.occasionDetails ?? order.occasionType,
+            outfitBrief: order.outfitBrief ?? order.sessionNotes ?? order.outfitDescription,
+            moodboardImages: order.moodboardImages ?? [],
+          }}
+        />
+      ) : null}
           <CommissionIdentityPanel
             orderId={order.id}
             composedTitle={title?.composed ?? order.orderRef}
@@ -841,75 +976,34 @@ export function BespokeOrderDetailClient({
               eventLocation: order.eventLocation ?? null,
             }}
           />
-
-          {order.measurementsHidden ? (
-            <LockedSection title="Measurements" reason="Measurements are kept for managers and the tailor or pattern cutter on this gown." />
-          ) : (
-            <CommissionMeasurementsCard orderId={order.id} clientId={order.clientProfileId} clientName={order.clientName} />
-          )}
-
-          <section className="card-surface p-6">
-            <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-text-light">Client</h2>
-            <dl className="mt-4 space-y-2 font-sans text-sm">
-              <div>
-                <dt className="text-text-light">Name</dt>
-                <dd>
-                  {order.clientProfileId && canOpenClients ? (
-                    <Link href={`/admin/clients/${order.clientProfileId}`} className="underline hover:text-nut">
-                      {order.clientName}
-                    </Link>
-                  ) : (
-                    order.clientName
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-text-light">Email</dt>
-                <dd>{order.clientEmail}</dd>
-              </div>
-              {order.clientPhone ? (
-                <div>
-                  <dt className="text-text-light">Phone</dt>
-                  <dd>{order.clientPhone}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </section>
-
           <CommissionSpecPanel
             orderId={order.id}
             initialSpec={specificationRows(order.features ?? [])}
             initialDeliveryDate={order.deliveryDate}
             canEdit={canManage}
           />
+          {order.measurementsHidden ? (
+            <LockedSection title="Measurements" reason="Measurements are kept for managers and the tailor or pattern cutter on this gown." />
+          ) : (
+            <CommissionMeasurementsCard orderId={order.id} clientId={order.clientProfileId} clientName={order.clientName} />
+          )}
+          <SpecificationPanel
+            orderId={order.id}
+            mayIssue={canManage}
+            staffList={staffList.map((st) => ({ userId: st.userId, name: st.name }))}
+            actorUserId={actorUserId ?? null}
+            archived={isArchived}
+          />
+            </>
+          ) : null}
 
-          <section className="card-surface p-6">
-            <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-text-light">
-              All stage assignments
-            </h2>
-            <ul className="mt-3 space-y-2">
-              {order.assignments.length === 0 ? (
-                <li className="font-sans text-sm text-text-light">No assignments yet.</li>
-              ) : (
-                order.assignments.map((a) => (
-                  <li key={a.id} className="font-sans text-sm">
-                    {a.orderStageId && stepsById.get(a.orderStageId)
-                      ? `${stepLabel(stepsById.get(a.orderStageId)!)} · `
-                      : a.stage
-                        ? `${STAGE_LABELS[a.stage]} · `
-                        : ""}
-                    {a.role}: {a.staffProfile.user.name ?? a.staffProfile.user.email}
-                  </li>
-                ))
-              )}
-            </ul>
-          </section>
-
+          {tab === "money" ? (
+            <>
           {!canRecordMoney && order.paymentsHidden ? (
             <LockedSection title="Price and balance" reason="The price agreed, payments and the balance are kept for managers and finance." />
           ) : (
           <section className="card-surface p-6">
-            <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-text-light">Payment</h2>
+            <h2 className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">Payment</h2>
             <dl className="mt-3 space-y-1 font-sans text-sm">
               <div className="flex justify-between">
                 <dt>Total</dt>
@@ -989,15 +1083,6 @@ export function BespokeOrderDetailClient({
           </section>
 
           )}
-
-          <SpecificationPanel
-            orderId={order.id}
-            mayIssue={canManage}
-            staffList={staffList.map((st) => ({ userId: st.userId, name: st.name }))}
-            actorUserId={actorUserId ?? null}
-            archived={isArchived}
-          />
-
           {access?.materialCost || access?.labourCost ? (
             <CostPanel
               orderId={order.id}
@@ -1009,7 +1094,139 @@ export function BespokeOrderDetailClient({
               }))}
             />
           ) : null}
+            </>
+          ) : null}
+
+          {tab === "notes" ? (
+          <NotesStream
+            endpoint={`/api/bespoke/${order.id}/notes`}
+            sections={[...NOTE_SECTIONS]}
+            defaultSection="brief"
+            canAdd={canManage && !isArchived}
+            title="Notes"
+            intro="Call summaries and changes she asks for. The consultation record and the brief are never rewritten by a note."
+          />
+          ) : null}
         </div>
+
+        <aside className="space-y-6" aria-label="At a glance">
+          {!canRecordMoney && order.paymentsHidden ? null : (
+            <section className="card-surface p-6">
+              <h2 className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">Payment</h2>
+              <p className="mt-2 font-display text-[30px] font-medium leading-none text-ink">
+                {formatNgnKobo(order.totalAmount)}
+              </p>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-sand/40" aria-hidden>
+                <div
+                  className="calm-progress h-full rounded-full bg-[#2f5e3d]"
+                  style={{ width: `${order.totalAmount ? Math.min(100, Math.round((order.amountPaid / order.totalAmount) * 100)) : 0}%` }}
+                />
+              </div>
+              <dl className="mt-3 space-y-1 font-sans text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-text-mid">Paid</dt>
+                  <dd className="tabular-nums">{formatNgnKobo(order.amountPaid)}</dd>
+                </div>
+                <div className="flex justify-between font-medium">
+                  <dt className={order.balance > 0 ? "text-wine" : "text-[#2f5e3d]"}>Balance</dt>
+                  <dd className="tabular-nums">{order.balance > 0 ? formatNgnKobo(order.balance) : "Cleared"}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                onClick={() => setTab("money")}
+                className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center rounded-full border border-sand font-sans text-sm text-ink transition-colors hover:border-nut"
+              >
+                {canRecordMoney ? "Record a payment" : "See payments"}
+              </button>
+            </section>
+          )}
+          <section className="card-surface p-6">
+            <div className="flex items-center gap-3">
+              <span className="calm-avatar" data-tone={avatarTone(order.clientName)} aria-hidden>
+                {getInitials(order.clientName)}
+              </span>
+              <h2 className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">Client</h2>
+            </div>
+            <dl className="mt-4 space-y-2 font-sans text-sm">
+              <div>
+                <dt className="text-text-light">Name</dt>
+                <dd>
+                  {order.clientProfileId && canOpenClients ? (
+                    <Link href={`/admin/clients/${order.clientProfileId}`} className="underline hover:text-nut">
+                      {order.clientName}
+                    </Link>
+                  ) : (
+                    order.clientName
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-text-light">Email</dt>
+                <dd>{order.clientEmail}</dd>
+              </div>
+              {order.clientPhone ? (
+                <div>
+                  <dt className="text-text-light">Phone</dt>
+                  <dd>
+                    <a href={`tel:${order.clientPhone}`} className="underline decoration-sand underline-offset-2 hover:text-nut">
+                      {order.clientPhone}
+                    </a>
+                  </dd>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#f5edd6] px-3 py-2 text-[#6e5010]">
+                  No phone number on file. Add one on her client file so the house can call her.
+                </div>
+              )}
+            </dl>
+          </section>
+          <section className="card-surface p-6">
+            <h2 className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">Delivery</h2>
+            {order.deliveryDate ? (
+              <>
+                <p className="mt-2 font-display text-[26px] font-medium leading-tight text-ink">
+                  {formatDate(order.deliveryDate, "d MMMM yyyy")}
+                </p>
+                {deliveryDays !== null && !deliveryComplete ? (
+                  <p className={cn("mt-1 font-sans text-sm", deliveryDays < 0 ? "text-wine" : deliveryDays <= 14 ? "text-warning" : "text-text-mid")}>
+                    {deliveryDays < 0
+                      ? `${-deliveryDays} day${deliveryDays === -1 ? "" : "s"} past delivery`
+                      : deliveryDays === 0
+                        ? "Due today"
+                        : `${deliveryDays} day${deliveryDays === 1 ? "" : "s"} to go`}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="mt-2 font-sans text-sm text-text-light">No delivery date yet. Set one in The commission.</p>
+            )}
+            {order.eventDate ? (
+              <p className="mt-3 font-sans text-sm text-text-mid">Her event {formatDate(order.eventDate, "d MMMM yyyy")}</p>
+            ) : null}
+          </section>
+          <section className="card-surface p-6">
+            <h2 className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
+              All stage assignments
+            </h2>
+            <ul className="mt-3 space-y-2">
+              {order.assignments.length === 0 ? (
+                <li className="font-sans text-sm text-text-light">No assignments yet.</li>
+              ) : (
+                order.assignments.map((a) => (
+                  <li key={a.id} className="font-sans text-sm">
+                    {a.orderStageId && stepsById.get(a.orderStageId)
+                      ? `${stepLabel(stepsById.get(a.orderStageId)!)} · `
+                      : a.stage
+                        ? `${STAGE_LABELS[a.stage]} · `
+                        : ""}
+                    {a.role}: {a.staffProfile.user.name ?? a.staffProfile.user.email}
+                  </li>
+                ))
+              )}
+            </ul>
+          </section>
+        </aside>
       </div>
 
       <Modal open={revertOpen} onClose={() => setRevertOpen(false)} title="Reopen a finished stage">
@@ -1071,11 +1288,3 @@ export function BespokeOrderDetailClient({
   );
 }
 
-function StepBadge({ steps }: { steps: PanelStep[] }) {
-  const { done, total } = stepProgress(steps);
-  return (
-    <span className="rounded-full bg-nut/10 px-3 py-1 font-sans text-10px font-semibold uppercase tracking-wide text-nut">
-      {done}/{total} stages done
-    </span>
-  );
-}
