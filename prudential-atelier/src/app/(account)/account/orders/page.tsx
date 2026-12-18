@@ -40,7 +40,7 @@ export default async function AccountOrdersPage() {
   return (
     <>
       {shippingDue.length > 0 ? (
-        <div className="mx-auto mb-6 max-w-4xl">
+        <div className="mx-auto mb-6 max-w-6xl">
           <ShippingDueBanner items={shippingDue} />
         </div>
       ) : null}

@@ -19,8 +19,6 @@ export default async function NewTestimonialPage() {
   const firstName = (user?.name ?? "there").split(/\s+/)[0] ?? "there";
 
   return (
-    <div className="px-4 py-8 md:px-8">
-      <TestimonialSubmitClient firstName={firstName} />
-    </div>
+    <TestimonialSubmitClient firstName={firstName} />
   );
 }

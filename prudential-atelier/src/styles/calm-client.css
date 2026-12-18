@@ -1,0 +1,144 @@
+/* Direction A — the client file (admin + staff), the client record, new client and places.
+   Classes are prefixed calm-client-. Imported by the lead next to atelier-calm.css. */
+
+/* The big initials circle in the file's header. */
+.calm-avatar.calm-client-avatar {
+  height: 64px;
+  width: 64px;
+  font-family: var(--font-display, "Cormorant Garamond", serif);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@media (min-width: 640px) {
+  .calm-avatar.calm-client-avatar {
+    height: 76px;
+    width: 76px;
+    font-size: 30px;
+  }
+}
+
+/* The picture strip: tiles rise in one after another, lift on hover. */
+.calm-client-strip > li {
+  animation: calm-client-zoom 0.45s var(--ease-out) backwards;
+}
+.calm-client-tile {
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+.calm-client-tile img {
+  transition: transform 450ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .calm-client-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgb(68 41 19 / 0.12);
+  }
+  .calm-client-tile:hover img {
+    transform: scale(1.03);
+  }
+}
+.calm-client-tile:focus-visible {
+  outline: 2px solid var(--choc, #442913);
+  outline-offset: 3px;
+}
+
+.calm-client-caption {
+  background: rgb(247 242 236 / 0.94);
+  color: #442913;
+}
+[data-theme="dark"] .calm-client-caption {
+  background: rgb(26 15 8 / 0.82);
+  color: #f7f2ec;
+}
+
+/* Thumbnails in the sections below lift a little too. */
+.calm-client-thumb {
+  transition: box-shadow 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .calm-client-thumb:hover {
+    box-shadow: 0 8px 20px rgb(68 41 19 / 0.1);
+  }
+}
+
+/* The picture viewer. */
+.calm-client-lightbox[open] {
+  animation: calm-client-zoom 0.3s var(--ease-out) both;
+}
+.calm-client-lightbox::backdrop {
+  background: rgb(26 15 8 / 0.72);
+  animation: calm-client-fade 0.25s ease both;
+}
+.calm-client-lightbox-img {
+  animation: calm-client-fade 0.3s ease both;
+}
+
+@keyframes calm-client-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes calm-client-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The client record: notes slide in when added. */
+.calm-client-note {
+  animation: calm-client-in 0.35s var(--ease-out) backwards;
+}
+@keyframes calm-client-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/* Rows that open something inside a card (the record's commissions and orders). */
+.calm-client-row {
+  transition: background-color 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-theme="dark"]) .calm-client-row:hover {
+    background: #fbf8f4;
+  }
+  [data-theme="dark"] .calm-client-row:hover {
+    background: rgb(212 187 172 / 0.08);
+  }
+}
+.calm-client-row:hover .pill-chevron,
+.calm-client-row:focus-visible .pill-chevron {
+  background: #442913;
+  color: #f7f2ec;
+}
+
+/* Small figure tiles (measurements, summary numbers). */
+:root:not([data-theme="dark"]) .calm-client-figure {
+  background: #fbf8f4;
+}
+[data-theme="dark"] .calm-client-figure {
+  background: rgb(212 187 172 / 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-client-strip > li,
+  .calm-client-lightbox[open],
+  .calm-client-lightbox::backdrop,
+  .calm-client-lightbox-img,
+  .calm-client-note {
+    animation: none;
+  }
+  .calm-client-tile,
+  .calm-client-tile img,
+  .calm-client-thumb {
+    transition: none;
+  }
+  .calm-client-tile:hover,
+  .calm-client-tile:hover img {
+    transform: none;
+  }
+}

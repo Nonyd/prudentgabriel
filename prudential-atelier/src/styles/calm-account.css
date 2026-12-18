@@ -1,0 +1,705 @@
+/*
+ * Direction A · Atelier Calm — the client's own account (/account).
+ *
+ * A calm ivory room: a light menu whose open page is a chocolate pill, white
+ * cards with a warm hairline, Cormorant titles set plainly, her commissions as
+ * picture-led cards with a stage bar, and lists as pill rows.
+ *
+ * Everything is scoped under `.calm-account` (the account shell's root), so the
+ * storefront and the admin are untouched. Light colours sit behind
+ * :root:not([data-theme="dark"]); dark mode keeps the glass tokens.
+ * Selectors carry two classes where they must beat a single Tailwind utility.
+ */
+
+/* ---------- The room ---------- */
+
+:root:not([data-theme="dark"]) .calm-account {
+  background: #f7f2ec;
+}
+:root:not([data-theme="dark"]) .calm-account > .storefront-field {
+  display: none;
+}
+
+/* Each page settles in as it opens. */
+.calm-account .calm-account-main > * {
+  animation: calm-account-rise 0.42s var(--ease-out) backwards;
+}
+
+@keyframes calm-account-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Staggered entrance for a page's own blocks: add .calm-account-rise and a --d delay. */
+.calm-account .calm-account-rise {
+  animation: calm-account-rise 0.45s var(--ease-out) backwards;
+  animation-delay: var(--d, 0s);
+}
+
+/* ---------- Top bar ---------- */
+
+:root:not([data-theme="dark"]) .calm-account .calm-account-topbar {
+  background: #f7f2ec;
+  border-bottom: 1px solid #e2d1c2;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+[data-theme="dark"] .calm-account .calm-account-topbar {
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+.calm-account .calm-account-me {
+  display: inline-flex;
+  height: 40px;
+  width: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #6b1c2a;
+  color: #f7f2ec;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Menu ---------- */
+
+.calm-account .calm-account-nav {
+  background: transparent;
+}
+[data-theme="dark"] .calm-account .calm-account-nav {
+  background: var(--glass-1-fill);
+  border-right: 1px solid var(--glass-edge);
+}
+
+.calm-account .calm-account-nav-label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+
+.calm-account .calm-account-nav-link {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 10px;
+  padding: 0 0.875rem;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--choc);
+  transition:
+    background-color 180ms var(--ease-glass),
+    color 180ms var(--ease-glass),
+    transform 180ms var(--ease-glass);
+}
+[data-theme="dark"] .calm-account .calm-account-nav-link {
+  color: var(--text-primary);
+}
+.calm-account .calm-account-nav-link:hover {
+  background: rgb(212 187 172 / 0.3);
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-nav-link:hover {
+  background: #efe5da;
+}
+.calm-account .calm-account-nav-link[aria-current="page"],
+.calm-account .calm-account-nav-link[aria-current="page"]:hover {
+  background: #442913;
+  color: #f7f2ec;
+}
+.calm-account .calm-account-nav-link:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+.calm-account .calm-account-nav-badge {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 6px;
+  background: #c9a84c;
+  color: #2a1a0e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Mobile tab bar. */
+:root:not([data-theme="dark"]) .calm-account .calm-account-tabbar {
+  background: rgb(247 242 236 / 0.96);
+  border-top: 1px solid #e2d1c2;
+}
+[data-theme="dark"] .calm-account .calm-account-tabbar {
+  background: var(--glass-1-solid);
+  border-top: 1px solid var(--glass-edge);
+}
+.calm-account .calm-account-tabbar a[aria-current="page"] .calm-account-tabdot {
+  background: #442913;
+  color: #f7f2ec;
+}
+[data-theme="dark"] .calm-account .calm-account-tabbar a[aria-current="page"] .calm-account-tabdot {
+  background: var(--cream);
+  color: var(--choc-deep, #2a1a0e);
+}
+.calm-account .calm-account-tabdot {
+  display: inline-flex;
+  height: 28px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  transition: background-color 180ms var(--ease-glass);
+}
+
+/* ---------- Titles ---------- */
+
+.calm-account .calm-account-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(32px, 4vw, 42px);
+  line-height: 1.1;
+  color: var(--choc);
+}
+[data-theme="dark"] .calm-account .calm-account-title {
+  color: var(--cream);
+}
+.calm-account .calm-account-lede {
+  margin-top: 4px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  color: var(--text-mid);
+}
+.calm-account .calm-account-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--choc);
+}
+[data-theme="dark"] .calm-account .calm-account-h2 {
+  color: var(--cream);
+}
+.calm-account .calm-account-label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+.calm-account .calm-account-back {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--nut);
+}
+.calm-account .calm-account-back:hover {
+  color: var(--choc);
+}
+
+/* Older pages that still set their own h1 in Cormorant: settle them into the same voice. */
+.calm-account .calm-account-main h1.font-display {
+  font-weight: 500;
+  color: var(--choc);
+  letter-spacing: 0;
+}
+[data-theme="dark"] .calm-account .calm-account-main h1.font-display {
+  color: var(--cream);
+}
+
+/* ---------- Cards ---------- */
+
+.calm-account .calm-account-card {
+  border: 1px solid var(--sand);
+  border-radius: 16px;
+  background: var(--bg-card);
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-card,
+:root:not([data-theme="dark"]) .calm-account .card-surface {
+  background: #fff;
+  border-color: #eadccf;
+}
+.calm-account .card-surface {
+  border-radius: 16px;
+}
+
+/* The soft inset strip inside a card (next fitting, a note). */
+.calm-account .calm-account-inset {
+  border-radius: 12px;
+  background: rgb(212 187 172 / 0.18);
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-inset {
+  background: #fbf8f4;
+}
+
+/* The chocolate card: Prudent Points. */
+.calm-account .calm-account-dark {
+  border-radius: 18px;
+  background: #442913;
+  color: #f7f2ec;
+}
+[data-theme="dark"] .calm-account .calm-account-dark {
+  background: #2a1a0e;
+  border: 1px solid var(--glass-edge);
+}
+
+/* A card that opens something: lifts under the pointer. */
+.calm-account .calm-account-lift {
+  transition:
+    transform 220ms var(--ease-glass),
+    box-shadow 220ms var(--ease-glass),
+    border-color 220ms var(--ease-glass);
+}
+@media (hover: hover) and (pointer: fine) {
+  .calm-account .calm-account-lift:hover {
+    transform: translateY(-2px);
+  }
+  :root:not([data-theme="dark"]) .calm-account .calm-account-lift:hover {
+    border-color: #d9c3ad;
+    box-shadow: 0 12px 28px rgb(68 41 19 / 0.09);
+  }
+}
+.calm-account .calm-account-lift:has(a:focus-visible) {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+.calm-account .calm-account-lift:hover .pill-chevron,
+.calm-account .calm-account-lift:has(a:focus-visible) .pill-chevron {
+  background: #442913;
+  color: #f7f2ec;
+  transform: translateX(2px);
+}
+
+/* Picture-led commission card: the image (or the cloth swatch) on top. */
+.calm-account .calm-account-swatch {
+  background: repeating-linear-gradient(90deg, #6b1c2a 0 6px, #7d2534 6px 12px);
+}
+.calm-account .calm-account-swatch[data-tone="1"] {
+  background: repeating-linear-gradient(90deg, #f4efe6 0 6px, #e9e1d3 6px 12px);
+}
+.calm-account .calm-account-swatch[data-tone="2"] {
+  background: repeating-linear-gradient(90deg, #c9a84c 0 6px, #d4b562 6px 12px);
+}
+.calm-account .calm-account-swatch[data-tone="3"] {
+  background: repeating-linear-gradient(90deg, #2f5e3d 0 6px, #3a6d49 6px 12px);
+}
+.calm-account .calm-account-swatch[data-tone="4"] {
+  background: repeating-linear-gradient(90deg, #442913 0 6px, #5c3422 6px 12px);
+}
+
+/* ---------- Stage bar (her commission) ---------- */
+
+.calm-account .calm-account-stages {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.calm-account .calm-account-stage {
+  height: 6px;
+  border-radius: 4px;
+  background: #efe5da;
+}
+[data-theme="dark"] .calm-account .calm-account-stage {
+  background: rgb(212 187 172 / 0.25);
+}
+.calm-account .calm-account-stage[data-status="DONE"] {
+  background: #2f5e3d;
+}
+.calm-account .calm-account-stage[data-status="ACTIVE"] {
+  background: #c9a84c;
+  animation: calm-account-breathe 2.4s ease-in-out infinite;
+}
+@keyframes calm-account-breathe {
+  50% { opacity: 0.55; }
+}
+
+/* One long bar: "Where it is". */
+.calm-account .calm-account-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #f1e8de;
+}
+[data-theme="dark"] .calm-account .calm-account-bar {
+  background: rgb(212 187 172 / 0.2);
+}
+.calm-account .calm-account-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: #2f5e3d;
+  transform-origin: left center;
+  animation: calm-account-fill 0.7s var(--ease-out) 0.15s backwards;
+}
+@keyframes calm-account-fill {
+  from { transform: scaleX(0); }
+}
+
+/* ---------- Pill rows (lists) ---------- */
+
+.calm-account .calm-account-row {
+  position: relative;
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--sand);
+  border-radius: 40px;
+  padding: 10px 14px 10px 22px;
+  font-size: 15px;
+  transition:
+    transform 200ms var(--ease-glass),
+    box-shadow 200ms var(--ease-glass),
+    border-color 200ms var(--ease-glass),
+    background-color 200ms var(--ease-glass);
+  animation: calm-account-rise 0.45s var(--ease-out) backwards;
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-row {
+  border-color: #efe3d6;
+  background: #fffdfa;
+}
+.calm-account .calm-account-row:nth-child(2) { animation-delay: 0.03s; }
+.calm-account .calm-account-row:nth-child(3) { animation-delay: 0.06s; }
+.calm-account .calm-account-row:nth-child(4) { animation-delay: 0.09s; }
+.calm-account .calm-account-row:nth-child(5) { animation-delay: 0.12s; }
+.calm-account .calm-account-row:nth-child(n + 6) { animation-delay: 0.15s; }
+@media (hover: hover) and (pointer: fine) {
+  .calm-account .calm-account-row:has(a):hover {
+    transform: translateY(-2px);
+  }
+  :root:not([data-theme="dark"]) .calm-account .calm-account-row:has(a):hover {
+    border-color: #d9c3ad;
+    background: #fff;
+    box-shadow: 0 10px 24px rgb(68 41 19 / 0.09);
+  }
+}
+.calm-account .calm-account-row:hover .pill-chevron,
+.calm-account .calm-account-row:has(a:focus-visible) .pill-chevron {
+  background: #442913;
+  color: #f7f2ec;
+  transform: translateX(2px);
+}
+.calm-account .calm-account-row:has(a:focus-visible) {
+  outline: 2px solid #c9a84c;
+  outline-offset: 3px;
+}
+/* Unread / needs her: a warm wash. */
+:root:not([data-theme="dark"]) .calm-account .calm-account-row[data-tone="unread"] {
+  border-color: #ead9b4;
+  background: #fffaf0;
+}
+
+/* Rows and cards that open through a <button>: the same lift and focus ring. */
+@media (hover: hover) and (pointer: fine) {
+  .calm-account .calm-account-row:has(button):hover {
+    transform: translateY(-2px);
+  }
+  :root:not([data-theme="dark"]) .calm-account .calm-account-row:has(button):hover {
+    border-color: #d9c3ad;
+    background: #fff;
+    box-shadow: 0 10px 24px rgb(68 41 19 / 0.09);
+  }
+}
+.calm-account .calm-account-row:has(button:focus-visible),
+.calm-account .calm-account-lift:has(button:focus-visible) {
+  outline: 2px solid #c9a84c;
+  outline-offset: 3px;
+}
+.calm-account .calm-account-row:has(button:focus-visible) .pill-chevron {
+  background: #442913;
+  color: #f7f2ec;
+}
+/* Chips that wrap a native radio or checkbox. */
+.calm-account .calm-account-chip:has(input:checked) {
+  border-color: #442913;
+  background: #442913;
+  color: #f7f2ec;
+}
+.calm-account .calm-account-chip:has(input:focus-visible) {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+/* ---------- Filter chips ---------- */
+
+.calm-account .calm-account-chip {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  border: 1px solid var(--sand);
+  padding: 0 14px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--choc);
+  transition: all 200ms var(--ease-glass);
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-chip {
+  border-color: #eadccf;
+  background: #fff;
+}
+[data-theme="dark"] .calm-account .calm-account-chip {
+  color: var(--text-primary);
+}
+.calm-account .calm-account-chip:hover {
+  border-color: #98755b;
+}
+.calm-account .calm-account-chip[aria-pressed="true"],
+.calm-account .calm-account-chip[aria-current="true"],
+.calm-account .calm-account-chip[aria-selected="true"] {
+  border-color: #442913;
+  background: #442913;
+  color: #f7f2ec;
+}
+.calm-account .calm-account-chip:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+/* ---------- Timeline (Updates, Your payments) ---------- */
+
+.calm-account .calm-account-dot {
+  margin-top: 6px;
+  height: 10px;
+  width: 10px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #d4bbac;
+}
+.calm-account .calm-account-dot[data-tone="done"] { background: #2f5e3d; }
+.calm-account .calm-account-dot[data-tone="now"] { background: #c9a84c; }
+.calm-account .calm-account-dot[data-tone="wine"] { background: #6b1c2a; }
+
+/* ---------- Buttons, links-as-buttons ---------- */
+
+.calm-account .calm-account-btn,
+.calm-account .calm-account-btn-ghost {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0 1.25rem;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  transition:
+    background-color 180ms var(--ease-glass),
+    border-color 180ms var(--ease-glass),
+    transform 180ms var(--ease-glass);
+}
+.calm-account .calm-account-btn {
+  border: 1px solid #442913;
+  background: #442913;
+  color: #f7f2ec;
+}
+.calm-account .calm-account-btn:not(:disabled):hover {
+  background: #5c3422;
+  transform: translateY(-1px);
+}
+.calm-account .calm-account-btn-ghost {
+  border: 1px solid #d4bbac;
+  background: transparent;
+  color: var(--choc);
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-btn-ghost {
+  background: #fff;
+}
+[data-theme="dark"] .calm-account .calm-account-btn-ghost {
+  color: var(--text-primary);
+}
+.calm-account .calm-account-btn-ghost:not(:disabled):hover {
+  border-color: #5c3422;
+  transform: translateY(-1px);
+}
+.calm-account .calm-account-btn:focus-visible,
+.calm-account .calm-account-btn-ghost:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+.calm-account .calm-account-btn:disabled,
+.calm-account .calm-account-btn-ghost:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The house buttons used across older account pages: sentence case pills. */
+.calm-account .calm-account-main .btn-primary,
+.calm-account .calm-account-main .btn-ghost-light {
+  min-height: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.calm-account .calm-account-main .btn-ghost-light {
+  border-color: #d4bbac;
+  color: var(--choc);
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-main .btn-ghost-light {
+  background: #fff;
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-main .btn-ghost-light:hover {
+  border-color: #5c3422;
+  background: #fff;
+  color: #442913;
+}
+
+/* The shared Button and Badge primitives, inside the account only. */
+.calm-account [data-ui="button"] {
+  min-height: 40px;
+  padding: 0 1.25rem;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.calm-account [data-ui="button"]:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+:root:not([data-theme="dark"]) .calm-account [data-ui="button"][data-variant="primary"] {
+  background: #442913;
+  color: #f7f2ec;
+}
+:root:not([data-theme="dark"]) .calm-account [data-ui="button"][data-variant="secondary"],
+:root:not([data-theme="dark"]) .calm-account [data-ui="button"][data-variant="ghost-light"] {
+  border-color: #d4bbac;
+  background: #fff;
+  color: #442913;
+}
+.calm-account [data-ui="badge"] {
+  min-height: 24px;
+  border-radius: 999px;
+  padding: 0 0.7rem;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+:root:not([data-theme="dark"]) .calm-account [data-ui="badge"][data-variant="success"] { background: #e6efe8; color: #2f5e3d; }
+:root:not([data-theme="dark"]) .calm-account [data-ui="badge"][data-variant="gold"] { background: #f5edd6; color: #6e5010; }
+:root:not([data-theme="dark"]) .calm-account [data-ui="badge"][data-variant="wine"] { background: #f3e3e5; color: #6b1c2a; }
+:root:not([data-theme="dark"]) .calm-account [data-ui="badge"][data-variant="grey"] { background: #efe5da; color: #442913; }
+:root:not([data-theme="dark"]) .calm-account [data-ui="badge"][data-variant="accent"] { background: #442913; color: #f7f2ec; }
+
+/* ---------- Fields ---------- */
+
+:root:not([data-theme="dark"]) .calm-account .calm-account-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+:root:not([data-theme="dark"]) .calm-account .calm-account-main select,
+:root:not([data-theme="dark"]) .calm-account .calm-account-main textarea {
+  border-color: #e2d1c2;
+  border-radius: 12px;
+  background-color: #fff;
+  transition: border-color 160ms var(--ease-glass), box-shadow 160ms var(--ease-glass);
+}
+:root:not([data-theme="dark"]) .calm-account .calm-account-main input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+:root:not([data-theme="dark"]) .calm-account .calm-account-main select:focus-visible,
+:root:not([data-theme="dark"]) .calm-account .calm-account-main textarea:focus-visible {
+  outline: none;
+  border-color: #98755b;
+  box-shadow: 0 0 0 3px rgb(201 168 76 / 0.25);
+}
+
+/* ---------- Toggle (settings) ---------- */
+
+.calm-account .calm-account-toggle {
+  position: relative;
+  display: inline-flex;
+  height: 28px;
+  width: 48px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #d4bbac;
+  transition: background-color 200ms var(--ease-glass);
+}
+.calm-account .calm-account-toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: 22px;
+  width: 22px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(42 26 14 / 0.2);
+  transition: transform 200ms var(--ease-out);
+}
+.calm-account .calm-account-toggle[aria-checked="true"] {
+  background: #2f5e3d;
+}
+.calm-account .calm-account-toggle[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+.calm-account .calm-account-toggle:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+/* ---------- Done state (payment received, saved) ---------- */
+
+.calm-account .calm-account-pop {
+  animation: calm-account-pop 0.45s var(--ease-out) both;
+}
+@keyframes calm-account-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-account .calm-account-main > *,
+  .calm-account .calm-account-rise,
+  .calm-account .calm-account-row,
+  .calm-account .calm-account-stage[data-status="ACTIVE"],
+  .calm-account .calm-account-bar > span,
+  .calm-account .calm-account-pop {
+    animation: none;
+  }
+  .calm-account .calm-account-lift,
+  .calm-account .calm-account-row,
+  .calm-account .calm-account-nav-link,
+  .calm-account .calm-account-btn,
+  .calm-account .calm-account-btn-ghost,
+  .calm-account .calm-account-toggle,
+  .calm-account .calm-account-toggle::after {
+    transition: none;
+  }
+  .calm-account .calm-account-lift:hover,
+  .calm-account .calm-account-row:hover,
+  .calm-account .calm-account-btn:hover,
+  .calm-account .calm-account-btn-ghost:hover,
+  .calm-account [data-ui="button"]:hover,
+  .calm-account .calm-account-lift:hover .pill-chevron,
+  .calm-account .calm-account-row:hover .pill-chevron {
+    transform: none;
+  }
+}

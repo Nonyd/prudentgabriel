@@ -3,10 +3,17 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { ChevronRight } from "lucide-react";
 import { STAGE_LABELS } from "@/lib/bespoke-stages";
-import { formatDate, getInitials } from "@/lib/utils";
+import { avatarTone, formatDate, getInitials } from "@/lib/utils";
+import {
+  CalmChip,
+  CalmKpis,
+  CalmPageHeader,
+  calmBtnSecondary,
+  calmCard,
+  calmLabel,
+} from "@/components/admin/calm/CalmKit";
 import { departmentLabel } from "@/lib/staff-departments";
 
 type StaffDetail = {
@@ -47,7 +54,10 @@ function formatTime(value: string | null) {
   });
 }
 
+type Tab = "overview" | "pieces" | "attendance";
+
 export function StaffProfileClient({ staffId }: { staffId: string }) {
+  const [tab, setTab] = useState<Tab>("overview");
   const [item, setItem] = useState<StaffDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -73,10 +83,10 @@ export function StaffProfileClient({ staffId }: { staffId: string }) {
 
   if (!item) {
     return (
-      <div className="card-surface p-8 text-center">
+      <div className={`${calmCard} p-8 text-center`}>
         <p className="font-display text-xl text-ink">Staff member not found</p>
-        <Link href="/admin/staff" className="mt-4 inline-block">
-          <Button variant="secondary">Back to staff</Button>
+        <Link href="/admin/staff" className={`${calmBtnSecondary} mt-4`}>
+          Back to staff
         </Link>
       </div>
     );
@@ -85,154 +95,252 @@ export function StaffProfileClient({ staffId }: { staffId: string }) {
   const activeAssignments = item.assignments.filter((a) => !a.completedAt);
   const completedAssignments = item.assignments.filter((a) => a.completedAt);
 
+  const name = item.user.name ?? item.user.email;
+  const hours = item.attendanceLogs.reduce((n, l) => n + (l.totalHours ?? 0), 0);
+  const stage = (code: string) => STAGE_LABELS[code as keyof typeof STAGE_LABELS] ?? code;
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "overview", label: "Overview" },
+    { id: "pieces", label: `Pieces (${item.assignments.length})` },
+    { id: "attendance", label: "Attendance" },
+  ];
+
+  const attendanceTable = (rows: StaffDetail["attendanceLogs"]) =>
+    rows.length === 0 ? (
+      <p className="font-sans text-sm text-text-mid">No attendance records</p>
+    ) : (
+      <div className="overflow-x-auto">
+        <table className="pill-rows w-full min-w-[520px] text-left font-sans text-sm">
+          <thead>
+            <tr className="text-10px font-semibold uppercase tracking-[0.12em] text-text-light">
+              <th className="px-4 py-2">Date</th>
+              <th className="px-4 py-2">Clock in</th>
+              <th className="px-4 py-2">Clock out</th>
+              <th className="px-4 py-2 text-right">Hours</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((log) => (
+              <tr key={log.id}>
+                <td className="px-4 py-3 text-ink">{formatDate(log.date)}</td>
+                <td className="px-4 py-3 tabular-nums">{formatTime(log.clockIn)}</td>
+                <td className="px-4 py-3 tabular-nums">{formatTime(log.clockOut)}</td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {log.totalHours != null ? `${log.totalHours}h` : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-choc font-sans text-lg font-medium text-cream">
-            {getInitials(item.user.name ?? item.user.email)}
-          </div>
-          <div>
-            <Link
-              href="/admin/staff"
-              className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light hover:text-nut"
-            >
-              ← Staff directory
-            </Link>
-            <h1 className="mt-1 font-display text-2xl text-ink">
-              {item.user.name ?? item.user.email}
-            </h1>
-            <p className="mt-1 font-sans text-sm text-text-mid">{item.user.email}</p>
-            {item.user.phone ? (
-              <p className="font-sans text-sm text-text-mid">{item.user.phone}</p>
-            ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Badge variant="accent">{departmentLabel(item.department)}</Badge>
-              <Badge variant={item.isActive ? "success" : "wine"}>
-                {item.isActive ? "Active" : "Inactive"}
-              </Badge>
-              <Badge variant="grey">{item.employmentType}</Badge>
-            </div>
-          </div>
-        </div>
+    <div className="space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/staff", label: "Staff" }}
+        title={
+          <span className="flex items-center gap-4">
+            <span className="calm-avatar !h-14 !w-14 !text-base" data-tone={avatarTone(name)} aria-hidden>
+              {getInitials(name)}
+            </span>
+            {name}
+          </span>
+        }
+        sub={departmentLabel(item.department)}
+        tags={
+          <>
+            <CalmChip tone={item.isActive ? "done" : "wine"}>{item.isActive ? "Active" : "Inactive"}</CalmChip>
+            <span className="calm-tag">{item.employmentType.replace(/_/g, " ")}</span>
+          </>
+        }
+      />
+
+      <div role="tablist" aria-label="Staff profile" className="calm-tabs flex gap-1 overflow-x-auto">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            aria-current={tab === t.id ? "true" : undefined}
+            onClick={() => setTab(t.id)}
+            className="calm-tab min-h-[40px] shrink-0 rounded-full px-4 font-sans text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lightbr"
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {item.skillTags.length > 0 ? (
-        <section className="card-surface p-6">
-          <h2 className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light">
-            Skills
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {item.skillTags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full bg-sand/30 px-3 py-1 font-sans text-xs text-text-mid"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <section className="card-surface overflow-hidden">
-        <div className="border-b border-sand px-6 py-4">
-          <h2 className="font-display text-lg text-ink">Active Assignments</h2>
-          <p className="font-sans text-xs text-text-mid">{activeAssignments.length} in progress</p>
-        </div>
-        {activeAssignments.length === 0 ? (
-          <p className="px-6 py-8 font-sans text-sm text-text-mid">No active assignments</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left">
-              <thead>
-                <tr className="border-b border-sand bg-bg/50 font-sans text-10px font-semibold uppercase tracking-[0.12em] text-text-light">
-                  <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Client</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Stage</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activeAssignments.map((a) => (
-                  <tr key={a.id} className="border-b border-sand/60">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/admin/bespoke/${a.order.id}`}
-                        className="font-sans text-sm font-medium text-nut hover:underline"
+      {tab === "overview" ? (
+        <div key="overview" className="calm-tabpanel space-y-6" role="tabpanel">
+          <CalmKpis
+            items={[
+              { label: "Pieces now", value: String(activeAssignments.length) },
+              { label: "Pieces finished", value: String(completedAssignments.length), tone: "done" },
+              { label: "Hours in the last 30 records", value: `${Math.round(hours)} h` },
+            ]}
+          />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 space-y-5">
+              <section className={`${calmCard} p-5 sm:p-6`}>
+                <h2 className={calmLabel}>Making now</h2>
+                {activeAssignments.length === 0 ? (
+                  <p className="mt-3 font-sans text-sm text-text-mid">No active assignments</p>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {activeAssignments.map((a) => (
+                      <li
+                        key={a.id}
+                        className="calm-card calm-catalogue-row relative flex items-center gap-3 rounded-full border border-sand px-4 py-2.5"
                       >
-                        {a.order.orderRef}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 font-sans text-sm text-text-mid">
-                      {a.order.clientName}
-                    </td>
-                    <td className="px-4 py-3 font-sans text-xs uppercase text-text-mid">
-                      {a.role}
-                    </td>
-                    <td className="px-4 py-3 font-sans text-xs text-text-mid">
-                      {STAGE_LABELS[a.order.currentStage as keyof typeof STAGE_LABELS] ??
-                        a.order.currentStage}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                        <div className="min-w-0 flex-1 font-sans text-sm">
+                          <Link
+                            href={`/admin/bespoke/${a.order.id}`}
+                            className="text-ink after:absolute after:inset-0 after:rounded-full focus-visible:outline-none"
+                          >
+                            {a.order.clientName} · {a.order.orderRef}
+                          </Link>
+                          <p className="text-xs text-text-light">{a.role.replace(/_/g, " ").toLowerCase()}</p>
+                        </div>
+                        <CalmChip tone="neutral">{stage(a.order.currentStage)}</CalmChip>
+                        <span className="pill-chevron" aria-hidden>
+                          <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
-      {completedAssignments.length > 0 ? (
-        <section className="card-surface p-6">
-          <h2 className="font-display text-lg text-ink">Completed Assignments</h2>
-          <p className="mt-1 font-sans text-xs text-text-mid">
-            {completedAssignments.length} completed
-          </p>
-          <ul className="mt-4 space-y-2">
-            {completedAssignments.slice(0, 10).map((a) => (
-              <li key={a.id} className="flex justify-between font-sans text-sm text-text-mid">
-                <span>{a.order.orderRef} — {a.role}</span>
-                <span className="text-xs">{formatDate(a.completedAt!)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+              {item.skillTags.length > 0 ? (
+                <section className={`${calmCard} p-5 sm:p-6`}>
+                  <h2 className={calmLabel}>Skills</h2>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {item.skillTags.map((tag) => (
+                      <span key={tag} className="calm-tag">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+            </div>
+
+            <aside className="space-y-4">
+              <section className={`${calmCard} p-5`}>
+                <h2 className="font-display text-[22px] font-semibold text-ink">Contact</h2>
+                <dl className="mt-3 space-y-2 font-sans text-sm">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-text-mid">Email</dt>
+                    <dd className="truncate text-right text-ink">
+                      <a href={`mailto:${item.user.email}`} className="hover:underline">
+                        {item.user.email}
+                      </a>
+                    </dd>
+                  </div>
+                  {item.user.phone ? (
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-text-mid">Phone</dt>
+                      <dd className="text-right text-ink">
+                        <a href={`tel:${item.user.phone}`} className="hover:underline">
+                          {item.user.phone}
+                        </a>
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+              </section>
+              <section className={`${calmCard} p-5`}>
+                <h2 className="font-display text-[22px] font-semibold text-ink">Recent</h2>
+                {item.attendanceLogs.length === 0 ? (
+                  <p className="mt-3 font-sans text-sm text-text-mid">No attendance records</p>
+                ) : (
+                  <ol className="mt-3 space-y-3">
+                    {item.attendanceLogs.slice(0, 5).map((log) => (
+                      <li key={log.id} className="flex gap-3 font-sans text-sm">
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden />
+                        <div>
+                          <p className="text-ink">
+                            In {formatTime(log.clockIn)}
+                            {log.clockOut ? `, out ${formatTime(log.clockOut)}` : ""}
+                          </p>
+                          <p className="text-xs text-text-light">
+                            {formatDate(log.date)}
+                            {log.taskNote ? ` · ${log.taskNote}` : ""}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            </aside>
+          </div>
+        </div>
       ) : null}
 
-      <section className="card-surface overflow-hidden">
-        <div className="border-b border-sand px-6 py-4">
-          <h2 className="font-display text-lg text-ink">Attendance History</h2>
-          <p className="font-sans text-xs text-text-mid">Last 30 records</p>
-        </div>
-        {item.attendanceLogs.length === 0 ? (
-          <p className="px-6 py-8 font-sans text-sm text-text-mid">No attendance records</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left">
-              <thead>
-                <tr className="border-b border-sand bg-bg/50 font-sans text-10px font-semibold uppercase tracking-[0.12em] text-text-light">
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Clock In</th>
-                  <th className="px-4 py-3">Clock Out</th>
-                  <th className="px-4 py-3">Hours</th>
-                </tr>
-              </thead>
-              <tbody>
-                {item.attendanceLogs.map((log) => (
-                  <tr key={log.id} className="border-b border-sand/60">
-                    <td className="px-4 py-3 font-sans text-sm">{formatDate(log.date)}</td>
-                    <td className="px-4 py-3 font-sans text-sm">{formatTime(log.clockIn)}</td>
-                    <td className="px-4 py-3 font-sans text-sm">{formatTime(log.clockOut)}</td>
-                    <td className="px-4 py-3 font-sans text-sm">
-                      {log.totalHours != null ? `${log.totalHours}h` : "—"}
-                    </td>
-                  </tr>
+      {tab === "pieces" ? (
+        <div key="pieces" className="calm-tabpanel space-y-5" role="tabpanel">
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>In progress · {activeAssignments.length}</h2>
+            {activeAssignments.length === 0 ? (
+              <p className="mt-3 font-sans text-sm text-text-mid">No active assignments</p>
+            ) : (
+              <div className="mt-2 overflow-x-auto">
+                <table className="pill-rows w-full min-w-[600px] text-left font-sans text-sm">
+                  <thead>
+                    <tr className="text-10px font-semibold uppercase tracking-[0.12em] text-text-light">
+                      <th className="px-4 py-2">Order</th>
+                      <th className="px-4 py-2">Client</th>
+                      <th className="px-4 py-2">Role</th>
+                      <th className="px-4 py-2">Stage</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeAssignments.map((a) => (
+                      <tr key={a.id}>
+                        <td className="px-4 py-3">
+                          <Link href={`/admin/bespoke/${a.order.id}`} className="text-ink hover:underline">
+                            {a.order.orderRef}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3 text-text-mid">{a.order.clientName}</td>
+                        <td className="px-4 py-3 text-xs uppercase text-text-mid">{a.role}</td>
+                        <td className="px-4 py-3">
+                          <CalmChip tone="neutral">{stage(a.order.currentStage)}</CalmChip>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {completedAssignments.length > 0 ? (
+            <section className={`${calmCard} p-5 sm:p-6`}>
+              <h2 className={calmLabel}>Finished · {completedAssignments.length}</h2>
+              <ul className="mt-3 space-y-2">
+                {completedAssignments.slice(0, 10).map((a) => (
+                  <li key={a.id} className="flex justify-between gap-4 font-sans text-sm">
+                    <span className="text-ink">
+                      {a.order.orderRef} · <span className="text-text-mid">{a.role}</span>
+                    </span>
+                    <span className="text-xs text-text-light">{formatDate(a.completedAt!)}</span>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+
+      {tab === "attendance" ? (
+        <section key="attendance" className={`${calmCard} calm-tabpanel p-5 sm:p-6`} role="tabpanel">
+          <h2 className={calmLabel}>Attendance · last 30 records</h2>
+          <div className="mt-2">{attendanceTable(item.attendanceLogs)}</div>
+        </section>
+      ) : null}
     </div>
   );
 }

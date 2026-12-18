@@ -47,16 +47,16 @@ function Three({
 }) {
   const cell = (label: string, value: number, was: number | null) => (
     <div>
-      <p className="font-sans text-10px uppercase tracking-wider text-text-mid">{label}</p>
-      <p className="mt-1 font-display text-2xl text-choc">{naira(value)}</p>
+      <p className="calm-ops-kpi-label">{label}</p>
+      <p className="calm-ops-kpi-value mt-1">{naira(value)}</p>
       {was != null ? (
         <p className="mt-1 font-sans text-xs text-text-mid">Before: {naira(was)}</p>
       ) : null}
     </div>
   );
   return (
-    <div className="glass-opaque p-5">
-      <h2 className="font-display text-lg text-choc">{title}</h2>
+    <div className="calm-ops-card">
+      <h2 className="calm-ops-h2">{title}</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         {cell("Sales value", now.salesNGN, prev?.salesNGN ?? null)}
         {cell("Cash received", now.cashNGN, prev?.cashNGN ?? null)}
@@ -93,9 +93,9 @@ export function HowWeAreDoingClient() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="admin-heading-pill glass-1 glass-pill font-display text-3xl text-choc">How we are doing</h1>
-        <p className="mt-1 font-sans text-sm text-text-mid">
-          Ready-to-wear and Atelier, side by side. Detail lives in{" "}
+        <h1 className="font-display text-ink">How we are doing</h1>
+        <p className="calm-ops-sub">
+          Money in, by line of business. Ready-to-wear and Atelier, side by side. Detail lives in{" "}
           <Link href="/admin/reports/ledger" className="text-choc underline">
             Accounts
           </Link>
@@ -103,15 +103,14 @@ export function HowWeAreDoingClient() {
         </p>
       </div>
       <FinanceAa0Note />
-      <div className="flex flex-wrap gap-2">
+      <div className="calm-ops-chips">
         {KINDS.map((k) => (
           <button
             key={k.id}
             type="button"
             onClick={() => setKind(k.id)}
-            className={`admin-chip glass-1 glass-pill min-h-[44px] font-sans text-xs uppercase tracking-wider ${
-              kind === k.id ? "border-[var(--glass-edge-bright)] text-choc" : "text-text-mid"
-            }`}
+            className="calm-ops-chip"
+            aria-pressed={kind === k.id}
           >
             {k.label}
           </button>
@@ -123,7 +122,7 @@ export function HowWeAreDoingClient() {
         <p className="font-sans text-sm text-text-mid">Could not load this period.</p>
       ) : (
         <>
-          <p className="font-sans text-xs uppercase tracking-wider text-text-mid">
+          <p className="calm-ops-label">
             {data.range.label}
             {data.range.prevLabel ? ` · previous ${data.range.prevLabel}` : ""}
           </p>

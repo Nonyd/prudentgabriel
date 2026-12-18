@@ -57,46 +57,59 @@ export function StyleProfileClient({
   }
 
   if (!editing) {
+    const groups: [string, string[]][] = [
+      ["Silhouettes", silhouettes],
+      ["Colours", colors],
+      ["Occasions", occasions],
+    ];
     return (
-      <div className="mx-auto max-w-4xl">
-        <div className="flex items-center justify-between">
-          <h1 className="font-display text-4xl text-choc">Style Profile</h1>
-          <button type="button" onClick={() => setEditing(true)} className="btn-ghost-light">
-            Edit Profile
+      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="calm-account-title">Style profile</h1>
+            <p className="calm-account-lede">Helps us suggest pieces you will love</p>
+          </div>
+          <button type="button" onClick={() => setEditing(true)} className="calm-account-btn-ghost">
+            Edit profile
           </button>
         </div>
-        <div className="mt-8 space-y-6">
-          {[
-            ["Silhouettes", profile.preferredSilhouettes],
-            ["Colours", profile.preferredColors],
-            ["Occasions", profile.occasions],
-          ].map(([label, chips]) =>
-            (chips as string[]).length ? (
-              <div key={label as string}>
-                <p className="font-sans text-xs uppercase text-text-light">{label}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {(chips as string[]).map((c) => (
-                    <span key={c} className="rounded-sm border border-sand px-3 py-1 font-sans text-sm text-choc">
-                      {c}
-                    </span>
-                  ))}
+        <section className="calm-account-card flex flex-col gap-4 px-5 py-5 sm:px-6">
+          <h2 className="calm-account-h2 text-[24px]">What you like</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {groups.map(([label, chips]) =>
+              chips.length ? (
+                <div key={label}>
+                  <p className="font-sans text-[13px] text-text-mid">{label}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {chips.map((c) => (
+                      <span key={c} className="calm-chip" data-tone="neutral">
+                        {c}
+                      </span>
+                    ))}
+                  </div>
                 </div>
+              ) : null,
+            )}
+            {budget ? (
+              <div>
+                <p className="font-sans text-[13px] text-text-mid">Budget</p>
+                <p className="mt-1.5 font-sans text-[15px] text-choc dark:text-cream">{budget}</p>
               </div>
-            ) : null,
-          )}
-          {profile.budgetRange ? (
-            <p className="font-sans text-sm text-text-mid">Budget: {profile.budgetRange}</p>
-          ) : null}
-        </div>
-        <section className="mt-12">
-          <h2 className="font-display text-2xl text-choc">Picked for you</h2>
+            ) : null}
+          </div>
+          <p className="calm-account-inset px-3.5 py-2.5 font-sans text-[13px] text-text-mid">
+            We read this before every consultation.
+          </p>
+        </section>
+        <section className="mt-4 flex flex-col gap-3">
+          <h2 className="calm-account-h2 text-[26px]">Picked for you</h2>
           <ProductCardGrid
             products={picks}
             mobileColumns={1}
             variant="teaser"
             className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 px-0"
           />
-          <Link href="/rtw" className="btn-primary mt-8 inline-flex">
+          <Link href="/rtw" className="calm-account-btn mt-4 self-start">
             Browse the full collection
           </Link>
         </section>
@@ -126,79 +139,90 @@ export function StyleProfileClient({
   ];
 
   return (
-    <div className="mx-auto max-w-xl">
-      <h1 className="font-display text-4xl text-choc">Style Profile</h1>
-      <div className="mt-4 h-1 bg-sand">
-        <div
-          className="h-full bg-nut transition-all"
-          style={{ width: `${((step + 1) / 4) * 100}%` }}
-        />
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <div>
+        <h1 className="calm-account-title">Style profile</h1>
+        <p className="calm-account-lede">Step {step + 1} of 4</p>
       </div>
-      {step < 3 ? (
-        <>
-          <h2 className="mt-8 font-display text-xl text-choc">{steps[step]!.title}</h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {steps[step]!.options.map((opt) => (
+      <section className="calm-account-card flex flex-col gap-5 px-5 py-6 sm:px-7">
+        <div
+          className="calm-account-bar"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={4}
+          aria-valuenow={step + 1}
+          aria-label="Style profile progress"
+        >
+          <span
+            className="transition-[width] duration-300"
+            style={{ width: `${((step + 1) / 4) * 100}%`, background: "#442913" }}
+          />
+        </div>
+        {step < 3 ? (
+          <>
+            <h2 className="calm-account-h2 text-[26px]">{steps[step]!.title}</h2>
+            <div className="flex flex-wrap gap-2">
+              {steps[step]!.options.map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  aria-pressed={steps[step]!.selected.includes(opt)}
+                  onClick={() => toggle(steps[step]!.selected, opt, steps[step]!.set)}
+                  className="calm-account-chip"
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 flex justify-between gap-3">
               <button
-                key={opt}
                 type="button"
-                onClick={() => toggle(steps[step]!.selected, opt, steps[step]!.set)}
-                className={`rounded-sm border px-4 py-2 font-sans text-sm ${
-                  steps[step]!.selected.includes(opt)
-                    ? "border-nut bg-nut text-cream"
-                    : "border-sand text-choc"
-                }`}
+                disabled={step === 0}
+                onClick={() => setStep((s) => s - 1)}
+                className="calm-account-btn-ghost"
               >
-                {opt}
+                Back
               </button>
-            ))}
-          </div>
-          <div className="mt-8 flex justify-between">
-            <button
-              type="button"
-              disabled={step === 0}
-              onClick={() => setStep((s) => s - 1)}
-              className="btn-ghost-light"
-            >
-              Back
-            </button>
-            <button type="button" onClick={() => setStep((s) => s + 1)} className="btn-primary">
-              Next
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <h2 className="mt-8 font-display text-xl text-choc">Your typical budget range</h2>
-          <div className="mt-4 space-y-2">
-            {BUDGETS.map((b) => (
-              <label key={b} className="flex items-center gap-3 font-sans text-sm">
-                <input
-                  type="radio"
-                  name="budget"
-                  checked={budget === b}
-                  onChange={() => setBudget(b)}
-                />
-                {b}
-              </label>
-            ))}
-          </div>
-          <div className="mt-8">
+              <button type="button" onClick={() => setStep((s) => s + 1)} className="calm-account-btn">
+                Next
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="calm-account-h2 text-[26px]">Your typical budget range</h2>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Budget range">
+              {BUDGETS.map((b) => (
+                <label
+                  key={b}
+                  className="calm-account-chip cursor-pointer has-[:checked]:border-choc has-[:checked]:bg-choc has-[:checked]:text-ivory has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#c9a84c]"
+                >
+                  <input
+                    type="radio"
+                    name="budget"
+                    checked={budget === b}
+                    onChange={() => setBudget(b)}
+                    className="sr-only"
+                  />
+                  {b}
+                </label>
+              ))}
+            </div>
             <BirthdayField
               tone="storefront"
               hint="Optional. Day and month only: a birthday wish and 2,500 Prudent Points each year."
             />
-          </div>
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving}
-            className="btn-primary mt-8"
-          >
-            {saving ? "Saving…" : "Complete profile"}
-          </button>
-        </>
-      )}
+            <div className="mt-2 flex justify-between gap-3">
+              <button type="button" onClick={() => setStep((s) => s - 1)} className="calm-account-btn-ghost">
+                Back
+              </button>
+              <button type="button" onClick={save} disabled={saving} className="calm-account-btn">
+                {saving ? "Saving…" : "Complete profile"}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }

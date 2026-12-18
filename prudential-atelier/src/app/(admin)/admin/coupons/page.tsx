@@ -6,10 +6,5 @@ export default async function AdminCouponsPage() {
     orderBy: { createdAt: "desc" },
     include: { _count: { select: { usages: true } } },
   });
-  return (
-    <div>
-      <h1 className="font-display text-2xl text-ink">Coupons</h1>
-      <CouponsClient coupons={coupons} />
-    </div>
-  );
+  return <CouponsClient coupons={coupons} />;
 }

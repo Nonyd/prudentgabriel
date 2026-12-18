@@ -1,0 +1,270 @@
+/* Direction A (Atelier Calm) — the admin's phone/tablet navigation
+   (components/admin/AdminMobileNav.tsx): a floating dark tab bar lifted off the bottom edge,
+   a raised gold centre button, an active tab that widens into an ivory pill with its label,
+   and a More sheet that slides up. Hidden from lg up (Tailwind lg:hidden) and in print. */
+
+.calm-phone-bar {
+  --calm-phone-ink: #2a1a0e;
+  border-radius: 26px;
+  background: rgb(42 26 14 / 0.95);
+  box-shadow:
+    0 16px 32px rgb(42 26 14 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: calm-phone-bar-in 0.45s var(--ease-out) backwards;
+}
+
+[data-theme="dark"] .calm-phone-bar {
+  background: rgb(14 8 4 / 0.94);
+  box-shadow:
+    0 16px 32px rgb(0 0 0 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+
+@keyframes calm-phone-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* Each ordinary tab: equal share, the active one takes about twice the room. */
+.calm-phone-item {
+  flex: 1 1 0;
+  min-width: 0;
+  transition: flex-grow 0.4s var(--ease-out);
+}
+
+.calm-phone-item[data-active="true"] {
+  flex-grow: 2.1;
+}
+
+.calm-phone-tab {
+  display: flex;
+  width: 100%;
+  height: 50px;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 19px;
+  color: #d4bbac;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.3s var(--ease-out),
+    color 0.3s var(--ease-out),
+    transform 0.2s var(--ease-out);
+}
+
+.calm-phone-tab:active {
+  transform: scale(0.96);
+}
+
+.calm-phone-tab[data-active="true"] {
+  background: #f7f2ec;
+  color: #442913;
+}
+
+.calm-phone-tab:focus-visible,
+.calm-phone-raised:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+/* The label is always in the accessibility tree; it only shows on the active tab. */
+.calm-phone-label {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #442913;
+  transition:
+    max-width 0.4s var(--ease-out),
+    opacity 0.25s ease;
+}
+
+.calm-phone-tab[data-active="true"] .calm-phone-label {
+  max-width: 96px;
+  opacity: 1;
+}
+
+/* Raised round centre button (the atelier pipeline). */
+.calm-phone-raised {
+  display: flex;
+  width: 58px;
+  height: 58px;
+  margin-top: -30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 5px solid var(--bg-page);
+  background: #c9a84c;
+  color: #2a1a0e;
+  box-shadow: 0 10px 22px rgb(201 168 76 / 0.45);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.3),
+    box-shadow 0.3s var(--ease-out),
+    background-color 0.3s var(--ease-out);
+}
+
+.calm-phone-raised:hover {
+  transform: translateY(-2px);
+}
+
+.calm-phone-raised:active {
+  transform: scale(0.94);
+}
+
+.calm-phone-raised[data-active="true"] {
+  background: #d8bb66;
+  box-shadow:
+    0 0 0 2px #c9a84c,
+    0 12px 26px rgb(201 168 76 / 0.55);
+}
+
+/* Badges: gold on the dark bar, ringed in the colour behind them. */
+.calm-phone-badge {
+  position: absolute;
+  top: -6px;
+  right: -9px;
+  display: flex;
+  min-width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 9999px;
+  border: 2px solid #2a1a0e;
+  background: #c9a84c;
+  color: #2a1a0e;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.calm-phone-tab[data-active="true"] .calm-phone-badge,
+.calm-phone-raised .calm-phone-badge {
+  border-color: #f7f2ec;
+}
+
+.calm-phone-raised .calm-phone-badge {
+  top: -8px;
+  right: -8px;
+  background: #6b1c2a;
+  color: #f7f2ec;
+}
+
+/* The More sheet. */
+.calm-phone-sheet {
+  border-top: 1px solid var(--glass-edge);
+  background: var(--glass-1-solid);
+  box-shadow: 0 -18px 40px rgb(42 26 14 / 0.18);
+}
+
+:root:not([data-theme="dark"]) .calm-phone-sheet {
+  border-top-color: #eadccf;
+  background: #f7f2ec;
+}
+
+.calm-phone-tile {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-1-fill);
+  animation: calm-phone-rise 0.35s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 25ms + 80ms);
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+}
+
+:root:not([data-theme="dark"]) .calm-phone-tile {
+  border-color: #eadccf;
+  background: #fff;
+}
+
+.calm-phone-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgb(68 41 19 / 0.1);
+}
+
+.calm-phone-tile:active {
+  transform: scale(0.97);
+}
+
+.calm-phone-tile[aria-current="page"] {
+  border-color: rgb(68 41 19 / 0.4);
+}
+
+:root:not([data-theme="dark"]) .calm-phone-tile[aria-current="page"] {
+  background: #f3ebe2;
+}
+
+.calm-phone-tile:focus-visible,
+.calm-phone-pill:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+.calm-phone-card {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-1-fill);
+}
+
+:root:not([data-theme="dark"]) .calm-phone-card {
+  border-color: #eadccf;
+  background: #fff;
+}
+
+.calm-phone-pill {
+  border: 1px solid var(--glass-edge);
+  transition:
+    background-color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+
+:root:not([data-theme="dark"]) .calm-phone-pill {
+  border-color: #eadccf;
+  background: #fff;
+}
+
+:root:not([data-theme="dark"]) .calm-phone-pill:hover {
+  border-color: #d4bbac;
+  background: #fbf8f4;
+}
+
+@keyframes calm-phone-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-phone-bar,
+  .calm-phone-tile {
+    animation: none;
+  }
+
+  .calm-phone-item,
+  .calm-phone-tab,
+  .calm-phone-label,
+  .calm-phone-raised,
+  .calm-phone-tile,
+  .calm-phone-pill {
+    transition: none;
+  }
+
+  .calm-phone-raised:hover,
+  .calm-phone-tile:hover,
+  .calm-phone-tab:active,
+  .calm-phone-raised:active,
+  .calm-phone-tile:active {
+    transform: none;
+  }
+}

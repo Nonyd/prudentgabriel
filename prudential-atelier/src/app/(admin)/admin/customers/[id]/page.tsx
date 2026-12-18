@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Role } from "@prisma/client";
+import { ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { AdminCustomerPointsForm } from "@/components/admin/AdminCustomerPointsForm";
 import { getPointRateNGN, pointsToNaira } from "@/lib/points";
+import { CalmKpis, CalmPageHeader, calmCard, calmLabel } from "@/components/admin/calm/CalmKit";
 
 export default async function AdminCustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,43 +27,134 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
     getPointRateNGN(),
   ]);
 
+  const spentTotal = Math.round(spent._sum.total ?? 0);
+  const since = user.createdAt.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <Link href="/admin/clients" className="text-sm text-text-light hover:text-gold">
-        ← Clients
-      </Link>
-      <div>
-        <h1 className="font-display text-2xl text-charcoal">{user.name}</h1>
-        <p className="text-sm text-text-light">{user.email}</p>
-        <p className="mt-2 text-sm text-charcoal-mid">
-          Points: {user.pointsBalance.toLocaleString()} ({"₦"}
-          {Math.round(pointsToNaira(user.pointsBalance, rateNGN)).toLocaleString("en-NG")}) · Orders:{" "}
-          {user.orders.length} · Spent: ₦{Math.round(spent._sum.total ?? 0).toLocaleString("en-NG")}
-        </p>
-      </div>
-      <AdminCustomerPointsForm userId={user.id} currentBalance={user.pointsBalance} />
-      <div className="rounded-sm border border-sand bg-canvas p-6">
-        <h2 className="font-display text-lg text-gold">Recent orders</h2>
-        <ul className="mt-3 space-y-2 text-sm">
-          {user.orders.map((o) => (
-            <li key={o.id}>
-              <Link href={`/admin/orders/${o.id}`} className="text-gold hover:underline">
-                {o.orderNumber}
-              </Link>{" "}
-              — {o.status} — ₦{Math.round(o.total).toLocaleString("en-NG")}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="rounded-sm border border-sand bg-canvas p-6">
-        <h2 className="font-display text-lg text-gold">Points history</h2>
-        <ul className="mt-3 space-y-2 text-xs text-charcoal-mid">
-          {user.pointsHistory.map((p) => (
-            <li key={p.id}>
-              {p.type}: {p.amount} — {p.description}
-            </li>
-          ))}
-        </ul>
+    <div className="space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/clients", label: "Clients" }}
+        title={user.name ?? user.email}
+        sub={
+          <>
+            {user.email} · customer since {since}
+          </>
+        }
+        tags={
+          <>
+            <span className="calm-chip" data-tone="neutral">
+              {user.orders.length} {user.orders.length === 1 ? "order" : "orders"}
+            </span>
+            <span className="calm-chip" data-tone="needs">
+              {user.pointsBalance.toLocaleString()} points
+            </span>
+          </>
+        }
+      />
+
+      <CalmKpis
+        items={[
+          { label: "Spent", value: `₦${spentTotal.toLocaleString("en-NG")}` },
+          { label: "Recent orders", value: String(user.orders.length) },
+          {
+            label: "Points",
+            value: user.pointsBalance.toLocaleString(),
+            hint: `Worth ₦${Math.round(pointsToNaira(user.pointsBalance, rateNGN)).toLocaleString("en-NG")}`,
+          },
+        ]}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>Orders</h2>
+            {user.orders.length === 0 ? (
+              <p className="mt-3 font-sans text-sm text-text-mid">No orders yet.</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {user.orders.map((o) => (
+                  <li
+                    key={o.id}
+                    className="calm-card calm-catalogue-row relative flex items-center gap-3 rounded-full border border-sand px-4 py-2.5"
+                  >
+                    <div className="min-w-0 flex-1 font-sans text-sm">
+                      <Link
+                        href={`/admin/orders/${o.id}`}
+                        className="text-ink after:absolute after:inset-0 after:rounded-full focus-visible:outline-none"
+                      >
+                        {o.orderNumber}
+                      </Link>
+                      <span className="ml-2 text-xs text-text-light">
+                        {o.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                    </div>
+                    <span className="calm-chip" data-tone="neutral">
+                      {o.status.replace(/_/g, " ").toLowerCase()}
+                    </span>
+                    <span className="font-sans text-sm tabular-nums text-ink">
+                      ₦{Math.round(o.total).toLocaleString("en-NG")}
+                    </span>
+                    <span className="pill-chevron" aria-hidden>
+                      <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {user.addresses.length > 0 ? (
+            <section className={`${calmCard} p-5 sm:p-6`}>
+              <h2 className={calmLabel}>Saved addresses</h2>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                {user.addresses.map((a) => (
+                  <li key={a.id} className="rounded-2xl border border-sand/70 p-4 font-sans text-sm">
+                    <p className="text-text-mid">
+                      {a.label ?? "Address"}
+                      {a.isDefault ? <span className="calm-tag ml-2">Default</span> : null}
+                    </p>
+                    <p className="mt-1 text-ink">
+                      {a.street}
+                      {a.addressLine2 ? `, ${a.addressLine2}` : ""}, {a.city}, {a.state}, {a.country}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <AdminCustomerPointsForm userId={user.id} currentBalance={user.pointsBalance} />
+        </div>
+
+        <aside>
+          <section className={`${calmCard} p-5`}>
+            <h2 className="font-display text-[22px] font-semibold text-ink">Points</h2>
+            {user.pointsHistory.length === 0 ? (
+              <p className="mt-3 font-sans text-sm text-text-mid">Nothing yet.</p>
+            ) : (
+              <ol className="mt-3 space-y-3">
+                {user.pointsHistory.map((p) => (
+                  <li key={p.id} className="flex gap-3 font-sans text-sm">
+                    <span
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${p.amount >= 0 ? "bg-success" : "bg-gold"}`}
+                      aria-hidden
+                    />
+                    <div className="min-w-0">
+                      <p className="text-ink">
+                        {p.amount >= 0 ? "+" : "−"}
+                        {Math.abs(p.amount).toLocaleString()} {p.description}
+                      </p>
+                      <p className="text-xs text-text-light">
+                        {p.type.replace(/_/g, " ").toLowerCase()} ·{" "}
+                        {p.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </aside>
       </div>
     </div>
   );

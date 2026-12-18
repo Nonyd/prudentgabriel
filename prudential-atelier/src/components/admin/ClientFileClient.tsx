@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { formatDate, formatPrice, formatNGN } from "@/lib/utils";
+import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
+import { avatarTone, formatDate, formatPrice, formatNGN, getInitials } from "@/lib/utils";
 import { ClientMeasurementsPanel, type MeasurementData } from "@/components/admin/ClientMeasurementsPanel";
 import { CommissionMeasurementsCard } from "@/components/admin/CommissionFilePanels";
 import { UploadProgressBar } from "@/components/admin/UploadProgressBar";
@@ -276,13 +277,17 @@ function ChangeClientEmail({ userId, currentEmail, onDone }: { userId: string; c
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-1 font-sans text-xs text-olive underline underline-offset-2">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink hover:border-nut"
+      >
         Change sign-in email
       </button>
     );
   }
   return (
-    <div className="mt-2 max-w-md border border-sand bg-bg-surface p-3">
+    <div className="card-surface mt-3 w-full max-w-md p-4">
       <label className="block font-sans text-11px uppercase tracking-[0.08em] text-text-mid" htmlFor="client-new-email">
         New sign-in email
       </label>
@@ -293,17 +298,22 @@ function ChangeClientEmail({ userId, currentEmail, onDone }: { userId: string; c
         onChange={(e) => setEmail(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby="client-new-email-note"
-        className="mt-1 w-full border border-input-border bg-input-bg px-3 py-2 font-sans text-sm text-ink"
+        className="mt-1 w-full rounded-xl border border-input-border bg-input-bg px-3 py-2 font-sans text-sm text-ink"
       />
       <p id="client-new-email-note" className="mt-1 font-sans text-xs text-text-mid">
         She is signed out everywhere, must confirm the new address, and her old address is told about the change.
       </p>
       {error ? <p className="mt-1 font-sans text-xs text-error">{error}</p> : null}
-      <div className="mt-2 flex gap-3">
-        <button type="button" disabled={busy} onClick={() => void save()} className="bg-choc px-3 py-1.5 font-sans text-xs text-cream disabled:opacity-50">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void save()}
+          className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
+        >
           {busy ? "Saving…" : "Change email"}
         </button>
-        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="px-2 font-sans text-xs underline">
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-[40px] px-3 font-sans text-sm text-text-mid underline underline-offset-2">
           Cancel
         </button>
       </div>
@@ -311,7 +321,16 @@ function ChangeClientEmail({ userId, currentEmail, onDone }: { userId: string; c
   );
 }
 
-export function ClientFileClient({ clientId, portal = "admin" }: { clientId: string; portal?: "admin" | "staff" }) {
+export function ClientFileClient({
+  clientId,
+  portal = "admin",
+  tabs,
+}: {
+  clientId: string;
+  portal?: "admin" | "staff";
+  /** The admin page's switch between the file and the record, shown under the header. */
+  tabs?: React.ReactNode;
+}) {
   const [file, setFile] = useState<ClientFile | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -328,11 +347,24 @@ export function ClientFileClient({ clientId, portal = "admin" }: { clientId: str
     void load();
   }, [load]);
 
-  if (error) return <p className="card-surface p-6 font-sans text-sm text-text-mid">{error}</p>;
-  if (!file) return <p className="font-sans text-sm text-text-mid">Loading the client file…</p>;
+  if (error || !file) {
+    return (
+      <div className="space-y-6">
+        {tabs}
+        {error ? (
+          <p className="card-surface p-6 font-sans text-sm text-text-mid">{error}</p>
+        ) : (
+          <p className="font-sans text-sm text-text-mid">Loading the client file…</p>
+        )}
+      </div>
+    );
+  }
 
   const { sections: s } = file;
   const orderHref = (id: string) => (portal === "admin" ? `/admin/bespoke/${id}` : `/staff/orders/${id}`);
+  const clientName = file.client.name ?? file.client.firstName ?? "Client";
+  const pictures = collectPictures(s);
+  const canAddPictures = portal === "admin" && file.scope === "house";
 
   // Admins edit from the file (the notes routes and the order page check again).
   const edit: FileEdit = {
@@ -341,45 +373,98 @@ export function ClientFileClient({ clientId, portal = "admin" }: { clientId: str
     reload: () => void load(),
   };
 
+  const contact = [file.client.email, file.client.phone].filter(Boolean).join(" · ");
+  const showViewAs = portal === "admin" && file.canViewAs;
+  const emailChange =
+    portal === "admin" && file.canChangeEmail && file.accountUserId && file.client.email
+      ? { userId: file.accountUserId, email: file.client.email }
+      : null;
+
   return (
     <FileEditContext.Provider value={edit}>
     <div className="space-y-8">
-      <header>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="font-display text-2xl text-ink">{file.client.name ?? file.client.firstName ?? "Client"}</h1>
-          {portal === "admin" && file.canViewAs ? <ViewAsClientButton clientId={clientId} /> : null}
-        </div>
-        {file.readOnly ? (
-          <p className="mb-1 font-sans text-xs text-text-mid">
-            View only{file.canUploadSketches ? " — you can add sketches under Illustrations." : "."}
-          </p>
-        ) : null}
-        {file.contactHidden ? (
-          <p className="font-sans text-xs text-text-mid">Contact details are kept for the client desk.</p>
-        ) : (
-          <p className="font-sans text-sm text-text-mid">
-            {[file.client.email, file.client.phone].filter(Boolean).join(" · ")}
-          </p>
-        )}
-        {portal === "admin" && file.canChangeEmail && file.accountUserId && file.client.email ? (
-          <ChangeClientEmail userId={file.accountUserId} currentEmail={file.client.email} onDone={() => void load()} />
-        ) : null}
-        {/* BD6: one header, every job she has commissioned, each its own file. */}
-        <div className="mt-3 space-y-2">
-          {file.commissions.length === 0 ? (
-            <span className="font-sans text-xs text-text-mid">No commissions yet.</span>
-          ) : (
-            file.commissions.map((c) => (
-              <Link key={c.id} href={orderHref(c.id)} className="pill-card block px-6 py-3 hover:opacity-90">
-                <span className="font-sans text-base font-semibold text-ink">{c.title}</span>
-                <span className="ml-2 font-sans text-xs text-text-mid">
-                  {c.orderRef} · {c.currentStageLabel}
+      <div className="space-y-6">
+        <header className="flex flex-wrap items-center gap-4 sm:gap-5">
+          <span className="calm-avatar calm-client-avatar" data-tone={avatarTone(clientName)} aria-hidden>
+            {getInitials(clientName)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display leading-tight text-ink">{clientName}</h1>
+            {file.contactHidden ? (
+              <p className="mt-1 font-sans text-sm text-text-mid">Contact details are kept for the client desk.</p>
+            ) : contact ? (
+              <p className="mt-1 break-words font-sans text-sm text-text-mid">{contact}</p>
+            ) : null}
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              {file.client.loyaltyTier ? <span className="calm-tag">{file.client.loyaltyTier}</span> : null}
+              <span className="calm-chip" data-tone="neutral">
+                {file.commissions.length === 0
+                  ? "No commissions yet"
+                  : `${file.commissions.length} commission${file.commissions.length === 1 ? "" : "s"}`}
+              </span>
+              {pictures.length ? (
+                <span className="calm-chip" data-tone="neutral">
+                  {pictures.length} picture{pictures.length === 1 ? "" : "s"}
                 </span>
-              </Link>
-            ))
-          )}
-        </div>
-      </header>
+              ) : null}
+              {file.readOnly ? (
+                <span className="calm-chip" data-tone="needs">
+                  View only{file.canUploadSketches ? " · you can add sketches under Illustrations" : ""}
+                </span>
+              ) : null}
+            </div>
+          </div>
+          {showViewAs || emailChange ? (
+            <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto sm:justify-end">
+              {emailChange ? (
+                <ChangeClientEmail userId={emailChange.userId} currentEmail={emailChange.email} onDone={() => void load()} />
+              ) : null}
+              {showViewAs ? <ViewAsClientButton clientId={clientId} /> : null}
+            </div>
+          ) : null}
+        </header>
+
+        {tabs}
+      </div>
+
+      {/* The owner, 18 December: her pictures and mood boards come first, they are what remind the house who she is. */}
+      <PictureStrip pictures={pictures} canAdd={canAddPictures} />
+
+      {/* BD6: one header, every job she has commissioned, each its own file. */}
+      <section aria-labelledby="client-commissions-title">
+        <h2
+          id="client-commissions-title"
+          className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light"
+        >
+          Her commissions
+        </h2>
+        {file.commissions.length === 0 ? (
+          <p className="mt-3 font-sans text-sm text-text-mid">No commissions yet.</p>
+        ) : (
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {file.commissions.map((c) => (
+              <li key={c.id} className="calm-card card-surface relative flex items-center gap-3 p-4 sm:p-5">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-11px text-text-light">{c.orderRef}</p>
+                  <Link
+                    href={orderHref(c.id)}
+                    className="mt-0.5 block truncate font-sans text-base font-medium text-ink after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none"
+                  >
+                    {c.title}
+                  </Link>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <CommissionChip status={c.status} stageLabel={c.currentStageLabel} />
+                    <span className="font-sans text-xs text-text-mid">Since {date(c.createdAt)}</span>
+                  </div>
+                </div>
+                <span className="pill-chevron shrink-0" aria-hidden>
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <SectionJumpBar sections={s} />
 
@@ -594,6 +679,236 @@ export function ClientFileClient({ clientId, portal = "admin" }: { clientId: str
   );
 }
 
+/** Delivered and cancelled read as such; otherwise the step she is on. */
+function CommissionChip({ status, stageLabel }: { status: string; stageLabel: string | null }) {
+  if (status === "DELIVERED") return <span className="calm-chip" data-tone="done">Delivered</span>;
+  if (status === "CANCELLED") return <span className="calm-chip" data-tone="wine">Cancelled</span>;
+  return (
+    <span className="calm-chip" data-tone={status === "READY" ? "done" : "neutral"}>
+      {stageLabel ?? status.toLowerCase().replace(/_/g, " ")}
+    </span>
+  );
+}
+
+type StripPicture = { url: string; caption: string };
+
+/**
+ * Every picture already on her file, mood boards and sketches first, then each
+ * step's photos, then what came in with the consultation. Videos stay in their
+ * section. Each picture once, under the first name it was found with.
+ */
+function collectPictures(s: ClientFile["sections"]): StripPicture[] {
+  const out: StripPicture[] = [];
+  const seen = new Set<string>();
+  const add = (urls: string[], caption: string) => {
+    for (const url of urls) {
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      out.push({ url, caption });
+    }
+  };
+  const ill = s.illustrations?.visible ? s.illustrations.data : null;
+  const con = s.consultation?.visible ? s.consultation.data : null;
+  if (ill) {
+    for (const g of ill.commissions) {
+      add(
+        g.sketches.filter((m) => m.kind !== "VIDEO").map((m) => m.url),
+        g.designApproval.status === "APPROVED" ? `Sketch, approved by her · ${g.orderRef}` : `Sketch · ${g.orderRef}`,
+      );
+      add(g.sessionMoodboard, `Mood board from the session · ${g.orderRef}`);
+      add(g.herUploads, `Her mood board · ${g.orderRef}`);
+    }
+    for (const m of ill.houseMoodboards) add(m.images, m.title || "House mood board");
+  }
+  if (con) {
+    for (const m of con.moodboards) add(m.images, m.title || "Mood board");
+    for (const b of con.bookings) {
+      add(b.moodboardImages, `Consultation mood board · ${b.bookingNumber}`);
+      add(b.referenceImages, `Her reference · ${b.bookingNumber}`);
+    }
+    for (const b of con.briefs) add(b.moodboardImages, `Mood board · ${b.orderRef}`);
+    for (const e of con.enquiries) add(e.moodboardImages, `From her enquiry · ${e.enquiryNumber}`);
+  }
+  if (ill) {
+    for (const g of ill.commissions) {
+      for (const p of g.stepPhotos ?? []) {
+        add(
+          p.items.filter((m) => m.kind !== "VIDEO").map((m) => m.url),
+          `${p.step} · ${g.orderRef}`,
+        );
+      }
+    }
+  }
+  return out;
+}
+
+const STRIP_SHOWN = 5;
+
+/**
+ * The top of her file: a big first picture and four beside it. Each opens in a
+ * viewer that steps through all of them; the last tile leads to the rest.
+ */
+function PictureStrip({ pictures, canAdd }: { pictures: StripPicture[]; canAdd: boolean }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [openAt, setOpenAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    if (openAt !== null && !d.open) d.showModal();
+    if (openAt === null && d.open) d.close();
+  }, [openAt]);
+
+  function jumpToAll(e: React.MouseEvent) {
+    const target = document.getElementById("illustrations");
+    if (!target) return;
+    e.preventDefault();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    window.history.replaceState(null, "", "#illustrations");
+  }
+
+  if (pictures.length === 0) {
+    return (
+      <section
+        aria-label="Her pictures and mood boards"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-sand px-5 py-6"
+      >
+        <p className="font-sans text-sm text-text-mid">
+          No pictures on her file yet. Sketches, mood boards and fitting photos will show here first.
+        </p>
+        {canAdd ? (
+          <a
+            href="#illustrations"
+            onClick={jumpToAll}
+            className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink hover:border-nut"
+          >
+            Add a mood board
+          </a>
+        ) : null}
+      </section>
+    );
+  }
+
+  const shown = pictures.slice(0, STRIP_SHOWN);
+  const more = pictures.length - shown.length;
+  const current = openAt !== null ? pictures[openAt] : null;
+  const step = (by: number) =>
+    setOpenAt((i) => (i === null ? i : (i + by + pictures.length) % pictures.length));
+
+  return (
+    <section aria-labelledby="client-pictures-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="client-pictures-title" className="font-display text-[1.6rem] font-semibold leading-tight text-ink">
+          Her pictures and mood boards
+        </h2>
+        <a
+          href="#illustrations"
+          onClick={jumpToAll}
+          className="inline-flex min-h-[40px] items-center gap-1 font-sans text-sm text-nut hover:underline"
+        >
+          All {pictures.length} picture{pictures.length === 1 ? "" : "s"}
+          <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        </a>
+      </div>
+      <ul className="calm-client-strip mt-3 grid auto-rows-[150px] grid-cols-2 gap-2.5 sm:auto-rows-[170px] lg:grid-cols-4 lg:auto-rows-[190px]">
+        {shown.map((p, i) => {
+          const last = i === shown.length - 1 && more > 0;
+          return (
+            <li
+              key={p.url}
+              className={i === 0 ? "col-span-2 row-span-2" : undefined}
+              style={{ animationDelay: `${0.04 + i * 0.05}s` }}
+            >
+              <button
+                type="button"
+                onClick={() => setOpenAt(i)}
+                aria-label={`Open ${p.caption}`}
+                className="calm-client-tile group relative block h-full w-full overflow-hidden rounded-2xl bg-sand/40 text-left"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt="" loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
+                {last ? (
+                  <span className="absolute inset-0 flex items-center justify-center bg-ink/55 font-display text-3xl text-cream">
+                    +{more}
+                  </span>
+                ) : (
+                  <span className="calm-client-caption absolute bottom-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full px-3 py-1 font-sans text-xs font-medium">
+                    {p.caption}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <dialog
+        ref={dialogRef}
+        onClose={() => setOpenAt(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setOpenAt(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") step(1);
+          if (e.key === "ArrowLeft") step(-1);
+        }}
+        aria-label={current ? current.caption : "Picture"}
+        className="calm-client-lightbox w-[min(92vw,880px)] max-w-none overflow-hidden rounded-2xl bg-bg p-0 text-ink"
+      >
+        {current && openAt !== null ? (
+          <figure className="m-0">
+            <div className="relative flex h-[min(72vh,640px)] items-center justify-center bg-sand/30">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img key={current.url} src={current.url} alt={current.caption} className="calm-client-lightbox-img max-h-full max-w-full object-contain" />
+              {pictures.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => step(-1)}
+                    aria-label="Previous picture"
+                    className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-bg/90 text-ink shadow hover:bg-bg"
+                  >
+                    <ChevronLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => step(1)}
+                    aria-label="Next picture"
+                    className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-bg/90 text-ink shadow hover:bg-bg"
+                  >
+                    <ChevronRight className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+                  </button>
+                </>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setOpenAt(null)}
+                aria-label="Close picture"
+                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-bg/90 text-ink shadow hover:bg-bg"
+              >
+                <X className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+              </button>
+            </div>
+            <figcaption className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 font-sans text-sm">
+              <span className="text-ink">{current.caption}</span>
+              <span className="flex items-center gap-4 text-text-mid">
+                <span>
+                  {openAt + 1} of {pictures.length}
+                </span>
+                <a href={current.url} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1 text-nut hover:underline">
+                  Full size
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                </a>
+              </span>
+            </figcaption>
+          </figure>
+        ) : null}
+      </dialog>
+    </section>
+  );
+}
+
 /** Each commission under its own subhead, in the order she commissioned them. */
 function PerCommission<T extends { orderRef?: string }>({
   rows,
@@ -634,7 +949,7 @@ function Notes({ notes }: { notes: FileNote[] }) {
           type="button"
           onClick={() => setShowAll((v) => !v)}
           aria-expanded={showAll}
-          className="mb-3 font-sans text-xs font-medium text-olive underline underline-offset-2"
+          className="mb-3 font-sans text-xs font-medium text-nut underline underline-offset-2"
         >
           {showAll ? "Show only the latest notes" : `Show ${hidden} earlier note${hidden === 1 ? "" : "s"}`}
         </button>
@@ -756,7 +1071,7 @@ function AddNote({
             value={orderId}
             onChange={(e) => setOrderId(e.target.value)}
             aria-label="Which commission"
-            className="rounded border border-sand bg-transparent px-2 py-1.5 font-sans text-xs text-ink"
+            className="min-h-[40px] rounded-full border border-sand bg-transparent px-3 font-sans text-sm text-ink"
           >
             {commissions.map((c) => (
               <option key={c.id} value={c.id}>
@@ -769,7 +1084,7 @@ function AddNote({
           type="button"
           disabled={!body.trim() || saving}
           onClick={() => void save()}
-          className="admin-chip glass-1 glass-pill font-sans text-xs uppercase tracking-[0.12em] text-ink disabled:opacity-50"
+          className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
         >
           {saving ? "Adding…" : "Add note"}
         </button>
@@ -820,11 +1135,11 @@ function CorrectNote({ note, onDone }: { note: FileNote; onDone: () => void }) {
           type="button"
           disabled={!body.trim() || body.trim() === note.body.trim() || saving}
           onClick={() => void save()}
-          className="admin-chip glass-1 glass-pill font-sans text-xs uppercase tracking-[0.12em] text-ink disabled:opacity-50"
+          className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save correction"}
         </button>
-        <button type="button" onClick={onDone} className="font-sans text-xs text-text-mid underline">
+        <button type="button" onClick={onDone} className="min-h-[40px] px-3 font-sans text-sm text-text-mid underline underline-offset-2">
           Cancel
         </button>
       </div>
@@ -972,7 +1287,7 @@ function IllustrationsView({
                 <button
                   type="button"
                   onClick={() => void removeBoard(m.id, m.title)}
-                  className="font-sans text-xs text-text-mid underline hover:text-nut"
+                  className="min-h-[32px] font-sans text-xs text-text-mid underline underline-offset-2 hover:text-nut"
                 >
                   Remove mood board
                 </button>
@@ -1117,14 +1432,14 @@ function AddSketch({ orderId, onAdded }: { orderId: string; onAdded: () => void 
 
   return (
     <div className="mt-2 space-y-2">
-      <label className="inline-flex cursor-pointer font-sans text-xs">
-        <span className="inline-flex rounded border border-sand px-3 py-2">{busy ? "Uploading…" : "Add sketch or design picture"}</span>
+      <label className="inline-flex cursor-pointer rounded-full font-sans text-xs focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-choc">
+        <span className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 text-sm text-ink hover:border-nut">{busy ? "Uploading…" : "Add sketch or design picture"}</span>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
           multiple
           disabled={busy}
-          className="hidden"
+          className="sr-only"
           onChange={(e) => {
             const fs = Array.from(e.target.files ?? []);
             e.target.value = "";
@@ -1190,15 +1505,16 @@ function AddHouseMoodboard({ clientId, onAdded }: { clientId: string; onAdded: (
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Name this mood board"
-        className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+        aria-label="Name this mood board"
+        className="w-full rounded-xl border border-sand bg-transparent px-3 py-2 font-sans text-sm text-ink"
       />
       <div className="flex flex-wrap items-center gap-3">
-        <label className="cursor-pointer font-sans text-xs">
-          <span className="inline-flex rounded border border-sand px-3 py-2">{busy ? "Working…" : "Add a picture"}</span>
+        <label className="inline-flex cursor-pointer rounded-full font-sans text-xs focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-choc">
+          <span className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 text-sm text-ink hover:border-nut">{busy ? "Working…" : "Add a picture"}</span>
           <input
             type="file"
             accept="image/*"
-            className="hidden"
+            className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void upload(f);
@@ -1211,7 +1527,7 @@ function AddHouseMoodboard({ clientId, onAdded }: { clientId: string; onAdded: (
           type="button"
           disabled={busy || !title.trim() || images.length === 0}
           onClick={() => void save()}
-          className="border border-sand px-3 py-2 font-sans text-xs uppercase tracking-[0.12em] text-ink disabled:opacity-50"
+          className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
         >
           Add house mood board
         </button>
@@ -1322,16 +1638,17 @@ function ViewAsClientButton({ clientId }: { clientId: string }) {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col gap-1 sm:items-end">
       <button
         type="button"
         onClick={start}
         disabled={busy}
-        className="border border-sand px-3 py-1.5 font-sans text-xs uppercase tracking-[0.12em] text-ink hover:border-ink disabled:opacity-60"
+        className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-60"
       >
+        <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden />
         {busy ? "Opening her account…" : "View as client"}
       </button>
-      <p className="max-w-[18rem] text-right font-sans text-11px text-text-mid">
+      <p className={`max-w-[18rem] font-sans text-11px sm:text-right ${error ? "text-error" : "text-text-mid"}`}>
         {error ?? "Opens her account as her, for up to an hour. Everything you do is recorded in the activity log."}
       </p>
     </div>
@@ -1424,9 +1741,9 @@ function SectionJumpBar({ sections }: { sections: ClientFile["sections"] }) {
     <nav
       ref={navRef}
       aria-label="Sections of the client file"
-      className="sticky top-0 z-20 -mx-4 border-b border-sand bg-bg/95 px-4 py-2.5 backdrop-blur md:-mx-8 md:px-8"
+      className="sticky top-0 z-20 -mx-4 border-b border-sand/70 bg-bg/95 px-4 py-2.5 backdrop-blur md:-mx-8 md:px-8"
     >
-      <ul ref={stripRef} className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+      <ul ref={stripRef} className="calm-tabs flex gap-1 overflow-x-auto">
         {links.map((l) => (
           <li key={l.id} className="shrink-0">
             <a
@@ -1434,9 +1751,7 @@ function SectionJumpBar({ sections }: { sections: ClientFile["sections"] }) {
               href={`#${l.id}`}
               onClick={(e) => jump(e, l.id)}
               aria-current={active === l.id ? "true" : undefined}
-              className={`block rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium transition-colors ${
-                active === l.id ? "border-choc bg-choc text-cream" : "border-sand text-text-mid hover:border-ink hover:text-ink"
-              }`}
+              className="calm-tab inline-flex min-h-[36px] items-center rounded-full px-4 font-sans text-sm"
             >
               {l.label}
             </a>
@@ -1461,8 +1776,8 @@ function FileSection<T>({
   if (!section) return null;
   if (!section.visible) {
     return (
-      <section id={id} className="card-surface scroll-mt-20 border-dashed p-6 opacity-80 md:p-8">
-        <h2 className="font-display text-2xl font-bold text-ink">{title}</h2>
+      <section id={id} className="card-surface scroll-mt-20 border-dashed p-6 opacity-80 md:p-7">
+        <h2 className="font-display text-[1.6rem] font-semibold leading-tight text-ink">{title}</h2>
         <p className="mt-2 font-sans text-sm text-text-mid">
           This section exists on her file but is not open to you. {section.reason}
         </p>
@@ -1470,15 +1785,15 @@ function FileSection<T>({
     );
   }
   return (
-    <section id={id} className="card-surface scroll-mt-20 p-6 md:p-8">
-      <h2 className="border-b border-sand pb-3 font-display text-2xl font-bold text-ink">{title}</h2>
-      <div className="mt-5 leading-relaxed">{children(section.data)}</div>
+    <section id={id} className="card-surface scroll-mt-20 p-6 md:p-7">
+      <h2 className="font-display text-[1.6rem] font-semibold leading-tight text-ink">{title}</h2>
+      <div className="mt-4 leading-relaxed">{children(section.data)}</div>
     </section>
   );
 }
 
 function SubHead({ children }: { children: React.ReactNode }) {
-  return <p className="font-sans text-11px font-semibold uppercase tracking-[0.12em] text-text-light">{children}</p>;
+  return <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">{children}</p>;
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
@@ -1502,7 +1817,7 @@ function Gallery({
     <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {urls.map((url) => (
         <div key={url} className="relative">
-          <a href={url} target="_blank" rel="noreferrer" className="block aspect-[3/4] overflow-hidden rounded bg-sand/40">
+          <a href={url} target="_blank" rel="noreferrer" className="calm-client-thumb block aspect-[3/4] overflow-hidden rounded-xl bg-sand/40">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="" className="h-full w-full object-contain" loading="lazy" />
           </a>
@@ -1512,9 +1827,9 @@ function Gallery({
               aria-label="Remove this picture"
               title="Remove this picture"
               onClick={() => onRemove(url)}
-              className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-ink/75 font-sans text-base leading-none text-cream shadow hover:bg-ink"
+              className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-ink/75 text-cream shadow hover:bg-ink"
             >
-              ×
+              <X className="h-4 w-4" strokeWidth={2} aria-hidden />
             </button>
           ) : null}
         </div>

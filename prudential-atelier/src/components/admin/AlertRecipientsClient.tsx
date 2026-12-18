@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import toast from "react-hot-toast";
 import { Bell, Mail } from "lucide-react";
 
@@ -295,14 +294,7 @@ export function AlertRecipientsClient() {
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href="/admin/settings"
-          className="mb-4 block w-fit font-body text-11px font-medium uppercase tracking-[0.12em] text-text-mid hover:text-ink"
-        >
-          ← Settings
-        </Link>
-        <h1 className="admin-heading-pill glass-1 glass-pill font-display text-3xl text-choc">Who is told</h1>
-        <p className="mt-2 max-w-2xl font-sans text-sm text-text-mid">
+        <p className="max-w-2xl rounded-2xl border border-sand/60 bg-bg-card px-5 py-3 font-sans text-13px leading-relaxed text-text-mid">
           Choose who receives each kind of alert, by email and on the bell. This is the only place alert emails
           are addressed: each one goes to exactly the people and addresses listed here, and to nobody else. On the
           bell, until you choose, an alert goes to everyone who handles it.
@@ -310,18 +302,18 @@ export function AlertRecipientsClient() {
       </div>
 
       {error ? (
-        <p className="glass-opaque p-5 font-sans text-sm text-text-mid">{error}</p>
+        <p className="card-surface rounded-2xl p-5 font-sans text-sm text-text-mid">{error}</p>
       ) : !view ? (
         <div className="space-y-3" aria-busy>
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="glass-opaque h-[140px] animate-pulse" />
+            <div key={i} className="card-surface h-[140px] rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : (
         <>
           <div className="space-y-3">
             {view.kinds.map((k) => (
-              <section key={k.id} className="glass-opaque p-4 sm:p-5">
+              <section key={k.id} className="card-surface rounded-2xl p-4 sm:p-5">
                 <h2 className="font-display text-lg text-choc">{k.label}</h2>
                 <p className="mt-0.5 font-sans text-xs text-text-mid">{k.about}</p>
                 <div className={`mt-3 grid gap-3 ${k.hasEmail && k.hasBell ? "md:grid-cols-2" : ""}`}>
@@ -352,7 +344,7 @@ export function AlertRecipientsClient() {
             ))}
           </div>
 
-          <section className="glass-opaque p-4 sm:p-5">
+          <section className="card-surface rounded-2xl p-4 sm:p-5">
             <h2 className="font-display text-lg text-choc">Staff work goes to the staff</h2>
             <p className="mt-0.5 font-sans text-xs text-text-mid">
               These are not chosen here. They reach the people whose job it is.

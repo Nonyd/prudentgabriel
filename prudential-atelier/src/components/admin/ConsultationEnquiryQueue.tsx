@@ -6,6 +6,7 @@ import clsx from "clsx";
 import toast from "react-hot-toast";
 import { fittingModeLabel, wearerLabel } from "@/lib/consultation-enquiry-shared";
 import { adminReceiptSrc } from "@/lib/media/admin-receipt-src";
+import { avatarTone, getInitials } from "@/lib/utils";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -139,7 +140,9 @@ function DecisionForm({
           type="button"
           disabled={busy}
           onClick={() => void send({ action: "resend" })}
-          className="admin-chip glass-1 glass-pill uppercase tracking-[0.08em] text-ink"
+          className="calm-ops-btn"
+          data-variant="ghost"
+          data-size="sm"
         >
           Send a fresh link
         </button>
@@ -154,14 +157,15 @@ function DecisionForm({
         <button
           type="button"
           onClick={() => setMode("approve")}
-          className="rounded-sm bg-[#37392d] px-4 py-2 font-sans text-11px uppercase tracking-[0.1em] text-white"
+          className="calm-ops-btn"
         >
           Approve
         </button>
         <button
           type="button"
           onClick={() => setMode("decline")}
-          className="rounded-sm border border-sand px-4 py-2 font-sans text-11px uppercase tracking-[0.1em] text-ink"
+          className="calm-ops-btn"
+          data-variant="ghost"
         >
           Decline
         </button>
@@ -198,11 +202,11 @@ function DecisionForm({
         <button
           type="submit"
           disabled={busy || (mode === "decline" && reason.trim().length < 3)}
-          className="rounded-sm bg-[#37392d] px-4 py-2 font-sans text-11px uppercase tracking-[0.1em] text-white disabled:opacity-50"
+          className="calm-ops-btn"
         >
           {mode === "approve" ? "Approve and email the link" : "Decline"}
         </button>
-        <button type="button" onClick={() => setMode(null)} className="px-3 text-xs underline">
+        <button type="button" onClick={() => setMode(null)} className="calm-ops-btn" data-variant="ghost">
           Cancel
         </button>
       </div>
@@ -242,7 +246,9 @@ function DeleteEnquiry({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => vo
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-xs text-error underline underline-offset-2 hover:opacity-80"
+        className="calm-ops-btn"
+        data-variant="danger"
+        data-size="sm"
       >
         Delete enquiry
       </button>
@@ -250,7 +256,7 @@ function DeleteEnquiry({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => vo
   }
 
   return (
-    <div className="mt-3 w-full border border-error/30 bg-error-soft p-3">
+    <div className="mt-3 w-full rounded-2xl border border-error/30 bg-error-soft p-4">
       <p className="text-xs text-ink">
         Delete {enquiry.enquiryNumber} and its inspiration pictures for good? This cannot be undone. Your name is
         recorded in the activity log.
@@ -260,18 +266,19 @@ function DeleteEnquiry({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => vo
         onChange={(e) => setReason(e.target.value)}
         maxLength={500}
         placeholder="Reason (optional), e.g. spam, duplicate, client asked"
-        className="mt-2 w-full border border-input-border bg-input-bg px-3 py-2 text-xs text-ink"
+        className="calm-ops-field mt-2 w-full"
       />
       <div className="mt-2 flex gap-3">
         <button
           type="button"
           disabled={busy}
           onClick={() => void remove()}
-          className="bg-error px-3 py-1.5 text-xs text-white disabled:opacity-50"
+          className="calm-ops-btn !border-wine !bg-wine !text-white"
+          data-size="sm"
         >
           {busy ? "Deleting…" : "Delete permanently"}
         </button>
-        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="px-3 text-xs underline">
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="calm-ops-btn" data-variant="ghost" data-size="sm">
           Cancel
         </button>
       </div>
@@ -305,17 +312,15 @@ export function ConsultationEnquiryQueue({ openId }: { openId: string | null }) 
   }, [openId, loading]);
 
   return (
-    <div className="mt-4">
-      <div className="flex flex-wrap gap-2 font-body text-11px">
+    <div>
+      <div className="calm-ops-chips">
         {TABS.map((t) => (
           <button
             key={t.status}
             type="button"
             onClick={() => setStatus(t.status)}
-            className={clsx(
-              "admin-chip glass-1 glass-pill uppercase tracking-[0.08em]",
-              status === t.status ? "border-[var(--glass-edge-bright)] text-choc" : "text-ink",
-            )}
+            className="calm-ops-chip"
+            aria-pressed={status === t.status}
           >
             {t.label}
           </button>
@@ -323,9 +328,9 @@ export function ConsultationEnquiryQueue({ openId }: { openId: string | null }) 
       </div>
 
       {loading ? (
-        <p className="mt-6 font-body text-sm text-text-mid">Loading…</p>
+        <p className="mt-6 font-sans text-sm text-text-mid">Loading…</p>
       ) : items.length === 0 ? (
-        <p className="mt-6 font-body text-sm text-text-mid">Nothing here.</p>
+        <p className="calm-ops-empty mt-6">Nothing here with this filter.</p>
       ) : (
         <ul className="mt-6 space-y-4">
           {items.map((e) => {
@@ -336,39 +341,40 @@ export function ConsultationEnquiryQueue({ openId }: { openId: string | null }) 
                 key={e.id}
                 id={`enquiry-${e.id}`}
                 className={clsx(
-                  "glass-1 border p-5 font-body text-sm",
-                  openId === e.id ? "border-choc" : overdue ? "border-warning/40" : "border-sand",
+                  "calm-ops-card font-sans text-sm",
+                  openId === e.id ? "!border-choc" : overdue ? "!border-[#ead9b4]" : "",
                 )}
+                data-accent={overdue ? "gold" : undefined}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-mono text-11px text-olive">{e.enquiryNumber}</p>
-                    <p className="mt-1 text-base font-medium text-ink">{e.clientName}</p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="calm-avatar" data-tone={avatarTone(e.clientName)} aria-hidden>
+                      {getInitials(e.clientName)}
+                    </span>
+                    <div className="min-w-0">
+                    <p className="text-lg font-medium text-ink">{e.clientName}</p>
+                    <p className="text-xs text-text-light">{e.enquiryNumber}</p>
                     <p className="text-xs text-text-mid">
                       <a href={`tel:${e.clientPhone}`} className="underline">
                         {e.clientPhone}
                       </a>{" "}
                       · {e.clientEmail}
                     </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2 text-10px uppercase tracking-[0.08em]">
+                  <div className="flex flex-wrap gap-2">
                     {e.shortNotice ? (
-                      <span className="rounded-full bg-error-soft px-2.5 py-1 text-error">Short notice — call her</span>
+                      <span className="calm-chip" data-tone="wine">Short notice — call her</span>
                     ) : null}
                     {e.status === "PENDING" ? (
-                      <span
-                        className={clsx(
-                          "rounded-full px-2.5 py-1",
-                          overdue ? "bg-warning-soft text-warning" : "bg-bg-page text-text-mid",
-                        )}
-                      >
+                      <span className="calm-chip" data-tone={overdue ? "needs" : "neutral"}>
                         {waitingLabel(h)}
                       </span>
                     ) : null}
                   </div>
                 </div>
 
-                <dl className="mt-4 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
+                <dl className="mt-4 grid gap-x-6 gap-y-1.5 text-13px sm:grid-cols-2">
                   <div>
                     <dt className="inline text-text-mid">Event: </dt>
                     <dd className="inline text-ink">
@@ -417,7 +423,7 @@ export function ConsultationEnquiryQueue({ openId }: { openId: string | null }) 
                     {e.moodboardImages.map((src) => (
                       <a key={src} href={adminReceiptSrc(src)} target="_blank" rel="noreferrer">
                         {/* eslint-disable-next-line @next/next/no-img-element -- private media, served by our own route */}
-                        <img src={adminReceiptSrc(src)} alt="" className="h-20 w-20 rounded-sm border border-sand object-cover" />
+                        <img src={adminReceiptSrc(src)} alt="" className="h-20 w-20 rounded-xl border border-sand object-cover" />
                       </a>
                     ))}
                   </div>
@@ -432,7 +438,7 @@ export function ConsultationEnquiryQueue({ openId }: { openId: string | null }) 
                 {e.bookingId && e.booking ? (
                   <p className="mt-2 text-xs">
                     Booked as{" "}
-                    <Link href={`/admin/consultations/${e.bookingId}`} className="font-mono text-olive underline">
+                    <Link href={`/admin/consultations/${e.bookingId}`} className="font-medium text-ink underline underline-offset-2">
                       {e.booking.bookingNumber}
                     </Link>
                   </p>

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { BespokeStage, ConsultationStatus, EmploymentType, PaymentStatus } from "@prisma/client";
 import {
   CalendarDays,
+  ChevronRight,
   Coins,
+  Download,
   CreditCard,
   FilePlus2,
   Landmark,
@@ -19,7 +21,7 @@ import { deniedAdminRedirect } from "@/lib/admin-route-access";
 import { prisma } from "@/lib/prisma";
 import { ExecutiveKPICard } from "@/components/admin/ExecutiveKPICard";
 import { ExecutiveRevenueChart, type RevenueChartPoint } from "@/components/admin/ExecutiveRevenueChart";
-import { formatNGN, getInitials } from "@/lib/utils";
+import { avatarTone, formatNGN, getInitials } from "@/lib/utils";
 import { getPointRateNGN, outstandingPointsTotal, pointsToNaira } from "@/lib/points";
 import { ledgerLines, takingsIn } from "@/lib/finance/takings";
 
@@ -85,6 +87,7 @@ export default async function AdminDashboardPage() {
   let deliveriesToday = 0;
   let paymentsToday = 0;
   let confirmationsPending = 0;
+  let bankProofsWaiting = 0;
   let revenueChart: RevenueChartPoint[] = [];
   let attendanceOnClock = 0;
   let attendanceLateOrAbsent = 0;
@@ -115,6 +118,7 @@ export default async function AdminDashboardPage() {
       deliveryTodayCount,
       pendingConfirm,
       staffList,
+      bankProofCount,
     ] = await Promise.all([
       // Revenue is payments confirmed, from the ledger (Slice AA) — one read for last week to today.
       ledgerLines(lastWeekStart, new Date(dayEnd.getTime() + 1)),
@@ -161,6 +165,7 @@ export default async function AdminDashboardPage() {
           },
         },
       }),
+      prisma.order.count({ where: { paymentGateway: "BANK_TRANSFER", paymentStatus: PaymentStatus.PENDING } }),
     ]);
 
     const endOfToday = new Date(dayEnd.getTime() + 1);
@@ -178,6 +183,7 @@ export default async function AdminDashboardPage() {
     deliveriesToday = deliveryTodayCount;
     paymentsToday = takingsIn(ledger, dayStart, endOfToday).totalNGN;
     confirmationsPending = pendingConfirm;
+    bankProofsWaiting = bankProofCount;
     revenueChart = chartDays.map((d) => {
       const t = takingsIn(ledger, startOfDay(d), new Date(endOfDay(d).getTime() + 1));
       return { label: DAY_LABELS[d.getDay()], bespoke: t.commissionNGN, rtw: t.rtwNGN, consultations: t.consultationNGN };
@@ -202,7 +208,7 @@ export default async function AdminDashboardPage() {
           initials: getInitials(name),
           status: "in",
           time: log!.clockIn!.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
-          badge: late ? "● Late · " + log!.clockIn!.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : `● In · ${log!.clockIn!.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`,
+          badge: late ? "Late · " + log!.clockIn!.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : `In · ${log!.clockIn!.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`,
         });
       } else {
         attendanceLateOrAbsent += 1;
@@ -210,7 +216,7 @@ export default async function AdminDashboardPage() {
           name,
           initials: getInitials(name),
           status: "out",
-          badge: "● Not in",
+          badge: "Not in",
         });
       }
     }
@@ -245,51 +251,69 @@ export default async function AdminDashboardPage() {
     (a) =>
       access && !deniedAdminRedirect(access.role, a.href.split("#")[0]!, access.actor.email ?? null, access.actor),
   );
-  const dateLabel = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
+  const dateLabel = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  // A calm list of what needs a person today; only lines with something in them, each opening the page that fixes it.
+  const needs = [
+    {
+      n: bankProofsWaiting,
+      text: `${bankProofsWaiting} bank transfer${bankProofsWaiting === 1 ? "" : "s"} to check`,
+      href: "/admin/payments#transfers",
+      tone: "wine" as const,
+    },
+    {
+      n: confirmationsPending,
+      text: `${confirmationsPending} paid consultation${confirmationsPending === 1 ? "" : "s"} to confirm`,
+      href: "/admin/consultations",
+      tone: "needs" as const,
+    },
+    {
+      n: deliveriesToday,
+      text: `${deliveriesToday} deliver${deliveriesToday === 1 ? "y" : "ies"} due today`,
+      href: "/admin/bespoke",
+      tone: "needs" as const,
+    },
+    {
+      n: nearingDelivery,
+      text: `${nearingDelivery} commission${nearingDelivery === 1 ? "" : "s"} due within a week`,
+      href: "/admin/bespoke",
+      tone: "neutral" as const,
+    },
+    {
+      n: outstandingOrders,
+      text: `${outstandingOrders} balance${outstandingOrders === 1 ? "" : "s"} still owed · ${formatNGN(outstandingBalance)}`,
+      href: "/admin/payments",
+      tone: "neutral" as const,
+    },
+  ].filter((x) => x.n > 0 && (!access || !deniedAdminRedirect(access.role, x.href.split("#")[0]!, access.actor.email ?? null, access.actor)));
 
   return (
     <div className="space-y-6 lg:space-y-8">
-      <section className="overflow-hidden rounded-[18px] bg-wine px-5 py-6 sm:rounded-lg sm:px-8 sm:py-8 md:px-10">
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p
-              className="font-sans text-11px uppercase tracking-[0.2em]"
-              style={{ color: "rgba(226, 209, 194, 0.7)" }}
-            >
-              Daily report · {dateLabel}
-            </p>
-            <h2
-              className="mt-2 font-serif text-28px font-normal leading-tight sm:text-40px"
-              style={{ color: "#F7F2EC" }}
-            >
-              {greeting}, {displayName}.
-            </h2>
-            <p className="mt-3 font-sans text-13px sm:text-14px" style={{ color: "rgba(226, 209, 194, 0.8)" }}>
-              {ordersAdvancedToday} orders advanced · {deliveriesToday} delivery scheduled today ·{" "}
-              <span style={{ color: "rgba(226, 209, 194, 0.8)" }}>{"\u20A6"}</span>
-              {Math.round(paymentsToday).toLocaleString("en-NG")} received · {confirmationsPending}{" "}
-              confirmations pending
-            </p>
-          </div>
-          <Link
-            href="/admin/reports"
-            className="inline-flex shrink-0 items-center justify-center rounded-sm border px-6 py-3 font-sans text-11px font-semibold uppercase tracking-[0.12em] transition-colors hover:bg-gold/10"
-            style={{ borderColor: "rgba(201,168,76,0.6)", color: "#E8C96A" }}
-          >
-            ↓ Download report
-          </Link>
+      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="min-w-0">
+          <p className="calm-ops-label">{dateLabel}</p>
+          <h1 className="mt-1 font-display text-ink">
+            {greeting}, {displayName}.
+          </h1>
+          <p className="calm-ops-sub">
+            {ordersAdvancedToday} orders advanced · {deliveriesToday} delivery scheduled today · {"\u20A6"}
+            {Math.round(paymentsToday).toLocaleString("en-NG")} received · {confirmationsPending} confirmations pending
+          </p>
         </div>
-      </section>
+        <Link href="/admin/reports" className="calm-ops-btn shrink-0 self-start md:self-auto" data-variant="ghost">
+          <Download className="h-4 w-4" aria-hidden />
+          Download report
+        </Link>
+      </header>
 
       {quickActions.length > 0 ? (
         <nav aria-label="Quick actions" className="lg:hidden">
-          <p className="mb-3 font-sans text-13px font-medium text-text-mid">Quick actions</p>
+          <p className="calm-ops-label mb-3">Quick actions</p>
           <ul className="grid grid-cols-4 gap-2 sm:gap-3">
             {quickActions.map((a, i) => (
               <li key={a.href}>
                 <Link
                   href={a.href}
-                  className="glass-1 flex h-full flex-col items-center gap-2 rounded-[16px] px-1 py-3 text-center transition-transform active:scale-[0.97]"
+                  className="calm-ops-kpi h-full !items-center !gap-2 !px-1 !py-3 text-center active:scale-[0.97]"
                 >
                   <span
                     className={`flex h-11 w-11 items-center justify-center rounded-[12px] ${
@@ -350,23 +374,46 @@ export default async function AdminDashboardPage() {
         />
       </div>
 
+      <section className="calm-ops-card calm-now" aria-labelledby="needs-today">
+        <h2 id="needs-today" className="calm-ops-h2">
+          Needs you today
+        </h2>
+        {needs.length === 0 ? (
+          <p className="mt-3 font-display text-22px text-success">Nothing waiting. The day is clear.</p>
+        ) : (
+          <ul className="calm-ops-list mt-4">
+            {needs.map((x) => (
+              <li key={x.text} className="calm-ops-row" data-clickable="">
+                <span className="calm-chip" data-tone={x.tone}>
+                  {x.n}
+                </span>
+                <Link href={x.href} className="calm-ops-stretch min-w-0 flex-1 font-sans text-15px text-ink">
+                  {x.text}
+                </Link>
+                <span className="pill-chevron" aria-hidden>
+                  <ChevronRight className="h-4 w-4" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <ExecutiveRevenueChart data={revenueChart} total={chartTotal} />
         </div>
 
-        <div className="card-surface p-6">
-          <p className="panel-title font-sans font-semibold uppercase text-text-light">
-            Attendance · Today
-          </p>
+        <div className="calm-ops-card">
+          <h2 className="calm-ops-h2">Attendance today</h2>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-sm bg-success/10 px-4 py-3">
-              <p className="font-serif text-2xl text-choc">{attendanceOnClock}</p>
-              <p className="mt-1 font-sans text-11px text-text-mid">On the clock</p>
+            <div className="rounded-2xl bg-success/10 px-4 py-3">
+              <p className="font-display text-28px font-semibold text-ink">{attendanceOnClock}</p>
+              <p className="mt-1 font-sans text-13px text-text-mid">On the clock</p>
             </div>
-            <div className="rounded-sm bg-warning/10 px-4 py-3">
-              <p className="font-serif text-2xl text-choc">{attendanceLateOrAbsent}</p>
-              <p className="mt-1 font-sans text-11px text-text-mid">Late / not in</p>
+            <div className="rounded-2xl bg-warning/10 px-4 py-3">
+              <p className="font-display text-28px font-semibold text-ink">{attendanceLateOrAbsent}</p>
+              <p className="mt-1 font-sans text-13px text-text-mid">Late / not in</p>
             </div>
           </div>
           <ul className="mt-5 max-h-64 space-y-3 overflow-y-auto">
@@ -375,24 +422,24 @@ export default async function AdminDashboardPage() {
             ) : (
               staffRows.slice(0, 8).map((row) => (
                 <li key={row.name} className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sand/50 font-sans text-10px font-medium text-choc">
+                  <span className="calm-avatar" data-tone={avatarTone(row.name)} aria-hidden>
                     {row.initials}
-                  </div>
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-sans text-14px text-choc">{row.name}</p>
-                    <p
-                      className={`font-sans text-11px ${row.status === "in" ? "text-success" : "text-danger"}`}
-                    >
-                      {row.badge}
-                    </p>
+                    <p className="truncate font-sans text-14px text-ink">{row.name}</p>
                   </div>
+                  <span className="calm-chip" data-tone={row.status === "in" ? (row.badge.startsWith("Late") ? "needs" : "done") : "wine"}>
+                    {row.badge}
+                  </span>
                 </li>
               ))
             )}
           </ul>
           <Link
             href="/admin/attendance"
-            className="mt-4 inline-block font-sans text-10px font-semibold uppercase tracking-[0.14em] text-nut"
+            className="calm-ops-btn mt-4"
+            data-variant="ghost"
+            data-size="sm"
           >
             View all attendance
           </Link>

@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
   AdminSettingsGroupClient,
   type AdminSettingsGroupSlug,
 } from "@/components/admin/AdminSettingsGroupClient";
+import { SettingsFrame, type SettingsNavKey } from "@/components/admin/calm-house/SettingsFrame";
 
 const VALID = new Set<string>([
   "store",
@@ -31,7 +31,13 @@ const TITLES: Record<AdminSettingsGroupSlug, string> = {
 };
 
 const DESCRIPTIONS: Partial<Record<AdminSettingsGroupSlug, string>> = {
+  store: "Store name, contact, currency and shipping thresholds",
+  payments: "Gateways, deposit and currencies. Keys are in Developer.",
+  email: "From-name and reply-to. API keys are in Developer.",
   appearance: "Global logos, favicon, and fallback images. Page-specific copy lives in Page content.",
+  social: "Instagram, TikTok, Facebook and WhatsApp",
+  loyalty: "Points and referral rewards",
+  notifications: "Admin alerts. The Slack webhook is in Developer.",
   seo: "Default meta tags and Open Graph image for search and social sharing.",
 };
 
@@ -50,20 +56,8 @@ export default async function AdminSettingsGroupPage({ params }: { params: Promi
   const title = TITLES[slug] ?? group;
 
   return (
-    <div>
-      <Link
-        href="/admin/settings"
-        className="mb-6 inline-block font-body text-11px font-medium uppercase tracking-[0.12em] text-text-mid hover:text-ink"
-      >
-        ← Settings
-      </Link>
-      <h1 className="font-display text-2xl text-ink">{title}</h1>
-      {DESCRIPTIONS[slug] ? (
-        <p className="mt-1 font-sans text-sm text-text-mid">{DESCRIPTIONS[slug]}</p>
-      ) : null}
-      <div className="mt-8">
-        <AdminSettingsGroupClient groupSlug={slug} />
-      </div>
-    </div>
+    <SettingsFrame active={slug as SettingsNavKey} title={title} subtitle={DESCRIPTIONS[slug]}>
+      <AdminSettingsGroupClient groupSlug={slug} />
+    </SettingsFrame>
   );
 }

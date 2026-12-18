@@ -63,14 +63,14 @@ export function HeroCarouselEditor({
           <button
             type="button"
             onClick={handleAddImage}
-            className="inline-flex items-center gap-1 rounded-[3px] border border-sand bg-bg-card px-3 py-1.5 font-sans text-xs text-choc hover:bg-sand/20"
+            className="inline-flex items-center gap-1 rounded-xl border border-sand/70 bg-bg-card px-3 py-1.5 font-sans text-xs text-choc hover:bg-sand/20"
           >
             <Plus className="h-3.5 w-3.5" /> Add image
           </button>
           <button
             type="button"
             onClick={handleAddVideo}
-            className="inline-flex items-center gap-1 rounded-[3px] border border-sand bg-bg-card px-3 py-1.5 font-sans text-xs text-choc hover:bg-sand/20"
+            className="inline-flex items-center gap-1 rounded-xl border border-sand/70 bg-bg-card px-3 py-1.5 font-sans text-xs text-choc hover:bg-sand/20"
           >
             <Plus className="h-3.5 w-3.5" /> Add video
           </button>
@@ -198,7 +198,7 @@ export function HeroCarouselEditor({
                     next[index] = { ...next[index], alt: e.target.value };
                     commitItems(next);
                   }}
-                  className="w-full rounded-[3px] border border-sand px-3 py-2 font-sans text-sm text-ink focus:border-choc focus:outline-none"
+                  className="w-full rounded-xl border border-sand/70 px-3 py-2 font-sans text-sm text-ink focus:border-choc focus:outline-none"
                 />
               </div>
             </div>

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { BankAccountsAdminClient } from "@/components/admin/BankAccountsAdminClient";
+import { SettingsFrame } from "@/components/admin/calm-house/SettingsFrame";
 import {
   BANK_ACCOUNT_CURRENCIES,
   BUSINESS_LINES,
@@ -18,5 +19,9 @@ export default async function AdminBankAccountsPage() {
       account: accounts.find((a) => a.currency === currency && a.businessLine === businessLine) ?? null,
     })),
   );
-  return <BankAccountsAdminClient initialSlots={slots} />;
+  return (
+    <SettingsFrame active="bank-accounts" title="Bank accounts">
+      <BankAccountsAdminClient initialSlots={slots} />
+    </SettingsFrame>
+  );
 }

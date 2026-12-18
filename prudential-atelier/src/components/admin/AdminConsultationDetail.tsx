@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { ConsultationDeliveryMode, ConsultationStatus } from "@prisma/client";
 import toast from "react-hot-toast";
 import {
-  getOfferingTypeIcon,
   getOfferingTypeLabel,
   getVirtualPlatformLabel,
   isOfferingTypeVirtual,
@@ -164,7 +163,6 @@ export function AdminConsultationDetail({
     (deliveryMode ? isVirtualDelivery(deliveryMode) : false);
 
   const typeLabel = getOfferingTypeLabel(booking.offeringType);
-  const typeIcon = getOfferingTypeIcon(booking.offeringType);
   const platformLabel = getVirtualPlatformLabel(booking.virtualPlatform) || booking.meetingPlatform;
 
   async function sendLink() {
@@ -317,17 +315,17 @@ export function AdminConsultationDetail({
     status === ConsultationStatus.CONFIRMED;
 
   return (
-    <div className="mt-8 space-y-8">
+    <div className="mt-6 space-y-6 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-label text-xs uppercase tracking-widest text-gold">Consultation</p>
-          <h2 className="font-display text-xl text-ink">{booking.bookingNumber}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="calm-ops-label">Status</span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={status}
             onChange={(e) => handleStatusChange(e.target.value as ConsultationStatus)}
-            className="rounded-sm border border-sand bg-white px-3 py-2 text-sm text-ink"
+            className="calm-ops-field"
+            aria-label="Consultation status"
           >
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>
@@ -344,25 +342,25 @@ export function AdminConsultationDetail({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4 glass-opaque p-5">
-          <h3 className="font-label text-gold">Client</h3>
+        <div className="calm-ops-card space-y-4">
+          <h3 className="calm-ops-h2">Client</h3>
           <p className="font-medium text-ink">{booking.clientName}</p>
-          <a href={`mailto:${booking.clientEmail}`} className="text-sm text-olive underline">
+          <a href={`mailto:${booking.clientEmail}`} className="text-sm text-ink underline underline-offset-2">
             {booking.clientEmail}
           </a>
           <p className="text-sm text-text-mid">{booking.clientPhone}</p>
           {clientId ? (
-            <Link href={`/admin/customers/${booking.userId}`} className="text-xs text-olive underline">
-              View client profile →
+            <Link href={`/admin/customers/${booking.userId}`} className="text-xs text-ink underline underline-offset-2">
+              View client profile
             </Link>
           ) : null}
           <div className="border-t border-sand pt-4">
-            <p className="font-label text-xs text-gold">Occasion</p>
+            <p className="calm-ops-label">Occasion</p>
             <p className="mt-1 text-sm text-ink">{booking.occasion}</p>
             <p className="mt-2 text-sm text-text-mid">{booking.description}</p>
           </div>
           <div className="border-t border-sand pt-4">
-            <p className="font-label text-xs text-gold">Finished piece</p>
+            <p className="calm-ops-label">Finished piece</p>
             {booking.garmentReceipt ? (
               <>
                 <p className="mt-1 text-sm text-ink">{booking.garmentReceipt.label}</p>
@@ -378,10 +376,10 @@ export function AdminConsultationDetail({
           </div>
         </div>
 
-        <div className="space-y-4 glass-opaque p-5">
-          <h3 className="font-label text-gold">Session details</h3>
+        <div className="calm-ops-card space-y-4">
+          <h3 className="calm-ops-h2">Session details</h3>
           <p className="text-sm text-ink">
-            {typeIcon} {typeLabel}
+            {typeLabel}
           </p>
           {isVirtual && platformLabel ? (
             <p className="text-sm text-text-mid">Platform: {platformLabel}</p>
@@ -399,19 +397,20 @@ export function AdminConsultationDetail({
             <button
               type="button"
               onClick={openConfirmDialog}
-              className="mt-2 rounded-sm bg-wine px-3 py-1.5 text-xs text-white"
+              className="calm-ops-btn mt-2"
+              data-size="sm"
             >
-              Confirm date & time →
+              Confirm date and time
             </button>
           ) : null}
           {isVirtual ? (
             // Right under the date and time: send the Zoom or Google Meet link from here.
-            <div id="meeting-link" className="scroll-mt-24 rounded-sm border border-sand bg-bg-surface p-3">
-              <p className="font-label text-xs text-gold">Meeting link</p>
+            <div id="meeting-link" className="scroll-mt-24 rounded-2xl border border-sand/70 p-4">
+              <p className="calm-ops-label">Meeting link</p>
               {booking.meetingLinkSentAt ? (
                 <div className="mt-2 space-y-1">
                   <p className="text-sm text-success">✓ Sent to the client on {formatWatDateTime(booking.meetingLinkSentAt)}</p>
-                  <a href={booking.meetingLink ?? "#"} className="break-all text-sm text-olive underline">
+                  <a href={booking.meetingLink ?? "#"} className="break-all text-sm text-ink underline underline-offset-2">
                     {booking.meetingLink}
                   </a>
                 </div>
@@ -426,16 +425,16 @@ export function AdminConsultationDetail({
                   value={linkInput}
                   onChange={(e) => setLinkInput(e.target.value)}
                   placeholder="https://meet.google.com/… or https://zoom.us/j/…"
-                  className="mt-1 w-full rounded-sm border border-sand px-3 py-2 text-sm text-ink"
+                  className="mt-1 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm text-ink"
                 />
               </label>
               <button
                 type="button"
                 disabled={sendingLink}
                 onClick={() => void sendLink()}
-                className="mt-3 rounded-sm bg-wine px-4 py-2 text-sm text-white disabled:opacity-50"
+                className="calm-ops-btn mt-3"
               >
-                {sendingLink ? "Sending…" : booking.meetingLinkSentAt ? "Send updated link →" : "Send link to client →"}
+                {sendingLink ? "Sending…" : booking.meetingLinkSentAt ? "Send updated link" : "Send link to client"}
               </button>
               <p className="mt-2 text-xs text-text-mid">Emails the link to {booking.clientEmail} straight away.</p>
             </div>
@@ -444,7 +443,7 @@ export function AdminConsultationDetail({
             Duration: up to {booking.offering?.durationMinutes ?? 45} minutes
           </p>
           <div className="border-t border-sand pt-4">
-            <p className="font-label text-xs text-gold">Payment</p>
+            <p className="calm-ops-label">Payment</p>
             <p className="mt-1 text-sm text-ink">
               ₦{(Number(booking.feeNGN) || 0).toLocaleString("en-NG")}
             </p>
@@ -468,12 +467,12 @@ export function AdminConsultationDetail({
       </div>
 
       {booking.termsText || booking.enquiry ? (
-        <div className="glass-opaque p-5">
-          <h3 className="font-label text-gold">Invitation and terms</h3>
+        <div className="calm-ops-card">
+          <h3 className="calm-ops-h2">Invitation and terms</h3>
           {booking.enquiry ? (
             <p className="mt-2 text-sm text-ink">
               From enquiry{" "}
-              <a href={`/admin/consultations/enquiries?open=${booking.enquiry.id}`} className="font-mono text-olive underline">
+              <a href={`/admin/consultations/enquiries?open=${booking.enquiry.id}`} className="font-mono text-ink underline underline-offset-2">
                 {booking.enquiry.enquiryNumber}
               </a>
             </p>
@@ -487,8 +486,8 @@ export function AdminConsultationDetail({
         </div>
       ) : null}
 
-      <div className="glass-opaque p-5">
-        <h3 className="font-label text-gold">Session notes & moodboard</h3>
+      <div className="calm-ops-card">
+        <h3 className="calm-ops-h2">Session notes & moodboard</h3>
         {!canEditSession ? (
           <p className="mt-3 text-sm text-text-mid">Complete after the consultation session.</p>
         ) : (
@@ -500,7 +499,7 @@ export function AdminConsultationDetail({
                 onChange={(e) => setSessionNotes(e.target.value)}
                 readOnly={Boolean(booking.completedAt)}
                 rows={4}
-                className="mt-1 w-full rounded-sm border border-sand px-3 py-2 text-sm text-ink read-only:bg-sand/20"
+                className="mt-1 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm text-ink read-only:bg-sand/20"
               />
               {booking.completedAt ? (
                 <span className="mt-1 block">
@@ -525,7 +524,7 @@ export function AdminConsultationDetail({
               {moodboardImages.length > 0 ? (
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   {moodboardImages.map((url) => (
-                    <div key={url} className="relative aspect-square overflow-hidden rounded-sm border border-sand">
+                    <div key={url} className="relative aspect-square overflow-hidden rounded-xl border border-sand">
                       <Image src={adminReceiptSrc(url)} alt="" fill className="object-cover" sizes="120px" unoptimized />
                       <button
                         type="button"
@@ -545,7 +544,7 @@ export function AdminConsultationDetail({
                 value={moodboardNotes}
                 onChange={(e) => setMoodboardNotes(e.target.value)}
                 rows={3}
-                className="mt-1 w-full rounded-sm border border-sand px-3 py-2 text-sm text-ink"
+                className="mt-1 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm text-ink"
               />
             </label>
             <div className="flex flex-wrap gap-3">
@@ -553,7 +552,8 @@ export function AdminConsultationDetail({
                 type="button"
                 disabled={savingSession}
                 onClick={() => void saveSession(false)}
-                className="rounded-sm border border-olive px-4 py-2 text-sm text-olive"
+                className="calm-ops-btn"
+                data-variant="ghost"
               >
                 Save session notes
               </button>
@@ -561,7 +561,8 @@ export function AdminConsultationDetail({
                 type="button"
                 disabled={savingSession}
                 onClick={() => void saveSession(true)}
-                className="rounded-sm bg-emerald-800 px-4 py-2 text-sm text-white"
+                className="calm-ops-btn"
+                data-variant="ok"
               >
                 Mark as completed
               </button>
@@ -570,26 +571,27 @@ export function AdminConsultationDetail({
         )}
       </div>
 
-      <div className="glass-opaque p-5">
-        <h3 className="font-label text-gold">Internal notes (admin only)</h3>
+      <div className="calm-ops-card">
+        <h3 className="calm-ops-h2">Internal notes (admin only)</h3>
         <textarea
           value={adminNotes}
           onChange={(e) => setAdminNotes(e.target.value)}
           rows={3}
-          className="mt-3 w-full rounded-sm border border-sand px-3 py-2 text-sm text-ink"
+          className="mt-3 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm text-ink"
         />
         <button
           type="button"
           onClick={() => void saveAdminNotes()}
-          className="mt-3 rounded-sm border border-sand px-4 py-2 text-sm text-ink"
+          className="calm-ops-btn mt-3"
+          data-variant="ghost"
         >
           Save notes
         </button>
       </div>
 
       {measurementsHidden ? (
-        <div className="glass-opaque border-dashed p-5">
-          <h3 className="font-label text-gold">Measurements</h3>
+        <div className="calm-ops-card border-dashed">
+          <h3 className="calm-ops-h2">Measurements</h3>
           <p className="mt-2 text-sm text-text-mid">
             Measurements are kept for managers and the tailor or pattern cutter on her gown.
           </p>
@@ -607,24 +609,24 @@ export function AdminConsultationDetail({
         intro="A call summary or a change she asks for goes here. The session notes above are not rewritten."
       />
 
-      <div className="glass-opaque p-5">
-        <h3 className="font-label text-gold">Actions</h3>
+      <div className="calm-ops-card">
+        <h3 className="calm-ops-h2">Actions</h3>
         <div className="mt-4">
           {status === ConsultationStatus.COMPLETED && !quotation ? (
             <Link
               href={`/admin/invoices/quotations/new?consultationId=${booking.id}`}
-              className="admin-cta"
+              className="calm-ops-btn"
             >
-              + Create Quotation
+              Create quotation
             </Link>
           ) : quotation ? (
             <p className="font-sans text-sm text-ink">
               Quotation{" "}
-              <Link href="/admin/quotations" className="font-medium text-olive underline">
+              <Link href="/admin/quotations" className="font-medium text-ink underline underline-offset-2">
                 {quotation.quoteRef}
               </Link>{" "}
               created ({quotation.status.replace(/_/g, " ").toLowerCase()}) →{" "}
-              <Link href="/admin/quotations" className="text-olive underline">
+              <Link href="/admin/quotations" className="text-ink underline underline-offset-2">
                 View quotation
               </Link>
             </p>
@@ -639,11 +641,11 @@ export function AdminConsultationDetail({
       {confirmOpen ? (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4">
           <div
-            className="w-full max-w-md glass-3 glass-panel p-6"
+            className="w-full max-w-md rounded-3xl border border-sand bg-bg-card p-6 shadow-xl"
             role="dialog"
             aria-labelledby="confirm-consultation-title"
           >
-            <h3 id="confirm-consultation-title" className="font-display text-lg text-ink">
+            <h3 id="confirm-consultation-title" className="calm-ops-h2">
               Confirm consultation
             </h3>
             <p className="mt-2 text-sm text-text-mid">
@@ -662,7 +664,7 @@ export function AdminConsultationDetail({
                           key={`${value}-${i}`}
                           type="button"
                           onClick={() => setConfirmDate(value)}
-                          className={`rounded-sm border px-3 py-1.5 text-xs ${
+                          className={`rounded-full border px-3 py-1.5 text-xs ${
                             confirmDate === value ? "border-ink bg-ink text-white" : "border-sand text-ink"
                           }`}
                         >
@@ -680,7 +682,7 @@ export function AdminConsultationDetail({
                   type="date"
                   value={confirmDate}
                   onChange={(e) => setConfirmDate(e.target.value)}
-                  className="mt-1 w-full rounded-sm border border-sand px-3 py-2 text-sm text-ink"
+                  className="mt-1 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm text-ink"
                 />
               </label>
               <label className="block text-xs text-text-mid">
@@ -689,7 +691,7 @@ export function AdminConsultationDetail({
                   type="time"
                   value={confirmTime}
                   onChange={(e) => setConfirmTime(e.target.value)}
-                  className="mt-1 w-full rounded-sm border border-sand px-3 py-2 text-sm text-ink"
+                  className="mt-1 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm text-ink"
                 />
               </label>
             </div>
@@ -698,7 +700,8 @@ export function AdminConsultationDetail({
                 type="button"
                 disabled={confirming}
                 onClick={() => setConfirmOpen(false)}
-                className="rounded-sm border border-sand px-4 py-2 text-sm text-ink"
+                className="calm-ops-btn"
+                data-variant="ghost"
               >
                 Cancel
               </button>
@@ -706,7 +709,7 @@ export function AdminConsultationDetail({
                 type="button"
                 disabled={confirming}
                 onClick={() => void submitConfirmation()}
-                className="rounded-sm bg-wine px-4 py-2 text-sm text-white disabled:opacity-50"
+                className="calm-ops-btn"
               >
                 {confirming ? "Confirming…" : "Confirm & notify client"}
               </button>

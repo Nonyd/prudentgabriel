@@ -9,7 +9,7 @@ export function GenerateInvoiceButton({ bespokeId }: { bespokeId: string }) {
   return (
     <button
       type="button"
-      className="mt-4 border border-[#37392d] px-4 py-2 font-body text-11px font-medium uppercase tracking-[0.1em] text-ink"
+      className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-choc px-5 font-sans text-sm font-medium text-cream transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lightbr focus-visible:ring-offset-2"
       onClick={async () => {
         const res = await fetch("/api/admin/invoices", {
           method: "POST",

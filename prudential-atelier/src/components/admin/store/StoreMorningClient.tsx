@@ -40,6 +40,13 @@ type View = {
   needsSource?: string;
 };
 
+const NEED_LABEL: Record<Need["kind"], string> = {
+  short: "Short",
+  overissued: "Over-issued",
+  unlisted: "Not on the catalogue",
+  bom_short: "Material list short",
+};
+
 function fmtWhen(iso: string) {
   return new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
@@ -57,12 +64,15 @@ export function StoreMorningClient() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not open the book"));
   }, []);
 
+  const allItems = view ? view.categories.flatMap((c) => c.items) : [];
+  const itemCount = allItems.length;
+  const storeValue = allItems.reduce((sum, i) => sum + (i.unitCost != null && i.onHand > 0 ? i.onHand * i.unitCost : 0), 0);
+
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-light">Store</p>
-        <h1 className="font-display text-2xl text-ink">This morning</h1>
-        <p className="mt-1 max-w-2xl font-sans text-sm text-text-mid">
+        <h1 className="font-display text-ink">Store · morning</h1>
+        <p className="calm-ops-sub max-w-2xl">
           What is on the shelf, what moved yesterday, and which orders need materials the store does not have.
           Low-stock alerts are the wrong signal here — Prudent Gabriel buys just in time.
         </p>
@@ -80,8 +90,87 @@ export function StoreMorningClient() {
               : "Day one is not locked — run the opening count before treating this as the live book."}
           </p>
 
-          <section className="border border-sand bg-bg-card p-6">
-            <h2 className="font-display text-lg text-ink">On hand</h2>
+          <div className="calm-ops-kpis">
+            <div className="calm-ops-kpi">
+              <span className="calm-ops-kpi-label">Needed, not in the store</span>
+              <span className="calm-ops-kpi-value" data-tone={view.needs.length > 0 ? "wine" : "done"}>
+                {view.needs.length}
+              </span>
+            </div>
+            <div className="calm-ops-kpi">
+              <span className="calm-ops-kpi-label">Movements yesterday</span>
+              <span className="calm-ops-kpi-value">{view.yesterday.length}</span>
+            </div>
+            <div className="calm-ops-kpi">
+              <span className="calm-ops-kpi-label">Items on the catalogue</span>
+              <span className="calm-ops-kpi-value">{itemCount}</span>
+            </div>
+            <div className="calm-ops-kpi">
+              <span className="calm-ops-kpi-label">Store value at cost</span>
+              <span className="calm-ops-kpi-value">₦{Math.round(storeValue).toLocaleString("en-NG")}</span>
+              <span className="calm-ops-kpi-note">Items with a unit cost only</span>
+            </div>
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-2">
+          <section className="calm-ops-card" data-accent={view.needs.length > 0 ? "gold" : undefined}>
+            <h2 className="calm-ops-h2">Needed and not in the store</h2>
+            <p className="mt-1 font-sans text-sm text-text-mid">
+              {view.needsSource ??
+                "This is the useful signal — an order that needs materials we do not have — not a reorder level."}
+            </p>
+            {view.needs.length === 0 ? (
+              <p className="mt-3 font-sans text-sm text-text-mid">
+                Nothing outstanding against the lists we can see. An empty panel is not a full shelf — pieces without
+                a material list never appear here.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2 font-sans text-sm">
+                {view.needs.map((n, i) => (
+                  <li key={`${n.kind}-${n.label}-${i}`} className="rounded-2xl border border-sand/70 px-4 py-3">
+                    <span className="calm-chip" data-tone={n.kind === "overissued" ? "wine" : "needs"}>
+                      {NEED_LABEL[n.kind] ?? n.kind}
+                    </span>
+                    <p className="mt-2 font-medium text-ink">{n.label}</p>
+                    <p className="text-text-mid">{n.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="calm-ops-card">
+            <h2 className="calm-ops-h2">Yesterday</h2>
+            {view.yesterday.length === 0 ? (
+              <p className="mt-3 font-sans text-sm text-text-mid">Nothing moved yesterday.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-sand font-sans text-sm">
+                {view.yesterday.map((m) => (
+                  <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                    <span>
+                      <span className="calm-tag mr-1 align-middle">{m.reason}</span>{" "}
+                      {formatQty(m.delta, m.unit)} {m.itemName}
+                      {m.client ? ` · ${m.client}` : ""}
+                      {m.ref ? (
+                        <>
+                          {" "}
+                          ·{" "}
+                          <Link href={`/admin/store/issues/${encodeURIComponent(m.ref)}/print`} className="text-choc underline">
+                            {m.ref}
+                          </Link>
+                        </>
+                      ) : null}
+                    </span>
+                    <span className="text-xs text-text-light">{fmtWhen(m.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          </div>
+
+          <section className="calm-ops-card">
+            <h2 className="calm-ops-h2">On hand</h2>
             {view.categories.every((c) => c.items.length === 0) ? (
               <p className="mt-3 font-sans text-sm text-text-mid">
                 Nothing on the catalogue yet.{" "}
@@ -98,7 +187,7 @@ export function StoreMorningClient() {
               <div className="mt-4 space-y-6">
                 {view.categories.map((cat) => (
                   <div key={cat.id}>
-                    <h3 className="font-sans text-11px font-semibold uppercase tracking-[0.12em] text-text-light">
+                    <h3 className="calm-ops-label">
                       {cat.name}
                     </h3>
                     {cat.items.length === 0 ? (
@@ -106,7 +195,7 @@ export function StoreMorningClient() {
                     ) : (
                       <table className="mt-2 w-full border-collapse font-sans text-sm">
                         <thead>
-                          <tr className="border-b border-sand text-left text-10px uppercase tracking-wide text-text-light">
+                          <tr className="border-b border-sand text-left text-13px text-text-light">
                             <th className="py-2 pr-3">Item</th>
                             <th className="py-2 pr-3 text-right">On hand</th>
                             <th className="py-2 text-right">Unit cost</th>
@@ -117,9 +206,9 @@ export function StoreMorningClient() {
                             <tr key={item.id} className="border-b border-sand last:border-0">
                               <td className="py-2 pr-3">
                                 {item.name}
-                                <span className="ml-2 text-10px uppercase tracking-wide text-text-light">
-                                  {item.storeLine === "SHARED" ? "" : item.storeLine}
-                                </span>
+                                {item.storeLine === "SHARED" ? null : (
+                                  <span className="calm-tag ml-2 align-middle">{item.storeLine}</span>
+                                )}
                               </td>
                               <td
                                 className={`py-2 pr-3 text-right tabular-nums ${item.onHand < 0 ? "text-warning" : ""}`}
@@ -140,58 +229,6 @@ export function StoreMorningClient() {
             )}
           </section>
 
-          <section className="border border-sand bg-bg-card p-6">
-            <h2 className="font-display text-lg text-ink">Yesterday</h2>
-            {view.yesterday.length === 0 ? (
-              <p className="mt-3 font-sans text-sm text-text-mid">Nothing moved yesterday.</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-sand font-sans text-sm">
-                {view.yesterday.map((m) => (
-                  <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                    <span>
-                      <span className="font-medium uppercase tracking-wide text-text-light">{m.reason}</span>{" "}
-                      {formatQty(m.delta, m.unit)} {m.itemName}
-                      {m.client ? ` · ${m.client}` : ""}
-                      {m.ref ? (
-                        <>
-                          {" "}
-                          ·{" "}
-                          <Link href={`/admin/store/issues/${encodeURIComponent(m.ref)}/print`} className="text-choc underline">
-                            {m.ref}
-                          </Link>
-                        </>
-                      ) : null}
-                    </span>
-                    <span className="text-xs text-text-light">{fmtWhen(m.createdAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="border border-sand bg-bg-card p-6">
-            <h2 className="font-display text-lg text-ink">Needed and not in the store</h2>
-            <p className="mt-1 font-sans text-sm text-text-mid">
-              {view.needsSource ??
-                "This is the useful signal — an order that needs materials we do not have — not a reorder level."}
-            </p>
-            {view.needs.length === 0 ? (
-              <p className="mt-3 font-sans text-sm text-text-mid">
-                Nothing outstanding against the lists we can see. An empty panel is not a full shelf — pieces without
-                a material list never appear here.
-              </p>
-            ) : (
-              <ul className="mt-3 space-y-2 font-sans text-sm">
-                {view.needs.map((n, i) => (
-                  <li key={`${n.kind}-${n.label}-${i}`} className="border-b border-sand py-2 last:border-0">
-                    <span className="text-10px font-semibold uppercase tracking-wide text-text-light">{n.kind}</span>
-                    <p className="font-medium text-ink">{n.label}</p>
-                    <p className="text-text-mid">{n.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </>
       ) : null}
     </div>

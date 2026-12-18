@@ -9,12 +9,12 @@ const LABEL: Record<LoyaltyTier, string> = { BRONZE: "Bronze", SILVER: "Silver",
 
 type TierRow = { tier: LoyaltyTier; label: string; minSpendNGN: number; pointsPer100: number; members: number };
 type PerkRow = { key: string; id?: string; label: string; tiers: LoyaltyTier[] };
-const input = "border border-sand bg-ivory px-3 py-2 font-body text-sm";
-const panel = "rounded-sm border border-sand bg-canvas p-6";
-const heading = "font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid";
+const input = "border border-sand bg-ivory px-3 py-2 font-sans text-sm";
+const panel = "card-surface rounded-2xl p-5 sm:p-6";
+const heading = "font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-mid";
 const primary =
-  "h-10 bg-[#37392d] px-5 font-body text-11px font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50";
-const ghost = "h-9 min-w-9 border border-sand px-2.5 font-body text-xs text-choc hover:bg-sand/30 disabled:opacity-40";
+  "h-10 bg-choc px-5 font-sans text-11px font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50";
+const ghost = "h-9 min-w-9 border border-sand px-2.5 font-sans text-xs text-choc hover:bg-sand/30 disabled:opacity-40";
 
 let keySeq = 0;
 const newKey = () => `k${++keySeq}`;
@@ -42,7 +42,7 @@ export function LoyaltyTiersAdmin() {
     void load();
   }, [load]);
 
-  if (!tiers) return <p className="font-body text-sm text-text-mid">Loading tiers…</p>;
+  if (!tiers) return <p className="font-sans text-sm text-text-mid">Loading tiers…</p>;
 
   const setTier = (tier: LoyaltyTier, patch: Partial<TierRow>) =>
     setTiers((prev) => prev!.map((t) => (t.tier === tier ? { ...t, ...patch } : t)));
@@ -89,13 +89,13 @@ export function LoyaltyTiersAdmin() {
     <div className="space-y-8">
       <div className={panel}>
         <h2 className={heading}>Tiers</h2>
-        <p className="mt-2 max-w-2xl font-body text-sm text-text-mid">
+        <p className="mt-2 max-w-2xl font-sans text-sm text-text-mid">
           A client&apos;s tier follows what they paid in a calendar year: shop orders, atelier commissions, invoices and
           consultations, less refunds. Points never count. A tier reached this year lasts to the end of next year.
           Saving moves every client to the tier their payments earn, without emailing anyone.
         </p>
         <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse font-body text-sm">
+          <table className="w-full min-w-[520px] border-collapse font-sans text-sm">
             <thead>
               <tr className="border-b border-sand text-left text-xs uppercase tracking-wide text-text-mid">
                 <th className="py-2 pr-3">Tier</th>
@@ -145,19 +145,19 @@ export function LoyaltyTiersAdmin() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 font-body text-xs text-text-mid">
+        <p className="mt-3 font-sans text-xs text-text-mid">
           Atelier commissions earn a flat rate for every tier, set under Earning below.
         </p>
       </div>
 
       <div className={panel}>
         <h2 className={heading}>Perks</h2>
-        <p className="mt-2 max-w-2xl font-body text-sm text-text-mid">
+        <p className="mt-2 max-w-2xl font-sans text-sm text-text-mid">
           Clients see these on their account, under their tier. The team delivers them by hand, so only list what the
           house will honour. The points rate is shown to clients automatically.
         </p>
         <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[600px] table-fixed border-collapse font-body text-sm">
+          <table className="w-full min-w-[600px] table-fixed border-collapse font-sans text-sm">
             <thead>
               <tr className="border-b border-sand text-left text-xs uppercase tracking-wide text-text-mid">
                 <th className="py-2 pr-3">Perk</th>

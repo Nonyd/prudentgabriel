@@ -21,26 +21,26 @@ export function ExecutiveKPICard({
   className,
 }: ExecutiveKPICardProps) {
   return (
-    <div className={cn("glass-1 glass-panel min-h-[120px] p-6", className)}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="kpi-label font-sans font-semibold uppercase text-text-light">{label}</p>
-        <div className={cn("flex h-8 w-8 items-center justify-center rounded-sm", iconBg)}>
+    <div className={cn("calm-ops-kpi min-h-[112px]", className)}>
+      <div className="flex w-full items-start justify-between gap-3">
+        <span className="calm-ops-kpi-label">{label}</span>
+        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full", iconBg)} aria-hidden>
           <Icon className="h-4 w-4 text-text-mid" strokeWidth={1.5} />
-        </div>
+        </span>
       </div>
-      <p className="kpi-value mt-3 leading-none tabular-nums text-choc">{value}</p>
+      <span className="calm-ops-kpi-value mt-1">{value}</span>
       {trend ? (
-        <p
+        <span
           className={cn(
-            "kpi-trend mt-1.5 font-sans",
+            "font-sans text-13px",
             trendUp === true && "text-success",
-            trendUp === false && "text-danger",
+            trendUp === false && "text-wine",
             trendUp == null && "text-text-mid",
           )}
         >
           {trendUp === true ? "↑ " : trendUp === false ? "↓ " : ""}
           {trend}
-        </p>
+        </span>
       ) : null}
     </div>
   );

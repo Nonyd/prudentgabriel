@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, Controller, type Resolver, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -212,13 +213,13 @@ const defaultCreate = (custom?: {
 });
 
 const fieldClass =
-  "mt-2 w-full min-h-[44px] rounded-xl border border-sand bg-cream px-4 py-3 font-body text-base text-choc";
+  "mt-2 w-full min-h-[44px] rounded-xl border border-sand bg-bg-card px-4 py-3 font-sans text-base text-ink outline-none transition-colors focus:border-nut";
 const labelClass = "mt-5 block font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-mid";
-const sectionClass = "glass-opaque p-5 md:p-6";
+const sectionClass = "card-surface rounded-2xl p-5 md:p-6";
 const btnPrimary =
-  "inline-flex min-h-[44px] items-center justify-center rounded-full bg-choc px-5 font-sans text-xs uppercase tracking-[0.14em] text-cream hover:bg-choc/90 disabled:opacity-30";
+  "calm-catalogue-btn inline-flex min-h-[44px] items-center justify-center rounded-full bg-choc px-5 font-sans text-sm font-medium text-cream transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lightbr focus-visible:ring-offset-2 disabled:opacity-30";
 const btnGhost =
-  "inline-flex min-h-[44px] items-center justify-center rounded-full border border-sand px-5 font-sans text-xs uppercase tracking-[0.14em] text-choc hover:border-choc disabled:opacity-30";
+  "calm-catalogue-btn inline-flex min-h-[44px] items-center justify-center rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-nut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lightbr focus-visible:ring-offset-2 disabled:opacity-30";
 
 export function ProductFormPage({
   product,
@@ -699,29 +700,40 @@ export function ProductFormPage({
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link href="/admin/products" className="font-body text-sm text-text-light hover:text-choc">
-            ← Products
+          <Link
+            href="/admin/products"
+            className="mb-2 inline-flex items-center gap-1.5 font-sans text-13px text-text-mid hover:text-ink"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+            Products
           </Link>
-          <h1 className="mt-2 font-display text-3xl text-choc">
+          <h1 className="font-display text-ink">
             {mode === "create" ? "Add a piece" : product?.name}
           </h1>
+          {mode === "edit" && product ? (
+            <div className="mt-2">
+              <span className="calm-chip" data-tone={product.isPublished ? "done" : "needs"}>
+                {product.isPublished ? "Live" : "Draft"}
+              </span>
+            </div>
+          ) : null}
           {wizard ? (
-            <p className="mt-1 max-w-xl font-body text-sm text-text-mid">
+            <p className="mt-1.5 max-w-xl font-sans text-sm text-text-mid">
               Photos first. A draft only needs a name.
             </p>
           ) : (
-            <p className="mt-1 font-body text-sm text-text-light">Change one thing and save. No walkthrough.</p>
+            <p className="mt-1.5 font-sans text-sm text-text-mid">Change one thing and save. No walkthrough.</p>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-4">
-            <Link href="/admin/products/guide" className="font-sans text-xs uppercase tracking-wide text-gold hover:underline">
+            <Link href="/admin/products/guide" className="font-sans text-13px text-nut underline-offset-2 hover:underline">
               How to fill this page
             </Link>
             {wizard && (savedId ?? product?.id) ? (
               <Link
                 href={`/admin/products/${savedId ?? product?.id}/edit`}
-                className="font-sans text-xs uppercase tracking-wide text-text-mid hover:text-choc"
+                className="font-sans text-13px text-text-mid underline-offset-2 hover:text-ink hover:underline"
               >
                 Open the full form
               </Link>
@@ -729,12 +741,12 @@ export function ProductFormPage({
             {!wizard && product?.id ? (
               <Link
                 href={`/admin/products/${product.id}/edit?wizard=1`}
-                className="font-sans text-xs uppercase tracking-wide text-text-mid hover:text-choc"
+                className="font-sans text-13px text-text-mid underline-offset-2 hover:text-ink hover:underline"
               >
                 Use the guided view
               </Link>
             ) : null}
-            {draftStatus ? <span className="font-body text-xs text-text-light">{draftStatus}</span> : null}
+            {draftStatus ? <span className="font-sans text-xs text-text-light">{draftStatus}</span> : null}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -781,15 +793,15 @@ export function ProductFormPage({
         {show(0) ? (
           <>
             <section className={sectionClass} id="product-photos" data-field="product-photos">
-              <h2 className="font-display text-2xl text-choc">
+              <h2 className="font-display text-[26px] font-semibold text-ink">
                 Photos
                 <Req />
               </h2>
-              <p className="mt-2 font-body text-sm text-text-light">
+              <p className="mt-2 font-sans text-sm text-text-light">
                 This is the piece. At least one photo before you publish. A draft can wait. JPEG, PNG, or
                 WebP only, under 5MB — iPhone HEIC photos will be refused.
               </p>
-              <label className="mt-4 flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-[26px] border border-dashed border-[var(--glass-edge)] bg-[var(--glass-1-solid)] px-6 py-8 font-body text-base text-text-light hover:border-choc/40">
+              <label className="mt-4 flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-[26px] border border-dashed border-[var(--glass-edge)] bg-[var(--glass-1-solid)] px-6 py-8 font-sans text-base text-text-light hover:border-choc/40">
                 <input
                   type="file"
                   accept="image/*"
@@ -804,13 +816,13 @@ export function ProductFormPage({
                 <UploadProgressBar value={uploadProgress} label={uploadLabel} />
               </div>
               {form.formState.errors.images && (
-                <p className="mt-2 font-body text-sm text-wine">{String(form.formState.errors.images.message ?? "")}</p>
+                <p className="mt-2 font-sans text-sm text-wine">{String(form.formState.errors.images.message ?? "")}</p>
               )}
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {images.map((im, idx) => (
-                  <div key={im.id ?? `${im.url}-${idx}`} className="relative rounded-sm border border-sand p-1">
+                  <div key={im.id ?? `${im.url}-${idx}`} className="relative rounded-2xl border border-sand p-1.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={im.url} alt="" className="h-36 w-full rounded-sm object-cover" />
+                    <img src={im.url} alt="" className="h-36 w-full rounded-xl object-cover" />
                     {isLegacyWordPressImageUrl(im.url) && (
                       <div className="mt-1 space-y-1">
                         <p className="text-10px text-warning">Hosted on the old server — upload a replacement.</p>
@@ -838,7 +850,7 @@ export function ProductFormPage({
             </section>
 
             <section className={sectionClass}>
-              <h2 className="font-display text-2xl text-choc">The piece</h2>
+              <h2 className="font-display text-[26px] font-semibold text-ink">The piece</h2>
               <label className={labelClass}>
                 Name
                 <Req />
@@ -850,14 +862,14 @@ export function ProductFormPage({
                 />
               </label>
               {form.formState.errors.name && (
-                <p className="mt-1 font-body text-sm text-wine">{form.formState.errors.name.message}</p>
+                <p className="mt-1 font-sans text-sm text-wine">{form.formState.errors.name.message}</p>
               )}
               <label className={labelClass}>
                 Short description
                 <Opt />
                 <textarea {...form.register("description")} maxLength={200} rows={3} className={fieldClass} />
               </label>
-              <p className="mt-1 font-body text-xs text-text-light">One or two sentences. Max 200 characters.</p>
+              <p className="mt-1 font-sans text-xs text-text-light">One or two sentences. Max 200 characters.</p>
               <label className={labelClass}>
                 Full description
                 <Opt />
@@ -870,14 +882,14 @@ export function ProductFormPage({
                   <Opt />
                   <input {...form.register("slug")} className={`${fieldClass} font-mono text-sm`} />
                 </label>
-                <p className="mt-1 font-body text-xs text-text-light">
+                <p className="mt-1 font-sans text-xs text-text-light">
                   {getPublicAppUrl().replace(/^https?:\/\//, "")}/shop/{slugWatch || "from-the-name"}
                 </p>
               </details>
             </section>
 
             <section className={sectionClass}>
-              <h2 className="font-display text-2xl text-choc">
+              <h2 className="font-display text-[26px] font-semibold text-ink">
                 Colours
                 <Opt />
               </h2>
@@ -893,7 +905,7 @@ export function ProductFormPage({
                   <div key={field.id} className="flex flex-wrap items-end gap-2">
                     <input
                       {...form.register(`colors.${i}.name`)}
-                      className="min-h-[44px] min-w-[100px] flex-1 rounded-sm border border-sand bg-cream px-3 py-2 font-body text-sm text-choc"
+                      className="min-h-[44px] min-w-[100px] flex-1 rounded-sm border border-sand bg-cream px-3 py-2 font-sans text-sm text-choc"
                       placeholder="Name"
                     />
                     <input type="color" {...form.register(`colors.${i}.hex`)} className="h-11 w-12 cursor-pointer bg-transparent" />
@@ -922,7 +934,7 @@ export function ProductFormPage({
 
         {show(1) ? (
           <section className={sectionClass} id="product-sizes" data-field="product-sizes">
-            <h2 className="font-display text-2xl text-choc">Sizes and prices</h2>
+            <h2 className="font-display text-[26px] font-semibold text-ink">Sizes and prices</h2>
             <label className={labelClass}>
               Price in naira
               <Req />
@@ -1016,7 +1028,7 @@ export function ProductFormPage({
         {show(2) ? (
           <>
             <details className={sectionClass}>
-              <summary className="cursor-pointer font-display text-2xl text-choc">Custom measurements</summary>
+              <summary className="cursor-pointer font-display text-[26px] font-semibold text-ink">Custom measurements</summary>
               <p className="mt-1 text-xs text-text-light">Cut to the measurements she enters. Made to order.</p>
               <Controller
                 control={form.control}
@@ -1120,8 +1132,8 @@ export function ProductFormPage({
             </details>
 
             <details className={sectionClass}>
-              <summary className="cursor-pointer font-display text-2xl text-choc">Delivery details</summary>
-              <p className="mt-2 font-body text-sm text-text-light">Most pieces use the store default box. Fill this only if this garment packs differently.</p>
+              <summary className="cursor-pointer font-display text-[26px] font-semibold text-ink">Delivery details</summary>
+              <p className="mt-2 font-sans text-sm text-text-light">Most pieces use the store default box. Fill this only if this garment packs differently.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-4">
                 <label className="text-xs uppercase text-text-light">
                   Weight kg
@@ -1147,8 +1159,8 @@ export function ProductFormPage({
         {show(3) ? (
           <>
             <section className={sectionClass}>
-              <h2 className="font-display text-2xl text-choc">Publishing</h2>
-              <p className="mt-2 font-body text-sm text-text-light">
+              <h2 className="font-display text-[26px] font-semibold text-ink">Publishing</h2>
+              <p className="mt-2 font-sans text-sm text-text-light">
                 Drafts stay off the shop. Collections are chosen on the collection page.
               </p>
               <div className={labelClass}>
@@ -1257,7 +1269,7 @@ export function ProductFormPage({
             </section>
 
             <section className={sectionClass}>
-              <h2 className="font-display text-2xl text-choc">
+              <h2 className="font-display text-[26px] font-semibold text-ink">
                 Complete the Look
                 <Opt />
               </h2>
@@ -1325,7 +1337,7 @@ export function ProductFormPage({
             </section>
 
             <details className={sectionClass}>
-              <summary className="cursor-pointer font-display text-2xl text-choc">How this looks on Google</summary>
+              <summary className="cursor-pointer font-display text-[26px] font-semibold text-ink">How this looks on Google</summary>
               <p className="mt-2 text-xs text-text-light">Leave blank to use the product name and short description.</p>
               <label className="mt-3 block text-xs uppercase text-text-light">
                 Title

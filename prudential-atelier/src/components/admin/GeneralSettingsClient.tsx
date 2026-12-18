@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type React from "react";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
+import { CALM_INPUT } from "@/components/admin/AdminSettingsClient";
+import { CalmFieldRow, CalmSection } from "@/components/admin/calm-house/CalmHouse";
 
 const FIELDS = [
   { key: "site_name", label: "Site name", defaultValue: "Prudential Atelier" },
@@ -190,20 +193,20 @@ export function GeneralSettingsClient() {
   };
 
   return (
-    <div className="space-y-6">
-      <section className="card-surface p-6">
-        <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-mid">
-          Maintenance mode
-        </p>
-        <div className="mt-4 border-t border-sand pt-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-sans text-sm font-medium text-ink">Maintenance Mode</p>
-              <p className="mt-1 font-sans text-xs leading-relaxed text-text-mid">
-                When enabled, only logged-in admin users can view the website. All other visitors
-                see a maintenance page instead.
-              </p>
-            </div>
+    <div className="space-y-4">
+      <CalmSection
+        title="Maintenance mode"
+        description="When on, only signed-in admin users can view the website. Everyone else sees a maintenance page."
+        actions={
+          maintenanceLoading ? null : (
+            <span className="calm-chip" data-tone={maintenanceEnabled ? "needs" : "done"}>
+              {maintenanceEnabled ? "Maintenance mode active" : "Live"}
+            </span>
+          )
+        }
+      >
+        <CalmFieldRow label="Maintenance mode" hint={maintenanceLoading ? "Loading status…" : undefined}>
+          <div className="flex justify-end">
             <Toggle
               checked={maintenanceEnabled}
               onChange={setMaintenanceEnabled}
@@ -211,59 +214,54 @@ export function GeneralSettingsClient() {
               srLabel="Maintenance mode"
             />
           </div>
-
-          <p
-            className="mt-3 font-sans text-xs font-medium"
-            style={{ color: maintenanceEnabled ? "#C9A84C" : undefined }}
-          >
-            {maintenanceLoading
-              ? "Loading status…"
-              : maintenanceEnabled
-                ? "Current status: ⚠ MAINTENANCE MODE ACTIVE"
-                : "Current status: ● LIVE"}
-          </p>
-
-          <label className="mt-5 block">
-            <span className="mb-2 block font-sans text-11px font-medium uppercase tracking-[0.12em] text-text-mid">
-              Custom message (optional)
-            </span>
-            <textarea
-              value={maintenanceMessage}
-              onChange={(e) => setMaintenanceMessage(e.target.value)}
-              placeholder={DEFAULT_MAINTENANCE_MESSAGE}
-              rows={3}
-              disabled={maintenanceLoading || maintenanceSaving}
-              className="input-field w-full resize-y font-serif text-sm"
-            />
+        </CalmFieldRow>
+        <div className="border-t border-sand/50 py-4">
+          <label htmlFor="maintenance-message" className="font-sans text-15px text-ink">
+            Custom message <span className="text-text-light">(optional)</span>
           </label>
-
-          <div className="mt-5">
-            <Button
-              type="button"
-              loading={maintenanceSaving}
-              disabled={maintenanceLoading}
-              onClick={() => void onSaveMaintenance()}
-            >
-              Save
-            </Button>
-          </div>
+          <textarea
+            id="maintenance-message"
+            value={maintenanceMessage}
+            onChange={(e) => setMaintenanceMessage(e.target.value)}
+            placeholder={DEFAULT_MAINTENANCE_MESSAGE}
+            rows={3}
+            disabled={maintenanceLoading || maintenanceSaving}
+            className="mt-2 w-full resize-y rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
+          />
         </div>
-      </section>
+        <SaveRow>
+          <Button
+            type="button"
+            loading={maintenanceSaving}
+            disabled={maintenanceLoading}
+            onClick={() => void onSaveMaintenance()}
+          >
+            Save maintenance mode
+          </Button>
+        </SaveRow>
+      </CalmSection>
 
-      <section className="card-surface p-6">
-        <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-mid">
-          Atelier enquiries
-        </p>
-        <div className="mt-4 border-t border-sand pt-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-sans text-sm font-medium text-ink">Accept new commission enquiries</p>
-              <p className="mt-1 font-sans text-xs leading-relaxed text-text-mid">
-                When off, the consultation page says Prudent Gabriel isn&apos;t taking new commissions at present
-                and offers the contact page. Booking links already sent keep working, and existing
-                bookings remain viewable and payable. Use it when the diary is full or Mrs. Prudent is away.
-              </p>
-            </div>
+      <CalmSection
+        title="Atelier enquiries"
+        actions={
+          maintenanceLoading ? null : (
+            <span className="calm-chip" data-tone={atelierBookings ? "done" : "neutral"}>
+              {atelierBookings ? "Open to enquiries" : "Closed to new commissions"}
+            </span>
+          )
+        }
+      >
+        <CalmFieldRow
+          label="Accept new commission enquiries"
+          hint={
+            <>
+              When off, the consultation page says Prudent Gabriel isn&apos;t taking new commissions at present and
+              offers the contact page. Booking links already sent keep working, and existing bookings remain viewable
+              and payable. Use it when the diary is full or Mrs. Prudent is away.
+            </>
+          }
+        >
+          <div className="flex justify-end">
             <Toggle
               checked={atelierBookings}
               onChange={setAtelierBookings}
@@ -271,74 +269,56 @@ export function GeneralSettingsClient() {
               srLabel="Accept new commission enquiries"
             />
           </div>
+        </CalmFieldRow>
+        <SaveRow>
+          <Button
+            type="button"
+            loading={atelierSaving}
+            disabled={maintenanceLoading}
+            onClick={() => void onSaveAtelier()}
+          >
+            Save enquiries
+          </Button>
+        </SaveRow>
+      </CalmSection>
 
-          <p className="mt-3 font-sans text-xs font-medium">
-            {maintenanceLoading
-              ? "Loading status…"
-              : atelierBookings
-                ? "Current status: ● OPEN TO ENQUIRIES"
-                : "Current status: closed to new commissions"}
-          </p>
+      <CalmSection title="House numbers">
+        <CalmFieldRow
+          label="Keep daily visit counts (days)"
+          htmlFor="retention-days"
+          hint="After this many days, daily path totals roll into monthly totals. No visitor list is kept at either grain. 90 days covers a collection season and the previous period beside it."
+        >
+          <input
+            id="retention-days"
+            type="number"
+            min={30}
+            max={730}
+            value={retentionDays}
+            onChange={(e) => setRetentionDays(Number(e.target.value))}
+            className={CALM_INPUT}
+          />
+        </CalmFieldRow>
+        <SaveRow>
+          <Button type="button" loading={retentionSaving} onClick={() => void onSaveRetention()}>
+            Save visit counts
+          </Button>
+        </SaveRow>
+      </CalmSection>
 
-          <div className="mt-5">
-            <Button
-              type="button"
-              loading={atelierSaving}
-              disabled={maintenanceLoading}
-              onClick={() => void onSaveAtelier()}
-            >
-              Save
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="card-surface p-6">
-        <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-mid">
-          House numbers
-        </p>
-        <div className="mt-4 border-t border-sand pt-4">
-          <p className="font-sans text-sm font-medium text-ink">Keep daily visit counts</p>
-          <p className="mt-1 font-sans text-xs leading-relaxed text-text-mid">
-            After this many days, daily path totals roll into monthly totals. No visitor list is kept
-            at either grain. 90 days covers a collection season and the previous period beside it.
-          </p>
-          <label className="mt-4 block max-w-xs">
-            <span className="mb-2 block font-sans text-11px font-medium uppercase tracking-[0.12em] text-text-mid">
-              Days
-            </span>
-            <input
-              type="number"
-              min={30}
-              max={730}
-              value={retentionDays}
-              onChange={(e) => setRetentionDays(Number(e.target.value))}
-              className="input-field w-full"
-            />
-          </label>
-          <div className="mt-5">
-            <Button type="button" loading={retentionSaving} onClick={() => void onSaveRetention()}>
-              Save
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="card-surface p-6">
-        <h2 className="font-serif text-lg font-medium text-choc">General settings</h2>
-        <p className="mt-1 font-sans text-xs text-text-mid">
-          Site identity, consultation pricing, and operational defaults.
-        </p>
-
-        <div className="mt-6 rounded-lg border border-sand bg-bg/40 p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-sans text-sm font-medium text-ink">Auto-convert approved quotes to orders</p>
-              <p className="mt-1 font-sans text-xs leading-relaxed text-text-mid">
-                When a client approves a quotation, automatically create a bespoke order and invoice without
-                manual action.
-              </p>
-            </div>
+      <CalmSection title="Business" description="Site identity, consultation pricing, and operational defaults.">
+        <CalmFieldRow
+          label="Auto-convert approved quotes to orders"
+          hint={
+            <>
+              When a client approves a quotation, automatically create a bespoke order and invoice without manual
+              action.{" "}
+              <span className="text-text-light">
+                {autoConvertLoading ? "Loading…" : autoConvertSaving ? "Saving…" : autoConvert ? "On" : "Off"}
+              </span>
+            </>
+          }
+        >
+          <div className="flex justify-end">
             <Toggle
               checked={autoConvert}
               onChange={(v) => void onAutoConvertChange(v)}
@@ -346,37 +326,38 @@ export function GeneralSettingsClient() {
               srLabel="Auto-convert approved quotes to orders"
             />
           </div>
-          <p className="mt-2 font-sans text-11px text-text-light">
-            {autoConvertLoading
-              ? "Loading…"
-              : autoConvertSaving
-                ? "Saving…"
-                : autoConvert
-                  ? "On"
-                  : "Off"}
-          </p>
-        </div>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {FIELDS.map((field) => (
-            <label key={field.key} className="block">
-              <span className="mb-2 block font-sans text-11px font-medium uppercase tracking-[0.12em] text-text-mid">
-                {field.label}
-              </span>
-              <input
-                name={field.key}
-                defaultValue={field.defaultValue}
-                className="input-field w-full"
-              />
-            </label>
-          ))}
-        </div>
-        <div className="mt-6">
+        </CalmFieldRow>
+        {FIELDS.map((field) => (
+          <CalmFieldRow key={field.key} label={field.label} htmlFor={`general-${field.key}`}>
+            <input
+              id={`general-${field.key}`}
+              name={field.key}
+              defaultValue={field.defaultValue}
+              className={CALM_INPUT}
+            />
+          </CalmFieldRow>
+        ))}
+        <SaveRow sticky>
           <Button type="button" loading={saving} onClick={() => void onSave()}>
-            Save general settings
+            Save changes
           </Button>
-        </div>
-      </section>
+        </SaveRow>
+      </CalmSection>
+    </div>
+  );
+}
+
+/** Save button row at the foot of a settings card; the long card keeps it in reach while scrolling. */
+function SaveRow({ children, sticky }: { children: React.ReactNode; sticky?: boolean }) {
+  return (
+    <div
+      className={
+        sticky
+          ? "sticky bottom-0 z-[2] -mx-5 -mb-5 flex justify-end rounded-b-2xl border-t border-sand/50 bg-bg-card px-5 py-3 sm:-mx-6 sm:px-6"
+          : "flex justify-end border-t border-sand/50 pt-4"
+      }
+    >
+      {children}
     </div>
   );
 }

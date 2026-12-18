@@ -41,30 +41,34 @@ export function AdminCustomerPointsForm({ userId, currentBalance }: { userId: st
   }
 
   return (
-    <div className="rounded-sm border border-sand bg-canvas p-6">
-      <h2 className="font-display text-lg text-gold">Grant or deduct points</h2>
-      <p className="mt-1 font-body text-xs text-text-mid">Current balance {currentBalance.toLocaleString()} pts. Reason is recorded on the ledger.</p>
+    <div className="card-surface rounded-2xl p-5 sm:p-6">
+      <h2 className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">Adjust points</h2>
+      <p className="mt-1 font-sans text-13px text-text-mid">
+        Balance {currentBalance.toLocaleString()} points. The reason is kept on the ledger.
+      </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <input
           type="number"
-          placeholder="Amount (+ grant / − deduct)"
+          aria-label="Points (positive to grant, negative to deduct)"
+          placeholder="Points (+ grant / − deduct)"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          className="border border-sand bg-ivory px-3 py-2 font-body text-sm"
+          className="w-full rounded-xl border border-sand bg-bg-card px-3.5 py-2.5 font-sans text-sm text-ink outline-none focus:border-nut"
         />
         <input
           type="text"
+          aria-label="Reason"
           placeholder="Reason (required)"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          className="border border-sand bg-ivory px-3 py-2 font-body text-sm"
+          className="w-full rounded-xl border border-sand bg-bg-card px-3.5 py-2.5 font-sans text-sm text-ink outline-none focus:border-nut"
         />
       </div>
       <button
         type="button"
         disabled={saving}
         onClick={() => void submit()}
-        className="mt-4 h-10 bg-[#37392d] px-5 font-body text-11px font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50"
+        className="mt-4 inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm font-medium text-cream transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lightbr focus-visible:ring-offset-2 disabled:opacity-50"
       >
         {saving ? "Saving…" : "Record adjustment"}
       </button>

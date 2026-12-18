@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
 import { useRouter } from "next/navigation";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -121,41 +121,46 @@ export function BlogEditorClient({ postId }: { postId?: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link
-            href="/admin/content/blog"
-            className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light hover:text-nut"
-          >
-            ← Blog
-          </Link>
-          <h1 className="mt-2 font-display text-2xl text-ink">
-            {postId ? "Edit Post" : "New Post"}
-          </h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" loading={saving} onClick={() => void save("DRAFT")}>
-            Save Draft
-          </Button>
-          <Button loading={saving} onClick={() => void save("PUBLISHED")}>
-            Publish Now
-          </Button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/content/blog", label: "Journal" }}
+        title={title.trim() || (postId ? "Edit post" : "New post")}
+        status={
+          postId ? (
+            <span
+              className="calm-chip"
+              data-tone={status === "PUBLISHED" ? "done" : status === "SCHEDULED" ? "needs" : "neutral"}
+            >
+              {status === "PUBLISHED" ? "Published" : status === "SCHEDULED" ? "Scheduled" : "Draft"}
+            </span>
+          ) : null
+        }
+        actions={
+          <>
+            <Button variant="ghost" loading={saving} onClick={() => void save("DRAFT")}>
+              Save draft
+            </Button>
+            <Button loading={saving} onClick={() => void save("PUBLISHED")}>
+              Publish now
+            </Button>
+          </>
+        }
+      />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <section className="card-surface min-w-0 space-y-4 rounded-2xl p-5 sm:p-6">
+          <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Story</h2>
           <label className="block">
-            <span className="mb-1 block font-sans text-xs font-medium text-text-mid">Title</span>
+            <span className="mb-1 block font-sans text-sm text-text-mid">Title</span>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded border border-sand px-3 py-2 font-serif text-xl text-choc"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-display text-2xl text-choc focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
             />
           </label>
-          <div className="card-surface overflow-hidden">
-            <div className="flex flex-wrap gap-1 border-b border-sand bg-bg/50 p-2">
+          <span className="mb-1 block font-sans text-sm text-text-mid">Text</span>
+          <div className="overflow-hidden rounded-xl border border-sand/70">
+            <div className="flex flex-wrap gap-1 border-b border-sand/60 bg-bg/50 p-2" role="toolbar" aria-label="Text style">
               {(
                 [
                   ["bold", "Bold"],
@@ -175,7 +180,7 @@ export function BlogEditorClient({ postId }: { postId?: string }) {
                     if (cmd === "orderedList") editor?.chain().focus().toggleOrderedList().run();
                     if (cmd === "blockquote") editor?.chain().focus().toggleBlockquote().run();
                   }}
-                  className="rounded px-2 py-1 font-sans text-10px uppercase tracking-wide text-text-mid hover:bg-sand/30"
+                  className="inline-flex min-h-[32px] items-center rounded-full px-3 font-sans text-xs text-text-mid transition-colors hover:bg-sand/30 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   {label}
                 </button>
@@ -183,16 +188,17 @@ export function BlogEditorClient({ postId }: { postId?: string }) {
             </div>
             <EditorContent editor={editor} />
           </div>
-        </div>
+        </section>
 
-        <aside className="space-y-4">
-          <div className="card-surface space-y-3 p-4">
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <div className="card-surface space-y-3 rounded-2xl p-5">
+            <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Post settings</h2>
             <label className="block">
-              <span className="mb-1 block font-sans text-xs font-medium text-text-mid">Status</span>
+              <span className="mb-1 block font-sans text-sm text-text-mid">Status</span>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as BlogStatus)}
-                className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+                className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
               >
                 <option value="DRAFT">Draft</option>
                 <option value="SCHEDULED">Scheduled</option>
@@ -200,39 +206,39 @@ export function BlogEditorClient({ postId }: { postId?: string }) {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block font-sans text-xs font-medium text-text-mid">Category</span>
+              <span className="mb-1 block font-sans text-sm text-text-mid">Category</span>
               <input
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+                className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block font-sans text-xs font-medium text-text-mid">Excerpt</span>
+              <span className="mb-1 block font-sans text-sm text-text-mid">Excerpt</span>
               <textarea
                 rows={3}
                 value={excerpt}
                 onChange={(e) => setExcerpt(e.target.value)}
-                className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+                className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
               />
             </label>
           </div>
-          <div className="card-surface space-y-3 p-4">
-            <p className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light">
-              SEO
-            </p>
+          <div className="card-surface space-y-3 rounded-2xl p-5">
+            <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Search</h2>
             <input
               placeholder="Meta title"
+              aria-label="Meta title"
               value={metaTitle}
               onChange={(e) => setMetaTitle(e.target.value)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
             />
             <textarea
               rows={2}
               placeholder="Meta description"
+              aria-label="Meta description"
               value={metaDesc}
               onChange={(e) => setMetaDesc(e.target.value)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
             />
           </div>
         </aside>

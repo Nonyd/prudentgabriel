@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
-import { Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { EndOfDayCard } from "@/components/staff/EndOfDayCard";
+import { useStaffViewer } from "@/components/staff/StaffShell";
+import { StaffCardTitle, StaffPageHeader } from "@/components/staff/StaffPageHeader";
 
 type DashboardData = {
   clockStatus: {
@@ -33,7 +33,26 @@ type DashboardData = {
   };
 };
 
+const RING = 213.6; // 2πr for r = 34
+
+function greeting(now: Date) {
+  const h = now.getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+/** How near the delivery is, as a calm chip. */
+function deliveryChip(days: number | null) {
+  if (days == null) return null;
+  if (days < 0) return { tone: "wine", text: `Late · ${Math.abs(days)} day${days === -1 ? "" : "s"}` };
+  if (days === 0) return { tone: "needs", text: "Due today" };
+  if (days <= 7) return { tone: "needs", text: `${days} day${days === 1 ? "" : "s"} left` };
+  return { tone: "done", text: `${days} days left` };
+}
+
 export default function StaffDashboardPage() {
+  const { name } = useStaffViewer();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,7 +66,7 @@ export default function StaffDashboardPage() {
   if (loading) {
     return (
       <div className="flex justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-choc" />
+        <Loader2 className="h-6 w-6 animate-spin text-choc" aria-label="Loading" />
       </div>
     );
   }
@@ -57,107 +76,126 @@ export default function StaffDashboardPage() {
   }
 
   const { clockStatus, assignments, summary } = data;
+  const now = new Date();
+  const firstName = name.trim().split(/\s+/)[0] ?? "";
+  const score = summary.attendanceScore != null ? Math.max(0, Math.min(100, Math.round(summary.attendanceScore))) : null;
 
-  const clockBanner = !clockStatus.isClockedIn ? (
-    <div className="staff-card border-amber-500/25 bg-amber-500/10 px-4 py-4 md:px-5 md:py-5">
-      <p className="font-sans text-sm font-medium text-choc">You haven&apos;t clocked in yet today</p>
-      <Link href="/staff/time" className="mt-3 inline-block">
-        <Button size="sm">Clock in now →</Button>
-      </Link>
-    </div>
-  ) : (
-    <div className="staff-card border-emerald-500/25 bg-emerald-500/10 px-4 py-4 md:px-5 md:py-5">
-      <p className="font-sans text-sm font-medium text-choc">
-        ✓ Clocked in at{" "}
-        {clockStatus.clockIn ? format(new Date(clockStatus.clockIn), "h:mm a") : "—"}
-      </p>
-      {clockStatus.taskNote ? (
-        <p className="mt-1 font-sans text-xs text-text-mid">Working on: {clockStatus.taskNote}</p>
-      ) : null}
-      <Link href="/staff/time" className="mt-3 inline-block">
-        <Button variant="ghost" size="sm">
-          Clock out
-        </Button>
-      </Link>
-    </div>
-  );
-
-  const summaryCards = (
-    <>
-      <div className="staff-card p-4 text-center md:p-5">
-        <p className="font-display text-2xl text-choc md:text-3xl">{summary.hoursToday.toFixed(1)}h</p>
-        <p className="mt-1 font-sans text-10px uppercase tracking-wide text-text-mid">Today</p>
-      </div>
-      <div className="staff-card p-4 text-center md:p-5">
-        <p className="font-display text-2xl text-choc md:text-3xl">{summary.tasksCompletedWeek}</p>
-        <p className="mt-1 font-sans text-10px uppercase tracking-wide text-text-mid">This week</p>
-      </div>
-      <div className="staff-card p-4 text-center md:p-5">
-        <p className="font-display text-2xl text-choc md:text-3xl">
-          {summary.attendanceScore != null ? `${Math.round(summary.attendanceScore)}%` : "—"}
-        </p>
-        <p className="mt-1 font-sans text-10px uppercase tracking-wide text-text-mid">Attendance</p>
-      </div>
-    </>
-  );
+  const subtitle = [
+    format(now, "EEEE d MMMM"),
+    assignments.length === 0
+      ? "nothing assigned to you right now"
+      : `${assignments.length} piece${assignments.length === 1 ? "" : "s"} in your hands`,
+  ].join(" · ");
 
   return (
-    <div className="space-y-6 md:space-y-8">
-      <div>
-        <h1 className="font-display text-2xl text-choc md:text-3xl">Today</h1>
-        <p className="font-sans text-sm text-text-mid">{format(new Date(), "EEEE, d MMMM")}</p>
-      </div>
+    <div className="space-y-6">
+      <StaffPageHeader title={`${greeting(now)}${firstName ? `, ${firstName}` : ""}.`} subtitle={subtitle} />
 
-      {clockBanner}
-
-      <EndOfDayCard />
-
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:hidden">{summaryCards}</section>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-8">
-        <section>
-          <h2 className="mb-3 font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-mid">
-            My assignments
-          </h2>
-          {assignments.length === 0 ? (
-            <p className="staff-card p-4 font-sans text-sm text-text-mid">
-              No active assignments right now.
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div className="flex flex-col gap-6">
+          {/* Clocking in happens on the Time page (QR at the workstation); this card says where she stands. */}
+          <section className="calm-staff-clock px-6 py-5" data-state={clockStatus.isClockedIn ? "in" : "out"}>
+            <p className="font-sans text-14px opacity-85">
+              {clockStatus.isClockedIn ? "On the clock since" : "You haven’t clocked in yet today"}
             </p>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {assignments.map((a) => (
-                <Link
-                  key={a.id}
-                  href={`/staff/orders/${a.orderId}`}
-                  className="staff-card block p-4 transition-shadow hover:shadow-sm md:p-5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-sans text-xs font-semibold uppercase tracking-wide text-text-light">
-                        {a.orderRef}
-                      </p>
-                      <p className="mt-1 font-display text-lg text-choc">
-                        {a.outfitDescription ?? "Bespoke order"}
-                      </p>
-                      <p className="mt-1 font-sans text-xs text-text-mid">Client: {a.clientFirstName}</p>
-                      <p className="mt-1 font-sans text-xs text-text-mid">{a.role}</p>
-                    </div>
-                    <Badge variant={a.status === "Complete" ? "success" : "gold"}>{a.status}</Badge>
-                  </div>
-                  {a.deliveryDate ? (
-                    <p className="mt-2 font-sans text-xs text-text-mid">
-                      Delivery: {format(new Date(a.deliveryDate), "d MMM yyyy")}
-                      {a.daysUntilDelivery != null ? ` · ${a.daysUntilDelivery} days` : ""}
-                    </p>
-                  ) : null}
-                </Link>
-              ))}
+            <p className="mb-4 mt-1 font-display text-40px font-semibold leading-tight">
+              {clockStatus.isClockedIn && clockStatus.clockIn ? format(new Date(clockStatus.clockIn), "h:mm a") : "—"}
+            </p>
+            {clockStatus.isClockedIn && clockStatus.taskNote ? (
+              <p className="-mt-2 mb-4 font-sans text-13px opacity-85">Working on: {clockStatus.taskNote}</p>
+            ) : null}
+            <Link href="/staff/time" className="calm-staff-clock-btn">
+              {clockStatus.isClockedIn ? "Clock out" : "Clock in now"}
+            </Link>
+          </section>
+
+          <section className="staff-card px-6 py-5">
+            <div className="flex items-center gap-5">
+              <svg
+                width="84"
+                height="84"
+                viewBox="0 0 84 84"
+                role="img"
+                aria-label={score != null ? `Attendance ${score}%` : "No attendance score yet"}
+                className="shrink-0"
+              >
+                <circle cx="42" cy="42" r="34" fill="none" stroke="currentColor" strokeWidth="9" className="text-sand/50" />
+                {score != null ? (
+                  <circle
+                    cx="42"
+                    cy="42"
+                    r="34"
+                    fill="none"
+                    stroke="#2f5e3d"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeDasharray={RING}
+                    strokeDashoffset={(RING * (1 - score / 100)).toFixed(1)}
+                    transform="rotate(-90 42 42)"
+                    className="calm-staff-ring"
+                  />
+                ) : null}
+              </svg>
+              <div className="min-w-0">
+                <p className="font-display text-32px font-semibold leading-tight text-choc">
+                  {score != null ? `${score}%` : "—"}
+                  <span className="ml-2 font-sans text-14px font-normal text-text-mid">attendance</span>
+                </p>
+                <p className="mt-1 font-sans text-14px text-text-mid">
+                  {summary.hoursToday.toFixed(1)}h today · {summary.tasksCompletedWeek} finished this week
+                </p>
+              </div>
             </div>
+          </section>
+        </div>
+
+        <section className="staff-card px-5 py-5 md:px-6">
+          <StaffCardTitle className="mb-2">My pieces</StaffCardTitle>
+          {assignments.length === 0 ? (
+            <p className="py-6 font-sans text-14px text-text-mid">No active assignments right now.</p>
+          ) : (
+            <ul className="divide-y divide-sand/50">
+              {assignments.map((a) => {
+                const chip = deliveryChip(a.daysUntilDelivery);
+                return (
+                  <li key={a.id}>
+                    <Link
+                      href={`/staff/orders/${a.orderId}`}
+                      className="group -mx-2 flex items-center gap-4 rounded-xl px-2 py-3.5 transition-colors hover:bg-sand/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c9a84c]"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-sans text-15px font-medium text-ink">
+                          {a.outfitDescription ?? "Bespoke order"}
+                        </span>
+                        <span className="mt-0.5 block truncate font-sans text-13px text-text-mid">
+                          {a.clientFirstName} · {a.role} · {a.orderRef}
+                        </span>
+                      </span>
+                      <span className="hidden shrink-0 text-right sm:block">
+                        {a.deliveryDate ? (
+                          <span className="block font-sans text-13px text-text-mid">
+                            {format(new Date(a.deliveryDate), "d MMM")}
+                          </span>
+                        ) : null}
+                      </span>
+                      {chip ? (
+                        <span className="calm-chip shrink-0" data-tone={chip.tone}>
+                          {chip.text}
+                        </span>
+                      ) : null}
+                      <span className="pill-chevron shrink-0 group-hover:bg-[#442913] group-hover:text-[#f7f2ec]" aria-hidden>
+                        <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
-
-        <section className="hidden grid-cols-1 gap-3 lg:grid">{summaryCards}</section>
       </div>
+
+      <EndOfDayCard />
     </div>
   );
 }

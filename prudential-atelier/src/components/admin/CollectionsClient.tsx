@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
-import { optimizeImageUrl } from "@/lib/utils";
+import { cn, optimizeImageUrl } from "@/lib/utils";
+import { CalmChip, CalmFilters, CalmPageHeader, calmBtnPrimary } from "@/components/admin/calm/CalmKit";
 import { CollectionFormModal } from "@/components/admin/CollectionFormModal";
 import { AlertDialog as ConfirmDialog } from "@/components/ui/AlertDialog";
 import {
@@ -38,6 +40,7 @@ export function CollectionsClient({ collections }: { collections: AdminCollectio
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [unpublishIds, setUnpublishIds] = useState<string[] | null>(null);
   const [unpublishMessage, setUnpublishMessage] = useState("");
+  const [show, setShow] = useState<"all" | "published" | "draft">("all");
   const [unpublishBusy, setUnpublishBusy] = useState(false);
 
   const sorted = useMemo(
@@ -189,200 +192,222 @@ export function CollectionsClient({ collections }: { collections: AdminCollectio
     }
   }
 
+  const visible = sorted.filter((r) => (show === "all" ? true : show === "published" ? r.isPublished : !r.isPublished));
+  const publishedCount = collections.filter((c) => c.isPublished).length;
+
   return (
-    <div className="mt-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="font-body text-13px text-text-mid">{collections.length} collections</p>
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(null);
-            setModalOpen(true);
-          }}
-          className="bg-[#37392d] px-4 py-2 font-body text-11px font-medium uppercase tracking-wide text-white"
-        >
-          + Create collection
-        </button>
+    <div className="space-y-6">
+      <CalmPageHeader
+        title="Collections"
+        sub="Collections shown on the website, in the order they appear"
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setModalOpen(true);
+            }}
+            className={calmBtnPrimary}
+          >
+            New collection
+          </button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <CalmFilters
+          label="Show collections"
+          options={[
+            { id: "all", label: "All", count: collections.length },
+            { id: "published", label: "Published", count: publishedCount },
+            { id: "draft", label: "Draft", count: collections.length - publishedCount },
+          ]}
+          value={show}
+          onChange={setShow}
+        />
+        <label className="ml-auto inline-flex items-center gap-2 font-sans text-13px text-text-mid">
+          <input type="checkbox" checked={allSortedSelected} onChange={toggleSelectAllSorted} />
+          Select all
+        </label>
       </div>
 
       {selected.size > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-sm border border-olive bg-olive p-3 text-sm text-white">
-          <span className="font-medium">{selected.size} selected</span>
-          <button type="button" className="border border-white/40 px-3 py-1 text-xs hover:bg-white/10" onClick={() => void bulkPublish(true)}>
+        <div
+          role="region"
+          aria-label="Selected collections"
+          className="calm-bulkbar fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-full bg-[#2a1a0e] py-2 pl-6 pr-2 text-[#f7f2ec] shadow-[0_18px_40px_rgb(42_26_14_/_0.28)]"
+        >
+          <span className="mr-1 font-sans text-sm" aria-live="polite">
+            {selected.size} selected
+          </span>
+          <button
+            type="button"
+            className="min-h-[40px] rounded-full px-4 font-sans text-sm text-[#e2d1c2] hover:bg-white/10 hover:text-[#f7f2ec]"
+            onClick={() => void bulkPublish(true)}
+          >
             Publish
           </button>
-          <button type="button" className="border border-white/40 px-3 py-1 text-xs hover:bg-white/10" onClick={() => void bulkPublish(false)}>
+          <button
+            type="button"
+            className="min-h-[40px] rounded-full px-4 font-sans text-sm text-[#e2d1c2] hover:bg-white/10 hover:text-[#f7f2ec]"
+            onClick={() => void bulkPublish(false)}
+          >
             Unpublish
           </button>
           <button
             type="button"
-            className="border border-white/40 bg-red-900/40 px-3 py-1 text-xs hover:bg-red-900/60"
+            className="min-h-[40px] rounded-full bg-[#f3e3e5] px-5 font-sans text-sm font-medium text-[#6b1c2a] hover:opacity-90"
             onClick={() => setDeleteState({ mode: "bulk", ids: Array.from(selected) })}
           >
             Delete selected
           </button>
+          <button
+            type="button"
+            className="min-h-[40px] rounded-full px-4 font-sans text-sm text-[#e2d1c2] hover:bg-white/10 hover:text-[#f7f2ec]"
+            onClick={() => setSelected(new Set())}
+          >
+            Clear
+          </button>
         </div>
       ) : null}
 
-      <div className="overflow-x-auto border border-sand bg-bg-card">
-        <table className="pill-rows w-full min-w-[900px] border-collapse text-left font-body text-13px">
-          <thead>
-            <tr className="border-b border-sand bg-bg-page text-11px font-medium uppercase tracking-wide text-text-mid">
-              <th className="w-10 px-3 py-3">
-                <input type="checkbox" checked={allSortedSelected} onChange={toggleSelectAllSorted} aria-label="Select all" />
-              </th>
-              <th className="px-3 py-3">Order</th>
-              <th className="px-3 py-3">Cover</th>
-              <th className="px-3 py-3">Name</th>
-              <th className="px-3 py-3">Products</th>
-              <th className="px-3 py-3">Auto-tag</th>
-              <th className="px-3 py-3">Season</th>
-              <th className="px-3 py-3">Featured</th>
-              <th className="px-3 py-3">Published</th>
-              <th className="px-3 py-3">Display</th>
-              <th className="px-3 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((row, idx) => (
-              <tr
+      {visible.length === 0 ? (
+        <p className="card-surface rounded-2xl px-6 py-12 text-center font-display text-[22px] text-ink">
+          No collections here.
+        </p>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {visible.map((row) => {
+            const idx = sorted.findIndex((r) => r.id === row.id);
+            return (
+              <li
                 key={row.id}
-                className="cursor-pointer border-b border-sand last:border-0 hover:bg-bg-page"
-                onClick={() => {
-                  setEditing(row);
-                  setModalOpen(true);
-                }}
+                className={cn(
+                  "calm-catalogue-tile card-surface relative flex flex-col overflow-hidden rounded-2xl",
+                  selected.has(row.id) && "ring-2 ring-gold",
+                )}
               >
-                <td className="px-3 py-2 align-middle" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="checkbox"
-                    checked={selected.has(row.id)}
-                    onChange={() => toggleSelect(row.id)}
-                    aria-label={`Select ${row.name}`}
-                  />
-                </td>
-                <td className="px-3 py-2 align-middle" onClick={(e) => e.stopPropagation()}>
-                  <div className="flex flex-col gap-0.5">
-                    <button
-                      type="button"
-                      aria-label="Move up"
-                      className="text-text-mid hover:text-ink disabled:opacity-30"
-                      disabled={idx === 0}
-                      onClick={() => moveRow(row, "up")}
-                    >
-                      <ChevronUp size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Move down"
-                      className="text-text-mid hover:text-ink disabled:opacity-30"
-                      disabled={idx === sorted.length - 1}
-                      onClick={() => moveRow(row, "down")}
-                    >
-                      <ChevronDown size={16} />
-                    </button>
-                  </div>
-                </td>
-                <td className="px-3 py-2 align-middle">
-                  <div className="relative h-16 w-12 overflow-hidden bg-[#F2F2F0]">
-                    {row.coverImage ? (
-                      <Image
-                        src={optimizeImageUrl(row.coverImage, 200)}
-                        alt=""
-                        fill
-                        className="object-cover"
-                        sizes="48px"
+                <div className="relative aspect-[4/5] bg-ivory">
+                  {row.coverImage ? (
+                    <Image
+                      src={optimizeImageUrl(row.coverImage, 600)}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw"
+                    />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center font-sans text-xs text-text-light">
+                      No cover yet
+                    </span>
+                  )}
+                  <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+                    <CalmChip tone={row.isPublished ? "done" : "needs"}>{row.isPublished ? "Published" : "Draft"}</CalmChip>
+                    {row.isFeatured ? <CalmChip tone="neutral">Featured</CalmChip> : null}
+                  </span>
+                  <label className="absolute right-3 top-3 z-[1] inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-bg-card/90">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(row.id)}
+                      onChange={() => toggleSelect(row.id)}
+                      aria-label={`Select ${row.name}`}
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <Link
+                    href={`/admin/collections/${row.id}`}
+                    className="font-display text-[22px] font-semibold leading-tight text-ink after:absolute after:inset-0 focus-visible:outline-none"
+                  >
+                    {row.name}
+                  </Link>
+                  <p className="mt-1 font-sans text-xs text-text-mid">
+                    {row.productCount} {row.productCount === 1 ? "piece" : "pieces"}
+                    {row.season || row.year ? ` · ${row.season ?? ""} ${row.year ?? ""}`.trimEnd() : ""}
+                    {row.autoTag ? ` · tag ${row.autoTag}` : ""}
+                  </p>
+                  <p className="truncate font-sans text-11px text-text-light">/{row.slug}</p>
+
+                  <div className="relative z-[1] mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-sand/70 pt-3 font-sans text-xs text-text-mid">
+                    <label className="inline-flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={row.isPublished}
+                        onChange={() => {
+                          if (row.isPublished) void applyUnpublish([row.id], false);
+                          else void patch(row.id, { isPublished: true });
+                        }}
                       />
-                    ) : null}
+                      Published
+                    </label>
+                    <label className="inline-flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={row.isFeatured}
+                        onChange={() => void patch(row.id, { isFeatured: !row.isFeatured })}
+                      />
+                      Featured
+                    </label>
+                    <label className="inline-flex items-center gap-1.5">
+                      Order
+                      <input
+                        type="number"
+                        defaultValue={row.displayOrder}
+                        aria-label={`Display order for ${row.name}`}
+                        className="w-14 rounded-full border border-sand bg-bg-card px-2 py-1 text-xs text-ink"
+                        onBlur={(e) => {
+                          const v = Number(e.target.value);
+                          if (!Number.isFinite(v) || v < 0) return;
+                          if (v !== row.displayOrder) void patch(row.id, { displayOrder: v });
+                        }}
+                      />
+                    </label>
+                    <span className="ml-auto flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        aria-label={`Move ${row.name} earlier`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-sand/30 hover:text-ink disabled:opacity-30"
+                        disabled={idx === 0}
+                        onClick={() => moveRow(row, "up")}
+                      >
+                        <ChevronUp size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${row.name} later`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-sand/30 hover:text-ink disabled:opacity-30"
+                        disabled={idx === sorted.length - 1}
+                        onClick={() => moveRow(row, "down")}
+                      >
+                        <ChevronDown size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-sand/30 hover:text-ink"
+                        aria-label={`Edit ${row.name}`}
+                        onClick={() => {
+                          setEditing(row);
+                          setModalOpen(true);
+                        }}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-wine/10 hover:text-wine"
+                        aria-label={`Delete ${row.name}`}
+                        onClick={() => setDeleteState({ mode: "single", row })}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </span>
                   </div>
-                </td>
-                <td className="px-3 py-2 align-middle">
-                  <p className="font-medium text-ink">{row.name}</p>
-                  <p className="text-11px text-text-light">/{row.slug}</p>
-                </td>
-                <td className="px-3 py-2 align-middle text-text-mid">{row.productCount}</td>
-                <td className="px-3 py-2 align-middle">
-                  {row.autoTag ? (
-                    <span className="inline-block bg-olive/10 px-2 py-0.5 font-body text-11px text-olive">{row.autoTag}</span>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td className="px-3 py-2 align-middle text-text-mid">
-                  {row.season || row.year ? (
-                    <>
-                      {row.season ?? ""} {row.year ?? ""}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td className="px-3 py-2 align-middle" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="checkbox"
-                    checked={row.isFeatured}
-                    onChange={() => void patch(row.id, { isFeatured: !row.isFeatured })}
-                    className="accent-olive"
-                  />
-                </td>
-                <td className="px-3 py-2 align-middle" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="checkbox"
-                    checked={row.isPublished}
-                    onChange={() => {
-                      if (row.isPublished) void applyUnpublish([row.id], false);
-                      else void patch(row.id, { isPublished: true });
-                    }}
-                    className="accent-olive"
-                  />
-                </td>
-                <td className="px-3 py-2 align-middle" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="number"
-                    defaultValue={row.displayOrder}
-                    className="w-14 border border-sand bg-bg-card px-2 py-1 text-12px"
-                    onBlur={(e) => {
-                      const v = Number(e.target.value);
-                      if (!Number.isFinite(v) || v < 0) return;
-                      if (v !== row.displayOrder) void patch(row.id, { displayOrder: v });
-                    }}
-                  />
-                </td>
-                <td className="px-3 py-2 align-middle" onClick={(e) => e.stopPropagation()}>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      className="p-1 text-text-mid hover:text-olive"
-                      aria-label="Edit"
-                      onClick={() => {
-                        setEditing(row);
-                        setModalOpen(true);
-                      }}
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1 text-text-mid hover:text-error"
-                      aria-label="Delete"
-                      onClick={() => setDeleteState({ mode: "single", row })}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                    <a
-                      href={`/admin/collections/${row.id}`}
-                      className="ml-1 self-center font-body text-11px uppercase tracking-wide text-olive hover:underline"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      Detail
-                    </a>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <CollectionFormModal
         open={modalOpen}

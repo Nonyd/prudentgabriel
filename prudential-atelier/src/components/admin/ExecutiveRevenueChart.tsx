@@ -30,12 +30,12 @@ export function ExecutiveRevenueChart({
   total: number;
 }) {
   return (
-    <div className="card-surface p-6">
+    <div className="calm-ops-card">
       <div className="flex items-start justify-between gap-4">
-        <p className="panel-title font-sans font-semibold uppercase text-text-light">
-          Revenue · Last 7 days
+        <p className="calm-ops-h2">
+          Revenue, last 7 days
         </p>
-        <span className="rounded-full bg-sand/50 px-3 py-1 font-sans text-11px text-choc">
+        <span className="calm-chip" data-tone="neutral">
           {formatNGN(total)} total
         </span>
       </div>

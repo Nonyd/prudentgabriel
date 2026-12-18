@@ -106,14 +106,16 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
   }
 
   const inputClass =
-    "mt-1 w-full min-h-[44px] rounded-sm border border-sand px-3 py-2 font-body text-sm outline-none focus:border-olive";
+    "mt-1 w-full min-h-[44px] rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40";
   const errorInput = "border-[var(--error)] focus:border-[var(--error)]";
 
   return (
-    <div className="mt-6 max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-4">
+      <section className="card-surface space-y-5 rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">The role</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2" data-field="job-title">
-          <label htmlFor="job-title" className="font-body text-xs text-charcoal-mid">
+          <label htmlFor="job-title" className="font-sans text-xs text-text-mid">
             Job Title
           </label>
           <input
@@ -128,13 +130,13 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
             }}
           />
           {fieldErrors.title ? (
-            <p role="alert" className="mt-1 font-body text-xs text-[var(--error)]">
+            <p role="alert" className="mt-1 font-sans text-xs text-[var(--error)]">
               {fieldErrors.title}
             </p>
           ) : null}
         </div>
         <div data-field="job-department">
-          <label htmlFor="job-department" className="font-body text-xs text-charcoal-mid">
+          <label htmlFor="job-department" className="font-sans text-xs text-text-mid">
             Department
           </label>
           <input
@@ -148,13 +150,13 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
             }}
           />
           {fieldErrors.department ? (
-            <p role="alert" className="mt-1 font-body text-xs text-[var(--error)]">
+            <p role="alert" className="mt-1 font-sans text-xs text-[var(--error)]">
               {fieldErrors.department}
             </p>
           ) : null}
         </div>
         <div>
-          <label htmlFor="job-type" className="font-body text-xs text-charcoal-mid">
+          <label htmlFor="job-type" className="font-sans text-xs text-text-mid">
             Job Type
           </label>
           <select
@@ -171,7 +173,7 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
           </select>
         </div>
         <div data-field="job-location">
-          <label htmlFor="job-location" className="font-body text-xs text-charcoal-mid">
+          <label htmlFor="job-location" className="font-sans text-xs text-text-mid">
             Location
           </label>
           <input
@@ -185,13 +187,13 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
             }}
           />
           {fieldErrors.location ? (
-            <p role="alert" className="mt-1 font-body text-xs text-[var(--error)]">
+            <p role="alert" className="mt-1 font-sans text-xs text-[var(--error)]">
               {fieldErrors.location}
             </p>
           ) : null}
         </div>
         <div>
-          <label htmlFor="job-salary" className="font-body text-xs text-charcoal-mid">
+          <label htmlFor="job-salary" className="font-sans text-xs text-text-mid">
             Salary Range (optional)
           </label>
           <input
@@ -203,7 +205,7 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
         </div>
         {jobTakesDeadline(type) ? (
           <div>
-            <label htmlFor="job-deadline" className="font-body text-xs text-charcoal-mid">
+            <label htmlFor="job-deadline" className="font-sans text-xs text-text-mid">
               Application Deadline
             </label>
             <input
@@ -216,33 +218,37 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
           </div>
         ) : (
           <div>
-            <p className="font-body text-xs text-charcoal-mid">Application Deadline</p>
-            <p className="mt-2 font-body text-sm text-ink">
+            <p className="font-sans text-xs text-text-mid">Application Deadline</p>
+            <p className="mt-2 font-sans text-sm text-ink">
               None. IT placements take applications all year round.
             </p>
           </div>
         )}
         <div className="sm:col-span-2">
-          <label htmlFor="job-slug" className="font-body text-xs text-charcoal-mid">
+          <label htmlFor="job-slug" className="font-sans text-xs text-text-mid">
             Slug
           </label>
           <input id="job-slug" className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)} />
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-sm border border-sand p-4">
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-sand/60 p-4">
         <div>
-          <p className="font-body text-sm text-charcoal">PFA Position</p>
-          <p className="font-body text-xs text-charcoal-mid">Enable for IT/internship roles open to PFA students</p>
+          <p className="font-sans text-sm text-ink">PFA Position</p>
+          <p className="font-sans text-xs text-text-mid">Enable for IT/internship roles open to PFA students</p>
         </div>
         <Toggle checked={isPFAPosition} srLabel="PFA position" onChange={setIsPFAPosition} />
       </div>
 
+      </section>
+
+      <section className="card-surface space-y-5 rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">The words</h2>
       <div data-field="job-description" id="job-description">
-        <p className="font-body text-xs text-charcoal-mid">Description</p>
+        <p className="font-sans text-xs text-text-mid">Description</p>
         <div
           className={cn(
-            "mt-1 rounded-sm",
+            "mt-1 rounded-xl",
             fieldErrors.description && "ring-2 ring-[var(--error)]/60",
           )}
         >
@@ -255,16 +261,16 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
           />
         </div>
         {fieldErrors.description ? (
-          <p role="alert" className="mt-1 font-body text-xs text-[var(--error)]">
+          <p role="alert" className="mt-1 font-sans text-xs text-[var(--error)]">
             {fieldErrors.description}
           </p>
         ) : null}
       </div>
       <div data-field="job-requirements" id="job-requirements">
-        <p className="font-body text-xs text-charcoal-mid">Requirements</p>
+        <p className="font-sans text-xs text-text-mid">Requirements</p>
         <div
           className={cn(
-            "mt-1 rounded-sm",
+            "mt-1 rounded-xl",
             fieldErrors.requirements && "ring-2 ring-[var(--error)]/60",
           )}
         >
@@ -277,36 +283,41 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
           />
         </div>
         {fieldErrors.requirements ? (
-          <p role="alert" className="mt-1 font-body text-xs text-[var(--error)]">
+          <p role="alert" className="mt-1 font-sans text-xs text-[var(--error)]">
             {fieldErrors.requirements}
           </p>
         ) : null}
       </div>
       <div>
-        <p className="font-body text-xs text-charcoal-mid">Benefits</p>
+        <p className="font-sans text-xs text-text-mid">Benefits</p>
         <div className="mt-1">
           <CmsRichTextEditor value={benefits || "<p></p>"} onChange={setBenefits} />
         </div>
       </div>
 
+      </section>
+
+      <section className="card-surface space-y-5 rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Questions for applicants</h2>
       <div>
-        <p className="font-label text-11px uppercase tracking-wide text-text-light">Custom Fields</p>
-        <div className="mt-3">
+        <div>
           <CustomFieldBuilder fields={customFields} onChange={setCustomFields} />
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-sm border border-sand p-4">
-        <span className="font-body text-sm text-charcoal">Published</span>
-        <Toggle checked={isPublished} srLabel="Published" onChange={setIsPublished} />
-      </div>
+      </section>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[28px] border border-sand/70 bg-bg-card px-4 py-3 shadow-[0_10px_24px_rgba(68,41,19,0.10)]">
+        <label className="flex items-center gap-3 font-sans text-sm text-ink">
+          <Toggle checked={isPublished} srLabel="Published" onChange={setIsPublished} />
+          Published
+        </label>
+        <div className="flex flex-wrap gap-2">
         <button
           type="button"
           disabled={saving}
           onClick={() => void save(false)}
-          className="min-h-[44px] rounded-sm border border-sand px-4 py-2 font-body text-sm"
+          className="min-h-[44px] rounded-full border border-sand/70 bg-bg-card px-5 py-2 font-sans text-sm text-ink transition-colors hover:border-lightbr disabled:opacity-50"
         >
           Save as draft
         </button>
@@ -314,10 +325,11 @@ export function JobEditorClient({ job }: { job?: JobPosting }) {
           type="button"
           disabled={saving}
           onClick={() => void save(true)}
-          className="min-h-[44px] rounded-sm bg-choc px-4 py-2 font-label text-11px font-semibold uppercase tracking-wide text-cream"
+          className="min-h-[44px] rounded-full bg-choc px-5 py-2 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut"
         >
           Publish job
         </button>
+        </div>
       </div>
     </div>
   );

@@ -10,6 +10,14 @@ import { cn } from "@/lib/utils";
 import { ProductCascadeDialog } from "@/components/admin/ProductCascadeDialog";
 import { cascadeDialogCopy, type ProductCascadePreview } from "@/lib/product-cascade-copy";
 import { Toggle } from "@/components/ui/Toggle";
+import { LayoutGrid, List } from "lucide-react";
+import {
+  CalmChip,
+  CalmFilters,
+  CalmSearch,
+  calmBtnSecondary,
+  calmBtnSmall,
+} from "@/components/admin/calm/CalmKit";
 
 export type ProductRow = {
   id: string;
@@ -83,6 +91,13 @@ export function ProductsTable({
   const [rows, setRows] = useState(initialItems);
   const [dragId, setDragId] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const showGrid = view === "grid" && !reorderMode;
+  const statusFilter = needsPrice === "true" ? "needs-price" : published === "true" ? "true" : published === "false" ? "false" : "";
+  const setStatusFilter = (v: string) => {
+    if (v === "needs-price") pushFilters({ published: "", needsPrice: "true" });
+    else pushFilters({ published: v, needsPrice: "" });
+  };
 
   useEffect(() => {
     setRows(initialItems);
@@ -170,7 +185,7 @@ export function ProductsTable({
       toast.error(message);
       return;
     }
-    toast.success("Price saved ✓");
+    toast.success("Price saved");
     router.refresh();
   };
 
@@ -333,17 +348,54 @@ export function ProductsTable({
         onConfirm={(confirmation) => void runDelete(confirmation)}
       />
 
-      <div className="flex flex-wrap items-center gap-3 glass-1 glass-panel p-4">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name or slug…"
-          className="min-w-[200px] flex-1 rounded-sm border border-sand bg-canvas px-3 py-2 text-sm text-charcoal placeholder:text-text-light"
+      <div className="flex flex-wrap items-center gap-3">
+        <CalmSearch value={search} onChange={setSearch} placeholder="Name or slug" />
+        <CalmFilters
+          label="Show products"
+          options={[
+            { id: "", label: "All" },
+            { id: "true", label: "Live" },
+            { id: "false", label: "Draft" },
+            { id: "needs-price", label: "Needs a price" },
+          ]}
+          value={statusFilter}
+          onChange={setStatusFilter}
         />
+        <div className="ml-auto inline-flex rounded-full border border-sand bg-bg-card p-1" role="group" aria-label="View">
+          <button
+            type="button"
+            aria-pressed={view === "grid"}
+            disabled={reorderMode}
+            onClick={() => setView("grid")}
+            className={cn(
+              "inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-40",
+              view === "grid" && !reorderMode ? "bg-choc text-cream" : "text-text-mid hover:text-ink",
+            )}
+          >
+            <LayoutGrid className="h-4 w-4" aria-hidden />
+            <span className="sr-only">Pictures</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "list" || reorderMode}
+            onClick={() => setView("list")}
+            className={cn(
+              "inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+              view === "list" || reorderMode ? "bg-choc text-cream" : "text-text-mid hover:text-ink",
+            )}
+          >
+            <List className="h-4 w-4" aria-hidden />
+            <span className="sr-only">List with switches</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
         <select
+          aria-label="Category"
           value={category}
           onChange={(e) => pushFilters({ category: e.target.value, aisle: "" })}
-          className="rounded-sm border border-sand bg-canvas px-2 py-2 text-sm text-charcoal"
+          className="min-h-[38px] rounded-full border border-sand bg-bg-card px-3 font-sans text-13px text-ink"
         >
           <option value="">All categories</option>
           {categories.map((c) => (
@@ -353,15 +405,17 @@ export function ProductsTable({
           ))}
         </select>
         <select
+          aria-label="Type"
           value={type}
           onChange={(e) => pushFilters({ type: e.target.value, aisle: "", reorder: "" })}
-          className="rounded-sm border border-sand bg-canvas px-2 py-2 text-sm text-charcoal"
+          className="min-h-[38px] rounded-full border border-sand bg-bg-card px-3 font-sans text-13px text-ink"
         >
           <option value="">All types</option>
           <option value="RTW">RTW</option>
           <option value="BESPOKE">Bespoke</option>
         </select>
         <select
+          aria-label="Aisle"
           value={aisle}
           onChange={(e) =>
             pushFilters({
@@ -370,26 +424,10 @@ export function ProductsTable({
               category: e.target.value === "rtw" ? "" : category,
             })
           }
-          className="rounded-sm border border-sand bg-canvas px-2 py-2 text-sm text-charcoal"
+          className="min-h-[38px] rounded-full border border-sand bg-bg-card px-3 font-sans text-13px text-ink"
         >
           <option value="">All aisles</option>
           <option value="rtw">Ready to wear (/rtw)</option>
-        </select>
-        <select
-          value={published}
-          onChange={(e) => {
-            if (e.target.value === "needs-price") {
-              pushFilters({ published: "", needsPrice: "true" });
-              return;
-            }
-            pushFilters({ published: e.target.value, needsPrice: "" });
-          }}
-          className="rounded-sm border border-sand bg-canvas px-2 py-2 text-sm text-charcoal"
-        >
-          <option value="">All statuses</option>
-          <option value="true">Published</option>
-          <option value="false">Draft</option>
-          <option value="needs-price">Needs Price</option>
         </select>
         {canReorder ? (
           <button
@@ -406,9 +444,10 @@ export function ProductsTable({
                 category: aisle === "rtw" || !category ? "" : category,
               });
             }}
+            aria-pressed={reorderMode}
             className={cn(
-              "rounded-sm border px-3 py-2 font-label text-xs uppercase tracking-wide",
-              reorderMode ? "border-choc bg-choc text-white" : "border-sand text-charcoal hover:bg-sand/40",
+              "calm-catalogue-filter inline-flex min-h-[38px] items-center rounded-full border px-4 font-sans text-13px",
+              reorderMode ? "border-choc bg-choc text-cream" : "border-sand bg-bg-card text-ink hover:border-nut",
             )}
           >
             {reorderMode ? "Done reordering" : "Reorder aisle"}
@@ -417,61 +456,130 @@ export function ProductsTable({
       </div>
 
       {reorderMode ? (
-        <p className="font-body text-sm text-text-mid">
+        <p className="font-sans text-sm text-text-mid">
           Drag rows to set the curated order on /rtw. Featured pieces still pin to the top; this order decides everything
           beneath them. Collections keep their own order.
         </p>
       ) : null}
 
       {!canReorder ? (
-        <p className="font-body text-xs text-text-light">
+        <p className="font-sans text-xs text-text-light">
           Filter to Ready to wear (/rtw) or a category to drag-reorder what customers see.
         </p>
       ) : null}
 
       {published === "false" ? (
-        <div className="rounded-sm border border-warning/40 bg-warning-soft px-4 py-3 font-body text-13px text-warning">
+        <div className="rounded-2xl border border-warning/40 bg-warning-soft px-4 py-3 font-sans text-13px text-warning">
           These products were imported and are awaiting review. Set images, check prices, then publish.
         </div>
       ) : null}
 
       {selected.size > 0 ? (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-sm border border-olive bg-olive p-3 text-sm text-white shadow-md">
-          <span className="font-medium text-white">{selected.size} selected</span>
+        <div
+          role="region"
+          aria-label="Selected products"
+          className="calm-bulkbar fixed bottom-6 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-[28px] bg-[#2a1a0e] py-2 pl-6 pr-2 text-[#f7f2ec] shadow-[0_18px_40px_rgb(42_26_14_/_0.28)]"
+        >
+          <span className="mr-1 font-sans text-sm" aria-live="polite">
+            {selected.size} selected
+          </span>
+          {(
+            [
+              ["Publish", { isPublished: true }],
+              ["Unpublish", { isPublished: false }],
+              ["Mark as new arrival", { isNewArrival: true }],
+            ] as const
+          ).map(([label, body]) => (
+            <button
+              key={label}
+              type="button"
+              className="min-h-[40px] rounded-full px-4 font-sans text-sm text-[#e2d1c2] transition-colors hover:bg-white/10 hover:text-[#f7f2ec]"
+              onClick={() => void bulkPatch(body)}
+            >
+              {label}
+            </button>
+          ))}
           <button
             type="button"
-            className="rounded-sm border border-white/50 bg-white/10 px-3 py-1 text-xs font-medium text-white hover:bg-white/20"
-            onClick={() => void bulkPatch({ isPublished: true })}
-          >
-            Publish
-          </button>
-          <button
-            type="button"
-            className="rounded-sm border border-white/50 bg-white/10 px-3 py-1 text-xs font-medium text-white hover:bg-white/20"
-            onClick={() => void bulkPatch({ isPublished: false })}
-          >
-            Unpublish
-          </button>
-          <button
-            type="button"
-            className="rounded-sm border border-white/50 bg-white/10 px-3 py-1 text-xs font-medium text-white hover:bg-white/20"
-            onClick={() => void bulkPatch({ isNewArrival: true })}
-          >
-            Mark as New Arrival
-          </button>
-          <button
-            type="button"
-            className="rounded-sm border border-error/60 bg-red-900/30 px-3 py-1 text-xs font-medium text-white hover:bg-red-900/50"
+            className="min-h-[40px] rounded-full bg-[#f3e3e5] px-5 font-sans text-sm font-medium text-[#6b1c2a] transition-opacity hover:opacity-90"
             onClick={() => void openDelete({ mode: "bulk", ids: Array.from(selected) })}
           >
             Delete selected
           </button>
+          <button
+            type="button"
+            className="min-h-[40px] rounded-full px-4 font-sans text-sm text-[#e2d1c2] transition-colors hover:bg-white/10 hover:text-[#f7f2ec]"
+            onClick={() => setSelected(new Set())}
+          >
+            Clear
+          </button>
         </div>
       ) : null}
 
-      <div className="-mx-4 overflow-x-auto glass-opaque px-4 md:mx-0 md:px-0">
-        <table className="pill-rows w-full min-w-[700px] text-left text-sm text-charcoal">
-          <thead className="border-b border-sand font-label text-11px uppercase tracking-wide text-text-light">
+      {showGrid ? (
+        rows.length === 0 ? (
+          <p className="card-surface rounded-2xl px-6 py-12 text-center font-display text-[22px] text-ink">
+            No products here.
+          </p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {rows.map((p) => {
+              const needsPriceNow = !p.isPublished && p.basePriceNGN === 0;
+              return (
+                <li
+                  key={p.id}
+                  className={cn(
+                    "calm-catalogue-tile card-surface relative overflow-hidden rounded-2xl",
+                    selected.has(p.id) && "ring-2 ring-gold",
+                    pending && "opacity-60",
+                  )}
+                >
+                  <div className="relative aspect-[4/5] bg-ivory">
+                    {p.primaryImage ? (
+                      <Image src={p.primaryImage} alt="" fill className="object-cover" sizes="(min-width: 1280px) 20vw, (min-width: 640px) 33vw, 50vw" />
+                    ) : (
+                      <span className="absolute inset-0 flex items-center justify-center font-sans text-xs text-text-light">
+                        No picture yet
+                      </span>
+                    )}
+                    <span className="absolute left-2.5 top-2.5">
+                      <CalmChip tone={needsPriceNow ? "wine" : p.isPublished ? "done" : "needs"}>
+                        {needsPriceNow ? "Needs a price" : p.isPublished ? "Live" : "Draft"}
+                      </CalmChip>
+                    </span>
+                    <label className="absolute right-2.5 top-2.5 z-[1] inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-bg-card/90">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(p.id)}
+                        onChange={() => toggleSelect(p.id)}
+                        aria-label={`Select ${p.name}`}
+                      />
+                    </label>
+                  </div>
+                  <div className="p-3">
+                    <Link
+                      href={`/admin/products/${p.id}/edit`}
+                      className="block truncate font-sans text-sm text-ink after:absolute after:inset-0 focus-visible:outline-none"
+                    >
+                      {p.name}
+                    </Link>
+                    <p className="mt-0.5 truncate font-sans text-xs text-text-mid">
+                      {p.minPriceNGN > 0 ? `${p.variantCount > 1 ? "From " : ""}${formatNGN(p.minPriceNGN)}` : "No price"}
+                      {p.variantCount > 1 ? ` · ${p.variantCount} sizes` : ""}
+                      {p.isFeatured ? " · featured" : ""}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : null}
+
+      {!showGrid ? (
+      <div className="overflow-x-auto">
+        <table className="pill-rows w-full min-w-[700px] text-left font-sans text-sm text-ink">
+          <thead className="font-sans text-10px font-semibold uppercase tracking-[0.12em] text-text-light">
             <tr>
               <th className="w-10 p-3">
                 <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} aria-label="Select all on page" />
@@ -507,7 +615,7 @@ export function ProductsTable({
                 }}
                 onDragEnd={() => setDragId(null)}
                 className={cn(
-                  "border-b border-border transition-colors hover:bg-bg-page",
+                  "transition-colors",
                   pending && "opacity-60",
                   reorderMode && "cursor-grab active:cursor-grabbing",
                   dragId === p.id && "bg-sand/50",
@@ -524,27 +632,25 @@ export function ProductsTable({
                   )}
                 </td>
                 <td className="p-2">
-                  <div className="relative h-[52px] w-10 overflow-hidden rounded-sm border border-sand bg-canvas">
+                  <div className="relative h-[52px] w-10 overflow-hidden rounded-lg border border-sand bg-ivory">
                     {p.primaryImage ? (
                       <Image src={p.primaryImage} alt="" fill className="object-cover" sizes="40px" />
                     ) : null}
                   </div>
                 </td>
                 <td className="max-w-[200px] p-2">
-                  <Link href={`/admin/products/${p.id}/edit`} className="block font-medium text-charcoal hover:text-olive">
+                  <Link href={`/admin/products/${p.id}/edit`} className="block font-medium text-ink hover:underline">
                     {p.name}
                   </Link>
                   {!p.isPublished ? (
-                    <span className="mt-1 inline-block rounded-sm bg-sand px-2 py-0.5 font-sans text-10px uppercase tracking-wide text-choc">
-                      Draft
-                    </span>
+                    <span className="calm-tag mt-1">Draft</span>
                   ) : null}
                   {!p.isPublished && p.basePriceNGN === 0 ? (
-                    <span className="mt-1 inline-block rounded-sm bg-warning-soft px-2 py-0.5 text-10px text-warning">
-                      ⚠ Price needed
+                    <span className="calm-chip mt-1 !min-h-[22px] !text-11px" data-tone="wine">
+                      Price needed
                     </span>
                   ) : null}
-                  <span className="block truncate font-mono text-xs text-olive/80">{p.slug}</span>
+                  <span className="block truncate text-xs text-text-light">{p.slug}</span>
                 </td>
                 <td className="hidden p-2 text-xs md:table-cell">{p.category.replace(/_/g, " ")}</td>
                 <td className="hidden p-2 text-xs md:table-cell">{p.type}</td>
@@ -553,8 +659,8 @@ export function ProductsTable({
                 </td>
                 <td className="p-2 text-xs">
                   {p.variantCount > 1 ? (
-                    <Link href={`/admin/products/${p.id}/edit`} className="text-olive hover:underline">
-                      From {formatNGN(p.minPriceNGN)} — edit sizes
+                    <Link href={`/admin/products/${p.id}/edit`} className="text-nut hover:underline">
+                      From {formatNGN(p.minPriceNGN)} · edit sizes
                     </Link>
                   ) : p.minPriceNGN === 0 || p.basePriceNGN === 0 ? (
                     <input
@@ -568,7 +674,8 @@ export function ProductsTable({
                         }
                       }}
                       placeholder="₦ Set price"
-                      className="w-28 rounded-sm border border-warning/40 bg-warning-soft px-2 py-1 text-xs text-charcoal placeholder:text-warning"
+                      aria-label={`Price for ${p.name}`}
+                      className="w-28 rounded-full border border-warning/40 bg-warning-soft px-3 py-1.5 text-xs text-ink placeholder:text-warning"
                     />
                   ) : (
                     <span>{formatNGN(p.minPriceNGN)}</span>
@@ -599,20 +706,21 @@ export function ProductsTable({
                   />
                 </td>
                 <td className="p-2">
-                  <Link href={`/admin/products/${p.id}/edit`} className="text-olive hover:underline">
+                  <div className="flex flex-wrap gap-1.5">
+                  <Link href={`/admin/products/${p.id}/edit`} className={calmBtnSmall}>
                     Edit
                   </Link>
                   {!p.isPublished ? (
                     <Link
                       href={`/admin/products/${p.id}/edit?wizard=1`}
-                      className="ml-3 text-olive hover:underline"
+                      className={calmBtnSmall}
                     >
                       Continue
                     </Link>
                   ) : null}
                   <button
                     type="button"
-                    className="ml-3 text-olive hover:underline"
+                    className={calmBtnSmall}
                     onClick={() => {
                       void fetch(`/api/admin/products/${p.id}/duplicate`, { method: "POST" })
                         .then(async (r) => {
@@ -630,28 +738,30 @@ export function ProductsTable({
                   </button>
                   <button
                     type="button"
-                    className="ml-3 text-error hover:underline"
+                    className={`${calmBtnSmall} text-wine`}
                     onClick={() => void openDelete({ mode: "single", id: p.id, name: p.name })}
                   >
                     Delete
                   </button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      ) : null}
 
-      <div className="flex items-center justify-between text-sm text-text-light">
+      <div className="flex flex-wrap items-center justify-between gap-3 font-sans text-sm text-text-light">
         <span>
           Page {page} of {totalPages} · {total} products
         </span>
-        {needsPrice === "true" ? <span className="text-warning">Needs Price filter active</span> : null}
+        {needsPrice === "true" ? <span className="text-warning">Showing products that need a price</span> : null}
         <div className="flex gap-2">
           <button
             type="button"
             disabled={page <= 1}
-            className="rounded-sm border border-[#E8E8E4] px-3 py-1 disabled:opacity-40"
+            className={calmBtnSecondary}
             onClick={() => {
               const p = new URLSearchParams(params.toString());
               p.set("page", String(page - 1));
@@ -663,7 +773,7 @@ export function ProductsTable({
           <button
             type="button"
             disabled={page >= totalPages}
-            className="rounded-sm border border-[#E8E8E4] px-3 py-1 disabled:opacity-40"
+            className={calmBtnSecondary}
             onClick={() => {
               const p = new URLSearchParams(params.toString());
               p.set("page", String(page + 1));

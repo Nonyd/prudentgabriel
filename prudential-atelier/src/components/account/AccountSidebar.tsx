@@ -1,114 +1,93 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
-import clsx from "clsx";
 import type { LoyaltyTier } from "@prisma/client";
 import {
   ArrowLeft,
+  Bell,
   Calendar,
   Crown,
   Heart,
+  ImageIcon,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Package,
-  Ruler,
-  Settings,
-  Sparkles,
-  ImageIcon,
-  Users,
-  ShoppingBag,
   Receipt,
+  Ruler,
+  Scissors,
+  Settings,
+  ShoppingBag,
+  Sparkles,
+  Users,
 } from "lucide-react";
 import { TIER_LABELS } from "@/lib/loyalty";
-import { Logo } from "@/components/ui/Logo";
 
 type NavItem = {
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
+  /** Other paths that belong to this item. */
+  also?: string[];
+  /** For /account/orders: which tab this item opens. */
+  tab?: "bespoke" | "rtw";
   badge?: number;
 };
 
-const MY_ATELIER: NavItem[] = [
-  { href: "/account", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/account/orders", label: "My Commissions", icon: Package },
-  { href: "/account/orders", label: "Ready-to-Wear", icon: ShoppingBag },
-  { href: "/account/consultations", label: "Consultations", icon: Calendar },
-  { href: "/account/measurements", label: "Measurements", icon: Ruler },
-  { href: "/account/moodboards", label: "Moodboards", icon: ImageIcon },
+/** One quiet list, in the order she uses it. Spacers between the three kinds. */
+const GROUPS: NavItem[][] = [
+  [
+    { href: "/account", label: "Overview", icon: LayoutDashboard },
+    { href: "/account/orders?tab=bespoke", label: "My commissions", icon: Scissors, tab: "bespoke" },
+    { href: "/account/orders?tab=rtw", label: "Orders", icon: ShoppingBag, tab: "rtw" },
+    { href: "/account/consultations", label: "Consultations", icon: Calendar },
+    { href: "/account/measurements", label: "Measurements", icon: Ruler },
+    { href: "/account/style-profile", label: "Style profile", icon: Sparkles },
+    { href: "/account/moodboards", label: "Mood boards", icon: ImageIcon },
+  ],
+  [
+    { href: "/account/wishlist", label: "Wishlist", icon: Heart },
+    { href: "/account/loyalty", label: "Points and wallet", icon: Crown, also: ["/account/wallet"] },
+    { href: "/account/transactions", label: "Transactions", icon: Receipt },
+    { href: "/account/referrals", label: "Refer a friend", icon: Users, also: ["/account/referral"] },
+  ],
+  [
+    { href: "/account/addresses", label: "Addresses", icon: MapPin },
+    { href: "/account/notifications", label: "Notifications", icon: Bell },
+    { href: "/account/settings", label: "Settings", icon: Settings, also: ["/account/profile"] },
+  ],
 ];
 
-const MY_PERKS: NavItem[] = [
-  { href: "/account/loyalty", label: "Prudent Points", icon: Crown },
-  { href: "/account/transactions", label: "Transactions", icon: Receipt },
-  { href: "/account/wishlist", label: "Wishlist", icon: Heart },
-  { href: "/account/referrals", label: "Refer a Friend", icon: Users },
-];
-
-const MY_PROFILE: NavItem[] = [
-  { href: "/account/style-profile", label: "Style Profile", icon: Sparkles },
-  { href: "/account/settings", label: "Settings", icon: Settings },
-];
-
-const MOBILE_TABS = [
+const MOBILE_TABS: NavItem[] = [
   { href: "/account", label: "Home", icon: LayoutDashboard },
   { href: "/account/orders", label: "Orders", icon: Package },
-  { href: "/account/loyalty", label: "Prudent Points", icon: Crown },
+  { href: "/account/loyalty", label: "Points", icon: Crown, also: ["/account/wallet"] },
   { href: "/account/wishlist", label: "Wishlist", icon: Heart },
-  { href: "/account/settings", label: "Profile", icon: Settings },
+  { href: "/account/settings", label: "Profile", icon: Settings, also: ["/account/profile"] },
 ];
 
-const TIER_BADGE_STYLES: Record<LoyaltyTier, string> = {
-  BRONZE: "border-[#E0A070] text-[#E0A070]",
-  SILVER: "border-[#D8D8DC] text-[#D8D8DC]",
-  GOLD: "border-[#C9A84C] text-[#E8C96A]",
-  PLATINUM: "border-[#F0E6DC] text-[#F7F2EC]",
-};
+function pathOf(href: string): string {
+  return href.split("?")[0];
+}
 
-function NavSection({
-  title,
-  items,
-  pathname,
-}: {
-  title: string;
-  items: NavItem[];
-  pathname: string;
-}) {
-  return (
-    <div className="mb-7">
-      <p className="account-rail-label mb-2 px-4 font-sans uppercase">{title}</p>
-      <div className="flex flex-col gap-0.5">
-        {items.map(({ href, label, icon: Icon, badge }) => {
-          const active =
-            pathname === href || (href !== "/account" && pathname.startsWith(href));
-          return (
-            <Link
-              key={`${href}-${label}`}
-              href={href}
-              className={clsx(
-                "account-rail-link flex items-center gap-3 px-4 py-2.5 font-sans transition-colors duration-150",
-                active && "account-rail-link-active",
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span className="flex-1 tracking-wide">{label}</span>
-              {badge != null && badge > 0 ? (
-                <span className="rounded-full bg-[#c9a84c] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[#2a1a0e]">
-                  {badge}
-                </span>
-              ) : null}
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
+function isActive(item: NavItem, pathname: string, ordersTab: string | null): boolean {
+  const base = pathOf(item.href);
+  if (base === "/account") return pathname === "/account";
+  const paths = [base, ...(item.also ?? [])];
+  const onPath = paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (!onPath) return false;
+  if (!item.tab) return true;
+  // Inside a commission page: that is a commission.
+  if (pathname.startsWith("/account/orders/bespoke")) return item.tab === "bespoke";
+  // A ready-to-wear order page or review: Orders.
+  if (pathname !== "/account/orders") return item.tab === "rtw";
+  // The list itself: whichever tab the link asked for (none = commissions).
+  return (ordersTab ?? "bespoke") === item.tab;
 }
 
 export function AccountSidebar({
-  name,
   tier,
   points,
   activeOrders,
@@ -121,89 +100,98 @@ export function AccountSidebar({
   wishlistCount: number;
 }) {
   const pathname = usePathname();
-  const initials = name
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const searchParams = useSearchParams();
+  const ordersTab = searchParams.get("tab");
 
-  const atelierNav = MY_ATELIER.map((item) =>
-    item.label === "My Commissions" ? { ...item, badge: activeOrders } : item,
-  );
-  const perksNav = MY_PERKS.map((item) =>
-    item.href === "/account/wishlist" ? { ...item, badge: wishlistCount } : item,
+  const groups = GROUPS.map((group) =>
+    group.map((item) => {
+      if (item.tab === "bespoke") return { ...item, badge: activeOrders };
+      if (item.href === "/account/wishlist") return { ...item, badge: wishlistCount };
+      return item;
+    }),
   );
 
   return (
     <>
-      <aside className="account-rail hidden h-screen w-[248px] shrink-0 flex-col lg:flex">
-        <div className="border-b border-[var(--glass-edge)] px-6 py-5">
-          <Logo variant="dark" size="sm" themeAdaptive={false} />
-          <p className="mt-2 font-sans text-[13px] font-normal text-text-mid">
-            Atelier
-          </p>
-        </div>
+      <aside className="calm-account-nav hidden w-[232px] shrink-0 flex-col lg:flex">
+        <nav className="sticky top-0 flex max-h-screen flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 pt-7" aria-label="Account">
+          {groups.map((group, gi) => (
+            <ul key={gi} className="flex flex-col gap-px" role="list">
+              {group.map((item) => {
+                const { href, label, icon: Icon, badge } = item;
+                const active = isActive(item, pathname, ordersTab);
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      aria-current={active ? "page" : undefined}
+                      className="calm-account-nav-link"
+                    >
+                      <Icon className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden />
+                      <span className="flex-1">{label}</span>
+                      {badge != null && badge > 0 ? (
+                        <span className="calm-account-nav-badge" aria-label={`${badge} open`}>
+                          {badge}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ))}
 
-        <div className="border-b border-[var(--glass-edge)] px-6 py-6">
-          <div className="flex flex-col items-center text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#c9a84c] font-display text-xl text-[#2a1a0e]">
-              {initials}
-            </div>
-            <p className="mt-3 truncate font-display text-lg text-choc">{name}</p>
-            <span
-              className={clsx(
-                "mt-2 inline-flex items-center gap-1 rounded-full border bg-[#2a1a0e] px-2.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-[0.12em]",
-                TIER_BADGE_STYLES[tier],
-              )}
+          <div className="mt-auto space-y-3 pt-4">
+            <Link
+              href="/account/loyalty"
+              className="block rounded-[14px] border border-sand px-4 py-3 transition-colors hover:border-lightbr"
             >
-              ✦ {TIER_LABELS[tier]} Member
-            </span>
-            <p className="mt-2 font-sans text-xs font-medium text-text-mid">
-              {points.toLocaleString()} points
-            </p>
+              <span className="calm-account-label block">{TIER_LABELS[tier]} member</span>
+              <span className="mt-1 block font-display text-[22px] font-semibold leading-none text-choc dark:text-cream">
+                {points.toLocaleString()}
+                <span className="ml-1.5 font-sans text-[12px] font-normal text-text-mid">points</span>
+              </span>
+            </Link>
+            <div className="flex flex-col">
+              <Link
+                href="/rtw"
+                className="inline-flex min-h-[36px] items-center gap-2 px-3 font-sans text-[13px] text-text-mid transition-colors hover:text-choc"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                Back to shop
+              </Link>
+              <button
+                type="button"
+                onClick={() => void signOut({ callbackUrl: "/" })}
+                className="inline-flex min-h-[36px] items-center gap-2 px-3 text-left font-sans text-[13px] text-text-mid transition-colors hover:text-choc"
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                Log out
+              </button>
+            </div>
           </div>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto py-4">
-          <NavSection title="My Atelier" items={atelierNav} pathname={pathname} />
-          <NavSection title="My Perks" items={perksNav} pathname={pathname} />
-          <NavSection title="My Profile" items={MY_PROFILE} pathname={pathname} />
         </nav>
-
-        <div className="space-y-1 border-t border-[var(--glass-edge)] px-4 py-4">
-          <Link
-            href="/rtw"
-            className="flex items-center gap-2 px-2 py-2 font-sans text-[12px] font-medium text-text-mid transition-colors hover:text-choc"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Back to shop
-          </Link>
-          <button
-            type="button"
-            onClick={() => void signOut({ callbackUrl: "/" })}
-            className="flex w-full items-center gap-2 px-2 py-2 font-sans text-[12px] font-medium text-text-mid transition-colors hover:text-choc"
-          >
-            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Logout
-          </button>
-        </div>
       </aside>
 
-      <nav className="account-rail fixed bottom-0 left-0 right-0 z-40 flex h-[60px] border-t border-[var(--glass-edge)] lg:hidden">
-        {MOBILE_TABS.map(({ href, label, icon: Icon }) => {
-          const active =
-            pathname === href || (href !== "/account" && pathname.startsWith(href));
+      <nav
+        className="calm-account-tabbar fixed bottom-0 left-0 right-0 z-40 flex h-[64px] lg:hidden"
+        aria-label="Account"
+      >
+        {MOBILE_TABS.map((item) => {
+          const { href, label, icon: Icon } = item;
+          const active = isActive(item, pathname, null);
           return (
             <Link
               key={href}
               href={href}
-              className={clsx(
-                "flex flex-1 flex-col items-center justify-center gap-1 font-sans text-[10px] font-medium",
-                active ? "text-choc" : "text-text-mid",
-              )}
+              aria-current={active ? "page" : undefined}
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 font-sans text-[11px] font-medium ${
+                active ? "text-choc dark:text-cream" : "text-text-mid"
+              }`}
             >
-              <Icon className="h-5 w-5" strokeWidth={1.75} />
+              <span className="calm-account-tabdot">
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+              </span>
               {label}
             </Link>
           );

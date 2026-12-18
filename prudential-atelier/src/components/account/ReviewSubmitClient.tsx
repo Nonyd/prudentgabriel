@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { ArrowLeft, Check } from "lucide-react";
 import { StarRating } from "@/components/ui/StarRating";
 
 type ProductContext = {
@@ -82,116 +83,121 @@ export function ReviewSubmitClient({ context }: { context: ProductContext | Cons
     }
   }
 
+  const isProduct = context.kind === "product";
+  const fieldClass =
+    "mt-2 w-full rounded-[12px] border border-sand bg-input-bg px-4 py-3 font-sans text-[15px] text-ink outline-none focus:border-nut";
+
   if (done) {
     return (
-      <div className="mx-auto max-w-xl rounded-md border border-sand bg-bg-card px-8 py-12 text-center">
-        <p className="font-display text-2xl text-choc">✓ Thank you!</p>
-        <p className="mt-4 font-body text-sm text-text-mid">
+      <div className="calm-account-card mx-auto flex max-w-xl flex-col items-center px-8 py-12 text-center">
+        <span
+          className="calm-account-pop flex h-14 w-14 items-center justify-center rounded-full bg-[#2f5e3d] text-white"
+          aria-hidden
+        >
+          <Check className="h-7 w-7" strokeWidth={3} />
+        </span>
+        <h1 className="mt-4 font-display text-[30px] font-semibold text-[#2f5e3d] dark:text-cream">Thank you!</h1>
+        <p className="mt-2 font-sans text-[15px] text-text-mid">
           Your review has been submitted and will appear after approval.
         </p>
-        <Link href="/account" className="btn-primary mt-8 inline-flex px-6 py-3 text-[10px]">
-          Back to dashboard
+        <Link href="/account" className="calm-account-btn mt-7">
+          Back to your account
         </Link>
       </div>
     );
   }
 
-  if (context.kind === "consultation") {
-    return (
-      <form onSubmit={(e) => void handleSubmit(e)} className="mx-auto max-w-xl space-y-8">
-        <div>
-          <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-text-light">
-            How was your consultation?
-          </p>
-          <h1 className="mt-2 font-display text-[32px] text-choc">Share your experience</h1>
-        </div>
-
-        <div className="rounded-sm border border-sand bg-bg px-5 py-4">
-          <p className="font-sans text-[10px] uppercase tracking-[0.14em] text-text-light">Your consultation</p>
-          <p className="mt-1 font-body text-sm text-choc">{context.label}</p>
-          <p className="font-body text-xs text-text-mid">{context.dateLabel}</p>
-        </div>
-
-        <div>
-          <p className="font-sans text-sm text-text-mid">Your rating:</p>
-          <StarRating rating={rating} size="lg" variant="gold" interactive onChange={setRating} className="mt-2" />
-        </div>
-
-        <div>
-          <label htmlFor="review-body" className="font-sans text-sm text-text-mid">
-            Your experience:
-          </label>
-          <textarea
-            id="review-body"
-            value={body}
-            onChange={(e) => setBody(e.target.value.slice(0, maxBody))}
-            rows={4}
-            className="mt-2 w-full rounded-sm border border-sand bg-input-bg px-4 py-3 font-body text-sm text-choc outline-none focus:border-nut"
-          />
-          <p className="mt-1 font-body text-xs text-text-light">{body.length} / {maxBody}</p>
-        </div>
-
-        <button type="submit" disabled={submitting} className="btn-primary px-8 py-3 text-[10px] disabled:opacity-60">
-          {submitting ? "Submitting…" : "Submit →"}
-        </button>
-      </form>
-    );
-  }
-
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="mx-auto max-w-3xl">
-      <div className="grid gap-8 md:grid-cols-[240px_1fr]">
-        {context.productImage ? (
-          <div className="relative aspect-[3/4] overflow-hidden rounded-md border border-sand">
-            <Image src={context.productImage} alt={context.productName} fill className="object-cover" sizes="240px" />
-          </div>
-        ) : (
-          <div className="flex aspect-[3/4] items-center justify-center rounded-md border border-sand bg-bg font-body text-sm text-text-light">
-            {context.productName}
-          </div>
-        )}
+    <form onSubmit={(e) => void handleSubmit(e)} className="mx-auto flex max-w-6xl flex-col gap-5">
+      <Link
+        href={isProduct ? "/account/orders?tab=rtw" : "/account/consultations"}
+        className="calm-account-back self-start"
+      >
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        {isProduct ? "Orders" : "Consultations"}
+      </Link>
 
-        <div className="space-y-6">
-          <div>
-            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-text-light">Your review</p>
-            <h1 className="mt-2 font-display text-[32px] text-choc">{context.productName}</h1>
-          </div>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end">
+        <div className="min-w-0 flex-1">
+          <h1 className="calm-account-title">
+            {isProduct ? `Review your ${context.productName}` : "Share your experience"}
+          </h1>
+          <p className="calm-account-lede">
+            {isProduct ? "Your words help the next client choose." : "How was your consultation?"}
+          </p>
+        </div>
+      </header>
 
-          <div>
-            <p className="font-sans text-sm text-text-mid">Your rating:</p>
-            <StarRating rating={rating} size="lg" variant="gold" interactive onChange={setRating} className="mt-2" />
-          </div>
-
-          <div>
-            <label htmlFor="review-title" className="font-sans text-sm text-text-mid">
-              Title (optional):
-            </label>
-            <input
-              id="review-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value.slice(0, 80))}
-              className="mt-2 w-full rounded-sm border border-sand bg-input-bg px-4 py-2 font-body text-sm text-choc outline-none focus:border-nut"
-            />
-          </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+        <section className="calm-account-card flex flex-col gap-5 px-5 py-6 sm:px-7">
+          <h2 className="calm-account-h2">How was it?</h2>
 
           <div>
-            <label htmlFor="review-body-product" className="font-sans text-sm text-text-mid">
-              Your review:
+            <p id="review-rating-label" className="font-sans text-[14px] font-medium text-ink">
+              Your rating
+            </p>
+            <div role="group" aria-labelledby="review-rating-label">
+              <StarRating rating={rating} size="lg" variant="gold" interactive onChange={setRating} className="mt-2" />
+            </div>
+          </div>
+
+          {isProduct ? (
+            <div>
+              <label htmlFor="review-title" className="font-sans text-[14px] font-medium text-ink">
+                Title <span className="font-normal text-text-mid">(optional)</span>
+              </label>
+              <input
+                id="review-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value.slice(0, 80))}
+                className={fieldClass}
+              />
+            </div>
+          ) : null}
+
+          <div>
+            <label htmlFor="review-body" className="font-sans text-[14px] font-medium text-ink">
+              {isProduct ? "Your review" : "Your experience"}
             </label>
             <textarea
-              id="review-body-product"
+              id="review-body"
               value={body}
               onChange={(e) => setBody(e.target.value.slice(0, maxBody))}
-              rows={5}
-              className="mt-2 w-full rounded-sm border border-sand bg-input-bg px-4 py-3 font-body text-sm text-choc outline-none focus:border-nut"
+              rows={isProduct ? 5 : 4}
+              className={fieldClass}
             />
-            <p className="mt-1 font-body text-xs text-text-light">{body.length} / {maxBody}</p>
+            <p className="mt-1 font-sans text-xs text-text-light">
+              {body.length} / {maxBody} · at least {minBody} characters
+            </p>
           </div>
 
-          <button type="submit" disabled={submitting} className="btn-primary px-8 py-3 text-[10px] disabled:opacity-60">
-            {submitting ? "Submitting…" : "Submit review →"}
-          </button>
-        </div>
+          <div>
+            <button type="submit" disabled={submitting} className="calm-account-btn">
+              {submitting ? "Sending…" : isProduct ? "Send review" : "Send"}
+            </button>
+          </div>
+        </section>
+
+        <aside className="calm-account-card flex flex-col gap-3 px-5 py-5">
+          <h2 className="calm-account-h2">{isProduct ? "The piece" : "Your consultation"}</h2>
+          {context.kind === "product" ? (
+            <>
+              {context.productImage ? (
+                <div className="relative aspect-[3/4] overflow-hidden rounded-[12px]">
+                  <Image src={context.productImage} alt={context.productName} fill className="object-cover" sizes="300px" />
+                </div>
+              ) : (
+                <div className="calm-account-swatch aspect-[3/4] rounded-[12px]" aria-hidden />
+              )}
+              <p className="font-sans text-[15px] text-ink">{context.productName}</p>
+            </>
+          ) : (
+            <div className="calm-account-inset px-4 py-3">
+              <p className="font-sans text-[15px] text-ink">{context.label}</p>
+              <p className="mt-0.5 font-sans text-[13px] text-text-mid">{context.dateLabel}</p>
+            </div>
+          )}
+        </aside>
       </div>
     </form>
   );

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { format } from "date-fns";
 import { prisma } from "@/lib/prisma";
+import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
 import { ApplicationDetailClient } from "@/components/admin/careers/ApplicationDetailClient";
 
 export default async function AdminCareersApplicationDetailPage({
@@ -19,15 +19,22 @@ export default async function AdminCareersApplicationDetailPage({
   });
   if (!application) notFound();
 
+  const statusLabel = application.status.charAt(0) + application.status.slice(1).toLowerCase();
+  const statusTone =
+    application.status === "HIRED" ? "done" : application.status === "REJECTED" ? "wine" : "needs";
+
   return (
-    <div>
-      <Link href="/admin/careers/applications" className="font-body text-sm text-olive hover:underline">
-        ← All applications
-      </Link>
-      <h1 className="mt-4 font-display text-2xl text-ink">Application — {application.job.title}</h1>
-      <p className="mt-1 font-body text-sm text-charcoal-mid">
-        Submitted {format(new Date(application.createdAt), "MMMM d, yyyy")}
-      </p>
+    <div className="space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/careers/applications", label: "Applications" }}
+        title={application.fullName}
+        subtitle={`${application.job.title} · applied ${format(new Date(application.createdAt), "d MMMM yyyy")}`}
+        status={
+          <span className="calm-chip" data-tone={statusTone}>
+            {statusLabel}
+          </span>
+        }
+      />
       <ApplicationDetailClient application={application} />
     </div>
   );

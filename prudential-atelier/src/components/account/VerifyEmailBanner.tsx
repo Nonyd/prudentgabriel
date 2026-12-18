@@ -22,8 +22,11 @@ export function VerifyEmailBanner({ email }: { email: string }) {
   }
 
   return (
-    <div role="status" className="mb-6 border border-gold/40 bg-gold/10 px-5 py-4">
-      <p className="font-body text-sm leading-6 text-charcoal">
+    <div
+      role="status"
+      className="calm-account-card mx-auto mb-6 max-w-6xl border-l-[3px] !border-l-[#c9a84c] px-5 py-4 md:px-6"
+    >
+      <p className="font-sans text-[14px] leading-6 text-ink dark:text-cream">
         <strong className="font-medium">Please confirm your email.</strong> We sent a link to{" "}
         <span className="break-all">{email}</span>. Until you confirm it, consultations, commissions and chats the
         atelier filed under this email before you signed up stay hidden here.
@@ -33,14 +36,14 @@ export function VerifyEmailBanner({ email }: { email: string }) {
           type="button"
           onClick={() => void resend()}
           disabled={state === "sending" || state === "sent"}
-          className="font-label text-[11px] uppercase tracking-[0.14em] text-choc underline underline-offset-4 disabled:opacity-60"
+          className="calm-account-btn-ghost min-h-[40px] px-4 text-[14px] disabled:opacity-60"
         >
           {state === "sending" ? "Sending…" : state === "sent" ? "Link sent" : "Send a new link"}
         </button>
         {state === "sent" ? (
-          <span className="font-body text-xs text-charcoal-mid">Check your inbox, and the spam folder.</span>
+          <span className="font-sans text-[13px] text-text-mid">Check your inbox, and the spam folder.</span>
         ) : null}
-        {message ? <span className="font-body text-xs text-error">{message}</span> : null}
+        {message ? <span className="font-sans text-[13px] text-error">{message}</span> : null}
       </div>
     </div>
   );

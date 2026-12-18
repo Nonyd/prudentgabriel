@@ -29,11 +29,11 @@ function formatWhen(iso: string | null | undefined): string {
   });
 }
 
-function statusClass(status: string): string {
-  if (status === "SENT") return "text-success";
-  if (status === "DEAD") return "text-error";
-  if (status === "FAILED" || status === "SENDING") return "text-warning";
-  return "text-text-mid";
+function statusTone(status: string): "done" | "needs" | "wine" | "neutral" {
+  if (status === "SENT") return "done";
+  if (status === "DEAD") return "wine";
+  if (status === "FAILED" || status === "SENDING" || status === "QUEUED") return "needs";
+  return "neutral";
 }
 
 /** Resend's webhook writes these prefixes when a sent message later fails to arrive. */
@@ -119,18 +119,18 @@ export function EmailOutboxClient() {
   }
 
   return (
-    <div className="mt-6">
+    <div>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <p className="font-body text-13px text-ink">
-          DEAD{" "}
-          <span className="ml-1 inline-flex min-w-[1.5rem] justify-center rounded-full bg-error-soft px-2 py-0.5 text-12px text-error">
+        <p className="flex min-h-[40px] items-center gap-2 font-sans text-sm text-ink">
+          Need a person
+          <span className="calm-chip" data-tone={deadCount ? "wine" : "done"}>
             {deadCount}
           </span>
         </p>
-        <label className="font-body text-12px text-text-mid">
+        <label className="flex flex-col gap-1 font-sans text-xs text-text-mid">
           Status
           <select
-            className="ml-2 border border-border bg-white px-2 py-1 text-13px"
+            className="h-10 rounded-full border border-sand/70 bg-bg-card px-4 text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
@@ -142,18 +142,18 @@ export function EmailOutboxClient() {
             ))}
           </select>
         </label>
-        <label className="font-body text-12px text-text-mid">
+        <label className="flex flex-col gap-1 font-sans text-xs text-text-mid">
           Template
           <input
-            className="ml-2 border border-border px-2 py-1 text-13px"
+            className="h-10 rounded-full border border-sand/70 bg-bg-card px-4 text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
             value={template}
             onChange={(e) => setTemplate(e.target.value)}
           />
         </label>
-        <label className="font-body text-12px text-text-mid">
+        <label className="flex flex-col gap-1 font-sans text-xs text-text-mid">
           Recipient
           <input
-            className="ml-2 border border-border px-2 py-1 text-13px"
+            className="h-10 rounded-full border border-sand/70 bg-bg-card px-4 text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
             value={to}
             onChange={(e) => setTo(e.target.value)}
           />
@@ -161,12 +161,12 @@ export function EmailOutboxClient() {
       </div>
 
       {loading ? (
-        <p className="font-body text-13px text-text-mid">Loading…</p>
+        <p className="font-sans text-13px text-text-mid">Loading…</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="pill-rows w-full min-w-[720px] text-left font-body text-13px">
+        <div className="card-surface overflow-x-auto rounded-2xl px-2">
+          <table className="pill-rows w-full min-w-[820px] text-left font-sans text-13px">
             <thead>
-              <tr className="border-b border-border text-text-mid">
+              <tr className="text-11px uppercase tracking-[0.14em] text-text-light">
                 <th className="py-2 pr-3 font-medium">Status</th>
                 <th className="py-2 pr-3 font-medium">To</th>
                 <th className="py-2 pr-3 font-medium">Template</th>
@@ -178,8 +178,12 @@ export function EmailOutboxClient() {
             </thead>
             <tbody>
               {items.map((row) => (
-                <tr key={row.id} className="border-b border-[#F0E6DC]">
-                  <td className={`py-2 pr-3 ${statusClass(row.status)}`}>{statusLabel(row)}</td>
+                <tr key={row.id} >
+                  <td className="py-2 pr-3">
+                    <span className="calm-chip" data-tone={statusTone(row.status)}>
+                      {statusLabel(row)}
+                    </span>
+                  </td>
                   <td className="py-2 pr-3">{row.to}</td>
                   <td className="py-2 pr-3">{row.template}</td>
                   <td className="py-2 pr-3">
@@ -188,10 +192,10 @@ export function EmailOutboxClient() {
                   <td className="py-2 pr-3">{row.provider ?? "—"}</td>
                   <td className="py-2 pr-3">{formatWhen(row.createdAt)}</td>
                   <td className="py-2">
-                    <button className="mr-2 text-olive underline" type="button" onClick={() => void openPreview(row.id)}>
+                    <button className="mr-1 inline-flex min-h-[32px] items-center rounded-full px-3 text-choc hover:bg-sand/30" type="button" onClick={() => void openPreview(row.id)}>
                       Preview
                     </button>
-                    <button className="text-olive underline" type="button" onClick={() => openResend(row)}>
+                    <button className="inline-flex min-h-[32px] items-center rounded-full border border-sand/70 px-3 text-choc hover:border-lightbr" type="button" onClick={() => openResend(row)}>
                       Resend
                     </button>
                     {row.lastError ? (
@@ -211,14 +215,14 @@ export function EmailOutboxClient() {
           onClick={() => !resending && setResendFor(null)}
         >
           <form
-            className="w-full max-w-md bg-white p-5 font-body text-13px"
+            className="w-full max-w-md rounded-2xl bg-bg-card p-6 font-sans text-13px shadow-xl"
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               void resend();
             }}
           >
-            <p className="font-display text-lg">Resend email</p>
+            <p className="font-display text-2xl font-semibold text-choc">Resend email</p>
             <p className="mt-1 text-text-mid">{resendFor.subject}</p>
             {resendFor.lastError ? (
               <p className="mt-3 border-l-2 border-error pl-2 text-12px text-error">{resendFor.lastError}</p>
@@ -226,7 +230,7 @@ export function EmailOutboxClient() {
             <label className="mt-4 block text-12px text-text-mid">
               Recipient
               <input
-                className="mt-1 block w-full border border-border px-2 py-1.5 text-13px text-ink"
+                className="mt-1 block h-10 w-full rounded-xl border border-sand/70 bg-bg-card px-3 text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
                 value={resendTo}
                 onChange={(e) => setResendTo(e.target.value)}
                 autoFocus
@@ -238,7 +242,7 @@ export function EmailOutboxClient() {
             </p>
             <div className="mt-4 flex justify-end gap-3">
               <button
-                className="text-13px underline disabled:opacity-50"
+                className="inline-flex min-h-[40px] items-center rounded-full px-4 text-sm text-text-mid hover:bg-sand/30 disabled:opacity-50"
                 type="button"
                 disabled={resending}
                 onClick={() => setResendFor(null)}
@@ -246,7 +250,7 @@ export function EmailOutboxClient() {
                 Cancel
               </button>
               <button
-                className="bg-ink px-3 py-1.5 text-13px text-white disabled:opacity-50"
+                className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 text-sm font-medium text-ivory hover:bg-nut disabled:opacity-50"
                 type="submit"
                 disabled={resending || !resendTo.trim()}
               >
@@ -259,16 +263,16 @@ export function EmailOutboxClient() {
 
       {preview ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setPreview(null)}>
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-auto bg-white p-4" onClick={(e) => e.stopPropagation()}>
-            <p className="mb-3 font-display text-lg">{preview.subject}</p>
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl bg-bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <p className="mb-3 font-display text-2xl font-semibold text-choc">{preview.subject}</p>
             <iframe
               title="Email preview"
               // Stored mail can carry text from public forms: render it with no script and no same-origin access.
               sandbox=""
-              className="h-[70vh] w-full border border-border"
+              className="h-[70vh] w-full rounded-xl border border-sand/60 bg-white"
               srcDoc={preview.html}
             />
-            <button className="mt-3 text-13px underline" type="button" onClick={() => setPreview(null)}>
+            <button className="mt-3 inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 text-sm text-ink hover:border-lightbr" type="button" onClick={() => setPreview(null)}>
               Close
             </button>
           </div>

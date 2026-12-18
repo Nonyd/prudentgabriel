@@ -11,15 +11,17 @@ export default async function AdminConsultationEnquiriesPage({
 }) {
   const sp = (await searchParams) ?? {};
   return (
-    <div>
-      <h1 className="admin-heading-pill glass-1 glass-pill font-display text-2xl text-ink">Consultation enquiries</h1>
-      <p className="mt-1 font-body text-13px text-text-mid">
+    <div className="space-y-6">
+      <div>
+      <h1 className="font-display text-ink">Enquiries</h1>
+      <p className="calm-ops-sub max-w-2xl">
         Every consultation starts here. Approving emails the client a booking link;{" "}
-        <Link href="/admin/consultations" className="underline">
+        <Link href="/admin/consultations" className="underline underline-offset-2 hover:text-ink">
           bookings
         </Link>{" "}
         appear once she has proposed dates and paid.
       </p>
+      </div>
       <ConsultationEnquiryQueue openId={sp.open ?? null} />
     </div>
   );

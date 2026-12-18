@@ -65,7 +65,7 @@ export function LoyaltySettingsClient() {
   }, [load]);
 
   if (!data) {
-    return <p className="font-body text-sm text-text-mid">Loading…</p>;
+    return <p className="font-sans text-sm text-text-mid">Loading…</p>;
   }
 
   const nextRate = Number.parseFloat(rate);
@@ -106,23 +106,23 @@ export function LoyaltySettingsClient() {
     <div className="space-y-8">
       <LoyaltyTiersAdmin />
 
-      <div className="rounded-sm border border-sand bg-canvas p-6">
-        <h2 className="font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid">
+      <div className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">
           Prudent Points liability
         </h2>
         <p className="mt-3 font-display text-3xl text-choc">{naira(data.liabilityNGN)}</p>
-        <p className="mt-1 font-body text-sm text-text-mid">
+        <p className="mt-1 font-sans text-sm text-text-mid">
           {data.outstandingPoints.toLocaleString()} points outstanding × {naira(data.rateNGN)} each. This is a
           balance-sheet liability. Each award expires after {data.expiryMonths} months.
         </p>
-        <p className="mt-4 font-body text-sm text-choc">{data.copy}</p>
+        <p className="mt-4 font-sans text-sm text-choc">{data.copy}</p>
       </div>
 
-      <div className="rounded-sm border border-sand bg-canvas p-6">
-        <h2 className="font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid">
+      <div className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">
           Point value
         </h2>
-        <label className="mt-4 block font-body text-xs text-charcoal">Naira worth of one point</label>
+        <label className="mt-4 block font-sans text-xs text-ink">Naira worth of one point</label>
         <input
           type="number"
           min={0.01}
@@ -132,10 +132,10 @@ export function LoyaltySettingsClient() {
             setRate(e.target.value);
             setConfirmRate(false);
           }}
-          className="mt-1.5 w-full max-w-xs border border-sand bg-ivory px-3 py-2 font-body text-sm"
+          className="mt-1.5 w-full max-w-xs rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
         />
         {rateChanging ? (
-          <div className="mt-4 border border-[#92660A] bg-[#92660A]/10 p-4 font-body text-sm text-choc">
+          <div className="mt-4 border border-[#92660A] bg-[#92660A]/10 p-4 font-sans text-sm text-choc">
             <p className="font-medium">Changing this rate revalues every outstanding balance.</p>
             <p className="mt-2">
               {data.outstandingPoints.toLocaleString()} points × {naira(nextRate)} ={" "}
@@ -148,36 +148,36 @@ export function LoyaltySettingsClient() {
           </div>
         ) : null}
 
-        <label className="mt-6 block font-body text-xs text-charcoal">Minimum redemption (points)</label>
+        <label className="mt-6 block font-sans text-xs text-ink">Minimum redemption (points)</label>
         <input
           type="number"
           min={0}
           step="1"
           value={minRedemption}
           onChange={(e) => setMinRedemption(e.target.value)}
-          className="mt-1.5 w-full max-w-xs border border-sand bg-ivory px-3 py-2 font-body text-sm"
+          className="mt-1.5 w-full max-w-xs rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
         />
-        <p className="mt-1 font-body text-12px text-text-mid">
+        <p className="mt-1 font-sans text-12px text-text-mid">
           Stops small checkouts. Points still cannot cover shipping. There is no maximum — points may cover 100% of
           the garment.
         </p>
 
-        <label className="mt-6 block font-body text-xs text-charcoal">Expiry (months from each award)</label>
+        <label className="mt-6 block font-sans text-xs text-ink">Expiry (months from each award)</label>
         <input
           type="number"
           min={1}
           step="1"
           value={expiryMonths}
           onChange={(e) => setExpiryMonths(e.target.value)}
-          className="mt-1.5 w-full max-w-xs border border-sand bg-ivory px-3 py-2 font-body text-sm"
+          className="mt-1.5 w-full max-w-xs rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
         />
       </div>
 
-      <div className="rounded-sm border border-sand bg-canvas p-6">
-        <h2 className="font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid">
+      <div className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">
           Earning — what the rules cost in garments
         </h2>
-        <p className="mt-2 font-body text-sm text-text-mid">
+        <p className="mt-2 font-sans text-sm text-text-mid">
           Unlimited redemption means every earning rule is a commitment of inventory. A {naira(data.sampleGarmentNGN)}{" "}
           dress at the current rate:
         </p>
@@ -185,8 +185,8 @@ export function LoyaltySettingsClient() {
           {rules.map((r) => (
             <div key={r.action} className="border-t border-sand pt-4 first:border-0 first:pt-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-body text-sm text-choc">{r.label}</p>
-                <label className="flex items-center gap-2 font-body text-xs text-text-mid">
+                <p className="font-sans text-sm text-choc">{r.label}</p>
+                <label className="flex items-center gap-2 font-sans text-xs text-text-mid">
                   <input
                     type="checkbox"
                     checked={r.isActive}
@@ -201,7 +201,7 @@ export function LoyaltySettingsClient() {
               </div>
               <div className="mt-2 flex flex-wrap items-end gap-4">
                 <div>
-                  <label className="font-body text-xs text-charcoal">Points</label>
+                  <label className="font-sans text-xs text-ink">Points</label>
                   <input
                     type="number"
                     min={0}
@@ -214,16 +214,16 @@ export function LoyaltySettingsClient() {
                         ),
                       )
                     }
-                    className="mt-1 block w-28 border border-sand bg-ivory px-3 py-2 font-body text-sm"
+                    className="mt-1 block w-28 border border-sand bg-ivory px-3 py-2 font-sans text-sm"
                   />
                 </div>
-                <p className="mb-2 font-body text-sm text-text-mid">
+                <p className="mb-2 font-sans text-sm text-text-mid">
                   = {r.action === "ATELIER_PER_100" ? `${r.points}% back` : naira(r.nairaEach)}
                   {r.referralsForSample != null
                     ? ` · ${r.referralsForSample} first paid referrals for a ${naira(data.sampleGarmentNGN)} dress`
                     : ""}
                 </p>
-                {r.spendNote ? <p className="font-body text-xs text-text-mid">{r.spendNote}</p> : null}
+                {r.spendNote ? <p className="font-sans text-xs text-text-mid">{r.spendNote}</p> : null}
               </div>
             </div>
           ))}
@@ -234,17 +234,17 @@ export function LoyaltySettingsClient() {
         type="button"
         disabled={saving}
         onClick={() => void save()}
-        className="h-10 w-full bg-[#37392d] font-body text-11px font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50"
+        className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut w-full disabled:opacity-50 sm:w-auto"
       >
         {saving ? "Saving…" : confirmRate ? "Confirm rate change" : "Save Prudent Points"}
       </button>
 
       {data.history.length > 0 ? (
-        <div className="rounded-sm border border-sand bg-canvas p-6">
-          <h2 className="font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid">
+        <div className="card-surface rounded-2xl p-5 sm:p-6">
+          <h2 className="font-display text-2xl font-semibold leading-tight text-choc">
             Rate history
           </h2>
-          <ul className="mt-4 space-y-2 font-body text-sm text-charcoal">
+          <ul className="mt-4 space-y-2 font-sans text-sm text-ink">
             {data.history.map((h) => (
               <li key={h.id} className="flex flex-wrap justify-between gap-2 border-b border-sand/60 py-2">
                 <span>

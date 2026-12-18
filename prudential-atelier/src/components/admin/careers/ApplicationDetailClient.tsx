@@ -5,6 +5,8 @@ import { format } from "date-fns";
 import { useRouter } from "next/navigation";
 import type { ApplicationEmail, ApplicationStatus, JobApplication, JobPosting } from "@prisma/client";
 import toast from "react-hot-toast";
+import { FileText, Send } from "lucide-react";
+import { CalmSection, calmPill } from "@/components/admin/calm-house/CalmHouse";
 import { parseCustomFields, type CustomResponses } from "@/lib/job-custom-fields";
 
 type ApplicationDetail = JobApplication & {
@@ -79,158 +81,186 @@ export function ApplicationDetailClient({ application }: { application: Applicat
     }
   }
 
+  const docs = [
+    { href: application.cvUrl, label: "CV" },
+    { href: application.portfolioUrl, label: "Portfolio" },
+    { href: application.schoolItLetter, label: "IT letter" },
+    { href: application.schoolIdCard, label: "School ID" },
+  ].filter((d): d is { href: string; label: string } => Boolean(d.href));
+
   return (
-    <div className="mt-6 space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-sm border border-sand bg-canvas p-5">
-          <p className="font-label text-11px uppercase tracking-wide text-text-light">Applicant</p>
-          <p className="mt-2 font-display text-xl text-ink">{application.fullName}</p>
-          <p className="font-body text-sm text-charcoal-mid">{application.email}</p>
-          <p className="font-body text-sm text-charcoal-mid">{application.phone}</p>
-          {application.yearsOfExp != null ? (
-            <p className="mt-2 font-body text-sm">{application.yearsOfExp}+ years experience</p>
-          ) : null}
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      <div className="min-w-0 space-y-4">
+        <CalmSection title="Contact">
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <div>
+              <dt className="font-sans text-xs text-text-mid">Email</dt>
+              <dd className="font-sans text-sm text-ink">
+                <a href={`mailto:${application.email}`} className="hover:underline">
+                  {application.email}
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt className="font-sans text-xs text-text-mid">Phone</dt>
+              <dd className="font-sans text-sm text-ink">{application.phone || "—"}</dd>
+            </div>
+            {application.yearsOfExp != null ? (
+              <div>
+                <dt className="font-sans text-xs text-text-mid">Experience</dt>
+                <dd className="font-sans text-sm text-ink">{application.yearsOfExp}+ years</dd>
+              </div>
+            ) : null}
+          </dl>
           {application.isPFAApplication && application.pfaVerified ? (
-            <div className="mt-4 rounded-sm bg-success-soft p-3 font-body text-sm text-success">
-              PFA Verified ✓
-              <br />
-              {application.pfaRegNumber}
-              <br />
-              {application.pfaStudentName} · {application.pfaCourse} · Y{application.pfaYear}
-              {application.universityName ? <br /> : null}
-              {application.universityName ? `University: ${application.universityName}` : null}
+            <div className="mt-4 rounded-xl bg-success-soft p-3 font-sans text-sm text-success">
+              <p className="font-medium">PFA verified</p>
+              <p>{application.pfaRegNumber}</p>
+              <p>
+                {application.pfaStudentName} · {application.pfaCourse} · Y{application.pfaYear}
+              </p>
+              {application.universityName ? <p>University: {application.universityName}</p> : null}
             </div>
           ) : null}
-        </div>
+        </CalmSection>
 
-        <div className="rounded-sm border border-sand bg-canvas p-5 space-y-4">
-          <div>
-            <label className="font-label text-11px uppercase tracking-wide text-text-light">Status</label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
-              className="mt-2 w-full rounded-sm border border-sand px-3 py-2 font-body text-sm"
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
+        {docs.length > 0 ? (
+          <CalmSection title="Their work">
+            <div className="flex flex-wrap gap-2">
+              {docs.map((d) => (
+                <a key={d.label} href={d.href} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-choc transition-colors hover:border-lightbr">
+                  <FileText className="h-4 w-4" aria-hidden />
+                  {d.label}
+                </a>
               ))}
-            </select>
-            <label className="mt-2 flex items-center gap-2 font-body text-xs">
-              <input type="checkbox" checked={sendStatusEmail} onChange={(e) => setSendStatusEmail(e.target.checked)} />
-              Send status email to applicant
-            </label>
-          </div>
-          <div>
-            <label className="font-label text-11px uppercase tracking-wide text-text-light">Admin notes</label>
-            <textarea
-              value={adminNotes}
-              onChange={(e) => setAdminNotes(e.target.value)}
-              rows={4}
-              className="mt-2 w-full rounded-sm border border-sand px-3 py-2 font-body text-sm"
-            />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void saveStatus()}
-              className="mt-2 rounded-sm bg-olive px-3 py-1.5 font-body text-xs text-white"
-            >
-              Save
-            </button>
-          </div>
-          <div>
-            <p className="font-label text-11px uppercase tracking-wide text-text-light">Send email</p>
-            <input
-              value={emailSubject}
-              onChange={(e) => setEmailSubject(e.target.value)}
-              placeholder="Subject"
-              className="mt-2 w-full rounded-sm border border-sand px-3 py-2 font-body text-sm"
-            />
-            <textarea
-              value={emailBody}
-              onChange={(e) => setEmailBody(e.target.value)}
-              rows={4}
-              placeholder="Message"
-              className="mt-2 w-full rounded-sm border border-sand px-3 py-2 font-body text-sm"
-            />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void sendEmail()}
-              className="mt-2 rounded-sm border border-choc px-3 py-1.5 font-body text-xs text-choc"
-            >
-              Send email →
-            </button>
-          </div>
-        </div>
+            </div>
+          </CalmSection>
+        ) : null}
+
+        {application.coverLetter ? (
+          <CalmSection title="Cover letter">
+            <p className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink">{application.coverLetter}</p>
+          </CalmSection>
+        ) : null}
+
+        {customFields.length > 0 ? (
+          <CalmSection title="Answers">
+            <dl>
+              {customFields
+                .filter((f) => f.type !== "section_heading")
+                .map((f) => (
+                  <div
+                    key={f.id}
+                    className="flex flex-col gap-1 border-t border-sand/50 py-3 first:border-t-0 sm:flex-row sm:justify-between sm:gap-6"
+                  >
+                    <dt className="font-sans text-sm text-text-mid">{f.label}</dt>
+                    <dd className="font-sans text-sm text-ink sm:max-w-[60%] sm:text-right">
+                      {Array.isArray(responses[f.id])
+                        ? (responses[f.id] as string[]).join(", ")
+                        : String(responses[f.id] ?? "—")}
+                    </dd>
+                  </div>
+                ))}
+            </dl>
+          </CalmSection>
+        ) : null}
+
+        {application.emailsSent.length > 0 ? (
+          <CalmSection title="History">
+            <ul>
+              {application.emailsSent.map((e) => (
+                <li
+                  key={e.id}
+                  className="flex justify-between gap-4 border-t border-sand/50 py-3 font-sans text-sm first:border-t-0"
+                >
+                  <span className="text-ink">{e.subject}</span>
+                  <span className="shrink-0 text-text-mid">{format(new Date(e.sentAt), "d MMM yyyy, HH:mm")}</span>
+                </li>
+              ))}
+            </ul>
+          </CalmSection>
+        ) : null}
       </div>
 
-      {application.coverLetter ? (
-        <section className="rounded-sm border border-sand bg-canvas p-5">
-          <p className="font-label text-11px uppercase tracking-wide text-text-light">Cover letter</p>
-          <p className="mt-2 whitespace-pre-wrap font-body text-sm text-charcoal">{application.coverLetter}</p>
-        </section>
-      ) : null}
-
-      <section className="rounded-sm border border-sand bg-canvas p-5">
-        <p className="font-label text-11px uppercase tracking-wide text-text-light">Documents</p>
-        <div className="mt-3 flex flex-wrap gap-4">
-          {application.cvUrl ? (
-            <a href={application.cvUrl} target="_blank" rel="noreferrer" className="font-body text-sm text-olive hover:underline">
-              📄 Download CV
-            </a>
-          ) : null}
-          {application.portfolioUrl ? (
-            <a href={application.portfolioUrl} target="_blank" rel="noreferrer" className="font-body text-sm text-olive hover:underline">
-              📄 Download Portfolio
-            </a>
-          ) : null}
-          {application.schoolItLetter ? (
-            <a href={application.schoolItLetter} target="_blank" rel="noreferrer" className="font-body text-sm text-olive hover:underline">
-              📄 IT Letter
-            </a>
-          ) : null}
-          {application.schoolIdCard ? (
-            <a href={application.schoolIdCard} target="_blank" rel="noreferrer" className="font-body text-sm text-olive hover:underline">
-              📄 School ID
-            </a>
-          ) : null}
-        </div>
-      </section>
-
-      {customFields.length > 0 ? (
-        <section className="rounded-sm border border-sand bg-canvas p-5">
-          <p className="font-label text-11px uppercase tracking-wide text-text-light">Custom field responses</p>
-          <dl className="mt-3 space-y-2">
-            {customFields
-              .filter((f) => f.type !== "section_heading")
-              .map((f) => (
-                <div key={f.id}>
-                  <dt className="font-body text-xs text-charcoal-mid">{f.label}</dt>
-                  <dd className="font-body text-sm text-charcoal">
-                    {Array.isArray(responses[f.id])
-                      ? (responses[f.id] as string[]).join(", ")
-                      : String(responses[f.id] ?? "—")}
-                  </dd>
-                </div>
-              ))}
-          </dl>
-        </section>
-      ) : null}
-
-      {application.emailsSent.length > 0 ? (
-        <section className="rounded-sm border border-sand bg-canvas p-5">
-          <p className="font-label text-11px uppercase tracking-wide text-text-light">Email log</p>
-          <ul className="mt-3 space-y-2">
-            {application.emailsSent.map((e) => (
-              <li key={e.id} className="font-body text-xs text-charcoal-mid">
-                {format(new Date(e.sentAt), "MMM d, yyyy HH:mm")} — {e.subject}
-              </li>
+      <aside className="space-y-4 lg:sticky lg:top-24">
+        <CalmSection title="Decision">
+          <label htmlFor="application-status" className="font-sans text-sm text-text-mid">
+            Status
+          </label>
+          <select
+            id="application-status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
+            className="mt-1 h-10 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s.charAt(0) + s.slice(1).toLowerCase()}
+              </option>
             ))}
-          </ul>
-        </section>
-      ) : null}
+          </select>
+          <label className="mt-3 flex min-h-[32px] items-center gap-2 font-sans text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={sendStatusEmail}
+              onChange={(e) => setSendStatusEmail(e.target.checked)}
+              className="h-4 w-4 accent-[#442913]"
+            />
+            Email the applicant about the new status
+          </label>
+          <label htmlFor="application-notes" className="mt-4 block font-sans text-sm text-text-mid">
+            Note
+          </label>
+          <textarea
+            id="application-notes"
+            value={adminNotes}
+            onChange={(e) => setAdminNotes(e.target.value)}
+            rows={4}
+            className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
+          />
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void saveStatus()}
+            className={calmPill("primary", "mt-3 w-full")}
+          >
+            Save
+          </button>
+        </CalmSection>
+
+        <CalmSection title="Send an email">
+          <label htmlFor="application-email-subject" className="sr-only">
+            Subject
+          </label>
+          <input
+            id="application-email-subject"
+            value={emailSubject}
+            onChange={(e) => setEmailSubject(e.target.value)}
+            placeholder="Subject"
+            className="h-10 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
+          />
+          <label htmlFor="application-email-body" className="sr-only">
+            Message
+          </label>
+          <textarea
+            id="application-email-body"
+            value={emailBody}
+            onChange={(e) => setEmailBody(e.target.value)}
+            rows={4}
+            placeholder="Message"
+            className="mt-2 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
+          />
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sendEmail()}
+            className={calmPill("ghost", "mt-3 w-full")}
+          >
+            <Send className="h-4 w-4" aria-hidden />
+            Send email
+          </button>
+        </CalmSection>
+      </aside>
     </div>
   );
 }

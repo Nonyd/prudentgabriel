@@ -1,12 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Invoice, InvoiceStatus } from "@prisma/client";
 import toast from "react-hot-toast";
 import { formatInvoiceCurrency } from "@/lib/invoice";
 import type { InvoiceCurrency } from "@/types/invoice";
 import { InvoicesQuotationsNav } from "@/components/admin/InvoicesQuotationsNav";
+import { avatarTone, getInitials } from "@/lib/utils";
+import {
+  CalmChip,
+  CalmFilters,
+  CalmKpis,
+  CalmPageHeader,
+  CalmSearch,
+  calmBtnPrimary,
+  calmBtnSecondary,
+  calmBtnSmall,
+  type CalmTone,
+} from "@/components/admin/calm/CalmKit";
 
 type Row = Invoice & {
   bespokeRequest: { id: string; requestNumber: string; occasion: string } | null;
@@ -22,13 +36,30 @@ const TABS: { id: string; label: string; status?: InvoiceStatus | "all" }[] = [
   { id: "all", label: "All", status: "all" },
   { id: "DRAFT", label: "Draft", status: "DRAFT" },
   { id: "SENT", label: "Sent", status: "SENT" },
-  { id: "PARTIALLY_PAID", label: "Partially paid", status: "PARTIALLY_PAID" },
+  { id: "PARTIALLY_PAID", label: "Part paid", status: "PARTIALLY_PAID" },
   { id: "PAID", label: "Paid", status: "PAID" },
   { id: "OVERDUE", label: "Overdue", status: "OVERDUE" },
   { id: "CANCELLED", label: "Cancelled", status: "CANCELLED" },
 ];
 
+const STATUS_TONE: Record<InvoiceStatus, CalmTone> = {
+  DRAFT: "neutral",
+  SENT: "needs",
+  VIEWED: "needs",
+  PARTIALLY_PAID: "needs",
+  PAID: "done",
+  OVERDUE: "wine",
+  CANCELLED: "neutral",
+};
+
+function statusLabel(s: InvoiceStatus): string {
+  if (s === "PARTIALLY_PAID") return "Part paid";
+  const t = s.replace(/_/g, " ").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 export function InvoicesClient() {
+  const router = useRouter();
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
   const [currency, setCurrency] = useState("all");
@@ -110,66 +141,43 @@ export function InvoicesClient() {
   };
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="admin-heading-pill glass-1 glass-pill font-display text-2xl text-ink">
-            Quotations &amp; Invoices
-          </h1>
-          <p className="mt-1 font-body text-13px text-text-mid">Prudential Atelier</p>
-          <InvoicesQuotationsNav />
-        </div>
-        <Link href="/admin/invoices/new" className="admin-cta">
-          + Create invoice
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <CalmPageHeader
+        title="Invoices"
+        sub="What clients owe and what they have paid"
+        actions={
+          <Link href="/admin/invoices/new" className={calmBtnPrimary}>
+            New invoice
+          </Link>
+        }
+      >
+        <InvoicesQuotationsNav />
+      </CalmPageHeader>
 
       {stats ? (
-        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { label: "Total invoiced (₦)", value: formatInvoiceCurrency(stats.totalInvoiced, "NGN") },
-            { label: "Outstanding (₦)", value: formatInvoiceCurrency(stats.outstanding, "NGN") },
-            { label: "Overdue", value: String(stats.overdue) },
-            { label: "Paid this month", value: String(stats.paidThisMonth) },
-          ].map((c) => (
-            <div key={c.label} className="card-surface p-4">
-              <p className="font-body text-10px font-medium uppercase tracking-[0.12em] text-text-light">{c.label}</p>
-              <p className="mt-2 font-body text-lg text-ink">{c.value}</p>
-            </div>
-          ))}
-        </div>
+        <CalmKpis
+          items={[
+            { label: "Invoiced (₦)", value: formatInvoiceCurrency(stats.totalInvoiced, "NGN") },
+            { label: "Still owed (₦)", value: formatInvoiceCurrency(stats.outstanding, "NGN"), tone: "wine" },
+            { label: "Overdue", value: String(stats.overdue), tone: stats.overdue > 0 ? "wine" : "neutral" },
+            { label: "Paid this month", value: String(stats.paidThisMonth), tone: "done" },
+          ]}
+        />
       ) : null}
 
-      <div className="mt-8 flex flex-wrap gap-2 border-b border-sand pb-2">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => {
-              setTab(t.id);
-              setPage(1);
-            }}
-            className={`px-3 py-1.5 font-body text-xs ${
-              tab === t.id
-                ? "bg-[var(--choc-deep)] text-[var(--ivory-deep)]"
-                : "text-text-mid hover:bg-sand/30"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-3">
-        <input
-          className="min-w-[200px] flex-1 border border-sand px-3 py-2 font-body text-sm"
-          placeholder="Search name, email, invoice #"
+      <div className="flex flex-wrap items-center gap-3">
+        <CalmSearch
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void load()}
+          onChange={setSearch}
+          onEnter={() => void load()}
+          placeholder="Name, email or invoice number"
         />
+        <label className="sr-only" htmlFor="invoice-currency">
+          Currency
+        </label>
         <select
-          className="border border-sand px-3 py-2 font-body text-sm"
+          id="invoice-currency"
+          className="min-h-[42px] rounded-full border border-sand bg-bg-card px-4 font-sans text-sm text-ink"
           value={currency}
           onChange={(e) => {
             setCurrency(e.target.value);
@@ -182,40 +190,48 @@ export function InvoicesClient() {
           <option value="GBP">GBP</option>
           <option value="EUR">EUR</option>
         </select>
-        <button
-          type="button"
-          className="border border-sand px-4 py-2 font-body text-xs uppercase text-text-primary"
-          onClick={() => void load()}
-        >
+        <button type="button" className={calmBtnSecondary} onClick={() => void load()}>
           Search
         </button>
       </div>
 
-      <div className="mt-6 overflow-x-auto border border-sand">
-        <table className="pill-rows w-full min-w-[900px] border-collapse font-body text-xs">
+      <CalmFilters
+        label="Show invoices"
+        options={TABS.map((t) => ({ id: t.id, label: t.label }))}
+        value={tab}
+        onChange={(id) => {
+          setTab(id);
+          setPage(1);
+        }}
+      />
+
+      <div className="overflow-x-auto">
+        <table className="pill-rows w-full min-w-[900px] text-left font-sans text-sm">
           <thead>
-            <tr className="bg-[var(--choc-deep)] text-left text-10px font-medium uppercase tracking-[0.1em] text-[var(--ivory-deep)]">
-              <th className="px-3 py-2">Invoice #</th>
-              <th className="px-3 py-2">Client</th>
-              <th className="px-3 py-2">Order</th>
-              <th className="px-3 py-2">Total</th>
-              <th className="px-3 py-2">Balance</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Due</th>
-              <th className="px-3 py-2">Sent</th>
-              <th className="px-3 py-2">Actions</th>
+            <tr className="font-sans text-10px font-semibold uppercase tracking-[0.12em] text-text-light">
+              <th className="px-4 py-2">Number</th>
+              <th className="px-4 py-2">Client</th>
+              <th className="px-4 py-2">Order</th>
+              <th className="px-4 py-2 text-right">Total</th>
+              <th className="px-4 py-2 text-right">Balance</th>
+              <th className="px-4 py-2">Due</th>
+              <th className="px-4 py-2">Status</th>
+              <th className="px-4 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
+              <th className="w-14" aria-hidden />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} className="px-3 py-8 text-center text-text-mid">
+                <td colSpan={9} className="px-4 py-10 text-center text-text-mid">
                   Loading…
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-3 py-8 text-center text-text-mid">
+                <td colSpan={9} className="px-4 py-10 text-center text-text-mid">
                   No invoices yet.
                 </td>
               </tr>
@@ -223,57 +239,94 @@ export function InvoicesClient() {
               rows.map((r) => {
                 const cur = asCurrency(r.currency);
                 const overdue = r.dueDate && new Date(r.dueDate) < new Date() && r.balanceDue > 0;
+                const open = () => router.push(`/admin/invoices/${r.id}`);
                 return (
-                  <tr key={r.id} className="border-t border-sand">
-                    <td className="px-3 py-2 font-mono text-11px text-olive">{r.invoiceNumber}</td>
-                    <td className="px-3 py-2">
-                      <div className="font-medium">{r.clientName}</div>
-                      <div className="text-text-mid">{r.clientEmail}</div>
+                  <tr
+                    key={r.id}
+                    className="pill-clickable cursor-pointer"
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`Open invoice ${r.invoiceNumber} for ${r.clientName}`}
+                    onClick={open}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        open();
+                      }
+                    }}
+                  >
+                    <td className="px-4 py-3 pl-6 font-medium text-ink">{r.invoiceNumber}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="calm-avatar" data-tone={avatarTone(r.clientName)} aria-hidden>
+                          {getInitials(r.clientName)}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-ink">{r.clientName}</div>
+                          <div className="truncate text-xs text-text-light">{r.clientEmail}</div>
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       {r.bespokeOrder ? (
-                        <Link className="text-olive underline" href={`/admin/bespoke/${r.bespokeOrder.id}`}>
+                        <Link className="relative z-[1] text-nut hover:underline" href={`/admin/bespoke/${r.bespokeOrder.id}`}>
                           {r.bespokeOrder.orderRef}
                         </Link>
                       ) : r.bespokeRequest ? (
                         <Link
-                          className="text-olive underline"
+                          className="relative z-[1] text-nut hover:underline"
                           href={`/admin/bespoke/intake/${r.bespokeRequest.id}`}
                         >
                           {r.bespokeRequest.requestNumber}
                         </Link>
                       ) : (
-                        "—"
+                        <span className="text-text-light">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-2">
-                      {r.currency} {formatInvoiceCurrency(r.total, cur)}
+                    <td className="px-4 py-3 text-right tabular-nums text-ink">
+                      <span className="text-xs text-text-light">{r.currency}</span> {formatInvoiceCurrency(r.total, cur)}
                     </td>
-                    <td className={`px-3 py-2 ${r.balanceDue > 0 ? "text-danger" : "text-ink"}`}>
+                    <td className={`px-4 py-3 text-right tabular-nums ${r.balanceDue > 0 ? "text-wine" : "text-text-mid"}`}>
                       {formatInvoiceCurrency(r.balanceDue, cur)}
                     </td>
-                    <td className="px-3 py-2">{r.status.replace(/_/g, " ")}</td>
-                    <td className={`px-3 py-2 ${overdue ? "font-medium text-danger" : ""}`}>
+                    <td className={`px-4 py-3 ${overdue ? "font-medium text-wine" : "text-text-mid"}`}>
                       {r.dueDate ? new Date(r.dueDate).toLocaleDateString("en-GB") : "—"}
                     </td>
-                    <td className="px-3 py-2">{r.sentAt ? "✓" : "—"}</td>
-                    <td className="px-3 py-2">
-                      <div className="flex flex-wrap gap-1">
-                        <Link href={`/admin/invoices/${r.id}`} className="text-olive underline">
-                          View
-                        </Link>
-                        <button type="button" className="rounded-none text-olive underline" onClick={() => void send(r.id)}>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <CalmChip tone={STATUS_TONE[r.status] ?? "neutral"}>{statusLabel(r.status)}</CalmChip>
+                        <span className="text-11px text-text-light">{r.sentAt ? "Sent" : "Not sent"}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button type="button" className={calmBtnSmall} onClick={() => void send(r.id)}>
                           Send
                         </button>
-                        <a className="text-olive underline" href={`/api/admin/invoices/${r.id}/pdf`} target="_blank" rel="noreferrer">
+                        <a
+                          className={calmBtnSmall}
+                          href={`/api/admin/invoices/${r.id}/pdf`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
                           PDF
                         </a>
                         {r.status === "DRAFT" ? (
-                          <button type="button" className="rounded-none text-error underline" onClick={() => void del(r.id)}>
+                          <button
+                            type="button"
+                            className={`${calmBtnSmall} text-wine`}
+                            onClick={() => void del(r.id)}
+                          >
                             Delete
                           </button>
                         ) : null}
                       </div>
+                    </td>
+                    <td className="w-14 py-3 pl-1 pr-4 text-right">
+                      <span className="pill-chevron" aria-hidden>
+                        <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                      </span>
                     </td>
                   </tr>
                 );
@@ -284,23 +337,23 @@ export function InvoicesClient() {
       </div>
 
       {totalPages > 1 ? (
-        <div className="mt-4 flex items-center justify-between font-body text-xs text-text-mid">
+        <div className="flex items-center justify-between font-sans text-sm text-text-mid">
           <span>
-            Page {page} of {totalPages} ({total} total)
+            Page {page} of {totalPages} ({total} in all)
           </span>
           <div className="flex gap-2">
             <button
               type="button"
               disabled={page <= 1}
-              className="border border-sand px-3 py-1 disabled:opacity-40"
+              className={calmBtnSecondary}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
-              Prev
+              Previous
             </button>
             <button
               type="button"
               disabled={page >= totalPages}
-              className="border border-sand px-3 py-1 disabled:opacity-40"
+              className={calmBtnSecondary}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >
               Next

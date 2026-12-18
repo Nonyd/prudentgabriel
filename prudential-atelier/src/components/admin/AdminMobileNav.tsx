@@ -7,7 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Session } from "next-auth";
-import { cn, getInitials } from "@/lib/utils";
+import { avatarTone, cn, getInitials } from "@/lib/utils";
 import { roleLabel } from "@/lib/roles";
 import {
   adminNavItemIsActive,
@@ -19,9 +19,11 @@ import {
 import { RAISED_TAB, iconFor, splitTabs, tabLabel } from "./admin-nav-icons";
 
 /**
- * Phone navigation, app style: a bottom tab bar with the most-used sections (the atelier pipeline
- * as the raised middle button) and a More sheet with every other section as an icon grid, grouped
- * as in the sidebar. Hidden from lg up, where the sidebar takes over.
+ * Phone navigation, app style (Direction A): a floating dark tab bar lifted off the bottom edge
+ * with the most-used sections. The active tab widens into an ivory pill that shows its label; the
+ * atelier pipeline is the raised gold button in the middle; More opens a sheet with every other
+ * section as an icon grid, grouped as in the sidebar. Styles in styles/calm-phone.css. Hidden from
+ * lg up, where the sidebar takes over, and in print.
  */
 export function AdminMobileNav({
   session,
@@ -101,10 +103,10 @@ export function AdminMobileNav({
     <>
       <nav
         aria-label="Admin sections"
-        className="admin-tabbar glass-1 fixed inset-x-0 bottom-0 z-40 border-x-0 border-b-0 print:hidden lg:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="admin-tabbar calm-phone-bar fixed inset-x-3 z-40 mx-auto max-w-[520px] font-sans print:hidden lg:hidden"
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
       >
-        <ul className="mx-auto flex max-w-[560px] items-end justify-around px-1">
+        <ul className="flex h-[68px] items-center gap-1 px-[9px]">
           {tabs.map((t) => {
             const Icon = iconFor(t);
             const active = isActive(t);
@@ -112,57 +114,45 @@ export function AdminMobileNav({
             const label = tabLabel(t);
             if (t.href === RAISED_TAB) {
               return (
-                <li key={t.href} className="flex flex-1 justify-center">
+                <li key={t.href} className="flex flex-none justify-center px-0.5">
                   <Link
                     href={t.href}
                     aria-current={active ? "page" : undefined}
-                    className="tab-link -mt-5 flex flex-col items-center gap-1 pb-2"
+                    data-active={active}
+                    className="tab-link calm-phone-raised relative"
                   >
-                    <span
-                      className={cn(
-                        "relative flex h-14 w-14 items-center justify-center rounded-full bg-wine text-[#f7f2ec] shadow-[0_8px_24px_rgba(68,41,19,0.35)] ring-4 ring-[var(--bg-page)] transition-transform active:scale-95",
-                        active && "bg-wine-hover",
-                      )}
-                    >
-                      <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden />
-                      {badge ? <TabBadge count={badge} /> : null}
-                    </span>
-                    <span className={cn("font-sans text-11px font-medium", active ? "text-choc" : "text-text-mid")}>
-                      {label}
-                    </span>
+                    <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 2} aria-hidden />
+                    <span className="sr-only">{label}</span>
+                    {badge ? <TabBadge count={badge} /> : null}
                   </Link>
                 </li>
               );
             }
             return (
-              <li key={t.href} className="flex-1">
+              <li key={t.href} className="calm-phone-item" data-active={active}>
                 <Link
                   href={t.href}
                   aria-current={active ? "page" : undefined}
-                  className="tab-link flex flex-col items-center gap-1 pb-2 pt-2.5"
+                  data-active={active}
+                  className="tab-link calm-phone-tab"
                 >
-                  <TabIcon Icon={Icon} active={active} badge={badge} />
-                  <span className={cn("font-sans text-11px font-medium", active ? "text-choc" : "text-text-mid")}>
-                    {label}
-                  </span>
+                  <TabIcon Icon={Icon} badge={badge} />
+                  <span className="calm-phone-label">{label}</span>
                 </Link>
               </li>
             );
           })}
-          <li className="flex-1">
+          <li className="calm-phone-item" data-active={moreActive || open}>
             <button
               type="button"
               onClick={() => setOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={open}
-              className="tab-link flex w-full flex-col items-center gap-1 pb-2 pt-2.5"
+              data-active={moreActive || open}
+              className="tab-link calm-phone-tab"
             >
-              <TabIcon Icon={LayoutGrid} active={moreActive || open} badge={moreBadge} />
-              <span
-                className={cn("font-sans text-11px font-medium", moreActive || open ? "text-choc" : "text-text-mid")}
-              >
-                More
-              </span>
+              <TabIcon Icon={LayoutGrid} badge={moreBadge} />
+              <span className="calm-phone-label">More</span>
             </button>
           </li>
         </ul>
@@ -186,21 +176,28 @@ export function AdminMobileNav({
 
 function TabBadge({ count }: { count: number }) {
   return (
-    <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-wine px-1 font-sans text-10px font-semibold leading-none text-[#f7f2ec] ring-2 ring-[var(--bg-page)]">
+    <span className="calm-phone-badge">
       {count > 99 ? "99+" : count}
     </span>
   );
 }
 
-function TabIcon({ Icon, active, badge = 0 }: { Icon: LucideIcon; active: boolean; badge?: number }) {
+/** Badge on a light tile in the More sheet. */
+function TileBadge({ count }: { count: number }) {
   return (
     <span
-      className={cn(
-        "relative flex h-8 w-14 items-center justify-center rounded-full transition-colors",
-        active ? "bg-sand/50 text-choc" : "text-text-mid",
-      )}
+      className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-wine px-1 font-sans text-10px font-semibold leading-none text-[#f7f2ec] ring-2 ring-[var(--bg-page)]"
+     
     >
-      <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2 : 1.5} aria-hidden />
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+function TabIcon({ Icon, badge = 0 }: { Icon: LucideIcon; badge?: number }) {
+  return (
+    <span className="relative flex shrink-0">
+      <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} aria-hidden />
       {badge ? <TabBadge count={badge} /> : null}
     </span>
   );
@@ -265,20 +262,20 @@ function MoreSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="admin-sheet absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-[var(--glass-edge)] bg-[var(--glass-1-solid)] px-4 pt-3 focus:outline-none"
+        className="admin-sheet calm-phone-sheet absolute inset-x-0 bottom-0 mx-auto max-h-[88dvh] max-w-[640px] overflow-y-auto overscroll-contain rounded-t-[28px] px-4 pt-3 font-sans focus:outline-none"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}
         data-lenis-prevent
       >
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-text-light/40" aria-hidden />
         <div className="mb-4 flex items-center justify-between">
-          <h2 id={titleId} className="font-serif text-24px font-medium text-choc">
+          <h2 id={titleId} className="font-display text-[28px] font-medium leading-none text-choc">
             All sections
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--glass-edge)] text-text-mid"
+            className="calm-phone-pill flex h-10 w-10 items-center justify-center rounded-full text-text-mid"
           >
             <X className="h-5 w-5" strokeWidth={1.5} aria-hidden />
           </button>
@@ -305,23 +302,22 @@ function MoreSheet({
 
         {shown.map((section) => (
           <section key={section.id} className="mb-5">
-            <h3 className="mb-2 px-1 font-sans text-10px font-semibold uppercase tracking-[0.2em] text-text-light">
+            <h3 className="mb-2 px-1 font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
               {section.label}
             </h3>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {section.items.map((item) => {
+              {section.items.map((item, index) => {
                 const Icon = iconFor(item);
                 const active = isActive(item);
                 const badge = item.badgeKey ? (badges[item.badgeKey] ?? 0) : 0;
                 return (
-                  <li key={item.href}>
+                  <li key={item.href} style={{ ["--i" as string]: index }}>
                     <Link
                       href={item.href}
                       onClick={onClose}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex h-full flex-col items-center gap-2 rounded-[16px] border px-1.5 py-3.5 text-center transition-colors active:scale-[0.97]",
-                        active ? "border-choc/40 bg-sand/40" : "border-[var(--glass-edge)] bg-[var(--glass-1-fill)]",
+                        "calm-phone-tile flex h-full flex-col items-center gap-2 rounded-[16px] px-1.5 py-3.5 text-center",
                       )}
                     >
                       <span
@@ -331,7 +327,7 @@ function MoreSheet({
                         )}
                       >
                         <Icon className="h-5 w-5" strokeWidth={1.6} aria-hidden />
-                        {badge ? <TabBadge count={badge} /> : null}
+                        {badge ? <TileBadge count={badge} /> : null}
                       </span>
                       <span className="font-sans text-12px font-medium leading-tight text-choc">{item.label}</span>
                     </Link>
@@ -342,9 +338,12 @@ function MoreSheet({
           </section>
         ))}
 
-        <div className="mt-2 rounded-[18px] border border-[var(--glass-edge)] bg-[var(--glass-1-fill)] p-4">
+        <div className="calm-phone-card mt-2 rounded-[18px] p-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sand/50 font-sans text-13px font-medium text-choc">
+            <span
+              className="calm-avatar flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full font-sans text-13px font-medium"
+              data-tone={avatarTone(displayName)}
+            >
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -364,7 +363,7 @@ function MoreSheet({
               href="/admin/account-settings"
               onClick={onClose}
               aria-current={pathname.startsWith("/admin/account-settings") ? "page" : undefined}
-              className="flex items-center justify-center gap-2 rounded-full border border-[var(--glass-edge)] px-3 py-3 font-sans text-13px text-choc"
+              className="calm-phone-pill flex min-h-[44px] items-center justify-center gap-2 rounded-full px-3 py-2.5 font-sans text-13px text-choc"
             >
               <UserRoundCog className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Account
             </Link>
@@ -372,14 +371,14 @@ function MoreSheet({
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-full border border-[var(--glass-edge)] px-3 py-3 font-sans text-13px text-choc"
+              className="calm-phone-pill flex min-h-[44px] items-center justify-center gap-2 rounded-full px-3 py-2.5 font-sans text-13px text-choc"
             >
               <ExternalLink className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Website
             </a>
             <button
               type="button"
               onClick={() => void signOut({ callbackUrl: "/login?tab=admin" })}
-              className="flex items-center justify-center gap-2 rounded-full border border-[var(--glass-edge)] px-3 py-3 font-sans text-13px text-choc"
+              className="calm-phone-pill flex min-h-[44px] items-center justify-center gap-2 rounded-full px-3 py-2.5 font-sans text-13px text-choc"
             >
               <LogOut className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Sign out
             </button>

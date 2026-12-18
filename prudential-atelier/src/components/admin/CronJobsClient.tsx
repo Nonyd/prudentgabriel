@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import toast from "react-hot-toast";
+import { CalmChip, CalmChipRow } from "@/components/admin/calm-house/CalmHouse";
 
 type JobRow = {
   name: string;
@@ -175,7 +176,7 @@ export function CronJobsClient() {
   }
 
   if (loading) {
-    return <p className="mt-6 font-body text-sm text-text-mid">Loading jobs…</p>;
+    return <p className="font-sans text-sm text-text-mid">Loading jobs…</p>;
   }
 
   const chips: { key: Filter; label: string; count: number }[] = [
@@ -189,11 +190,11 @@ export function CronJobsClient() {
   const problems = counts.failed + counts.overdue;
 
   return (
-    <div className="mt-6">
+    <div>
       <div
         className={clsx(
-          "glass-1 border px-5 py-4 font-body text-sm",
-          problems ? "border-warning/40" : "border-sand",
+          "card-surface rounded-2xl px-5 py-4 font-sans text-sm",
+          problems ? "!border-warning/40" : "",
         )}
         role="status"
       >
@@ -209,22 +210,16 @@ export function CronJobsClient() {
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2 font-body text-11px">
-        {chips
-          .filter((c) => c.key === "all" || c.count > 0)
-          .map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => setFilter(c.key)}
-              className={clsx(
-                "admin-chip glass-1 glass-pill uppercase tracking-[0.08em]",
-                filter === c.key ? "border-[var(--glass-edge-bright)] text-choc" : "text-ink",
-              )}
-            >
-              {c.label} · {c.count}
-            </button>
-          ))}
+      <div className="mt-4">
+        <CalmChipRow label="Filter jobs">
+          {chips
+            .filter((c) => c.key === "all" || c.count > 0)
+            .map((c) => (
+              <CalmChip key={c.key} active={filter === c.key} onClick={() => setFilter(c.key)} count={c.count}>
+                {c.label}
+              </CalmChip>
+            ))}
+        </CalmChipRow>
       </div>
 
       <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -232,10 +227,10 @@ export function CronJobsClient() {
           const h = health(job);
           const run = job.lastRun;
           return (
-            <li key={job.name} className="glass-1 flex flex-col border border-sand p-4 font-body">
+            <li key={job.name} className="calm-card card-surface flex flex-col rounded-2xl p-5 font-sans">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink">{humanName(job.name)}</p>
+                  <p className="font-display text-xl font-semibold leading-tight text-choc">{humanName(job.name)}</p>
                   <p className="mt-0.5 text-xs text-text-mid">{describeSchedule(job.schedule)}</p>
                 </div>
                 <span
@@ -272,10 +267,10 @@ export function CronJobsClient() {
               </dl>
 
               {run?.hasMore && run.status === "OK" ? (
-                <p className="mt-2 text-xs text-olive">More waiting: the next run continues where this one stopped.</p>
+                <p className="mt-2 text-xs text-choc">More waiting: the next run continues where this one stopped.</p>
               ) : null}
               {run?.error ? (
-                <p className="mt-2 break-words rounded-sm bg-error-soft px-2.5 py-2 text-xs text-error">{run.error}</p>
+                <p className="mt-2 break-words rounded-xl bg-error-soft px-2.5 py-2 text-xs text-error">{run.error}</p>
               ) : null}
 
               <div className="mt-auto flex items-center justify-between gap-3 pt-4">
@@ -286,7 +281,7 @@ export function CronJobsClient() {
                   type="button"
                   disabled={running !== null}
                   onClick={() => void runNow(job.name)}
-                  className="shrink-0 rounded-full border border-sand bg-bg-surface px-3.5 py-1.5 text-11px font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-choc disabled:opacity-50"
+                  className="inline-flex min-h-[40px] shrink-0 items-center rounded-full border border-sand bg-bg-card px-4 text-sm text-ink transition-colors hover:border-lightbr disabled:opacity-50"
                 >
                   {running === job.name ? "Running…" : "Run now"}
                 </button>
@@ -295,7 +290,7 @@ export function CronJobsClient() {
           );
         })}
       </ul>
-      {shown.length === 0 ? <p className="mt-6 font-body text-sm text-text-mid">No jobs in this group.</p> : null}
+      {shown.length === 0 ? <p className="mt-6 font-sans text-sm text-text-mid">No jobs in this group.</p> : null}
     </div>
   );
 }

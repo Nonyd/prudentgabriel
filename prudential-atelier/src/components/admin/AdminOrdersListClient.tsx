@@ -7,6 +7,8 @@ import type { OrderStatus, PaymentGateway, PaymentStatus } from "@prisma/client"
 import toast from "react-hot-toast";
 import { AlertDialog } from "@/components/ui/AlertDialog";
 import { orderWhatsAppUrl } from "@/lib/shipping/whatsapp";
+import { ChevronRight, Trash2, X } from "lucide-react";
+import { avatarTone, getInitials } from "@/lib/utils";
 
 export type AdminOrderListRow = {
   id: string;
@@ -23,30 +25,37 @@ export type AdminOrderListRow = {
   createdAt: string;
 };
 
-function gatewayBadgeClass(g: PaymentGateway | null): string {
-  switch (g) {
-    case "PAYSTACK":
-      return "bg-success-soft text-success";
-    case "FLUTTERWAVE":
-      return "bg-info-soft text-info";
-    case "STRIPE":
-      return "bg-info-soft text-info";
-    case "MONNIFY":
-    case "ROLLAPAY":
-      return "bg-warning-soft text-warning";
-    case "BANK_TRANSFER":
-      return "bg-sand/30 text-ink";
-    default:
-      return "bg-bg-page text-text-light";
-  }
+const GATEWAY_LABEL: Partial<Record<PaymentGateway, string>> = {
+  PAYSTACK: "Paystack",
+  FLUTTERWAVE: "Flutterwave",
+  STRIPE: "Stripe",
+  MONNIFY: "Monnify",
+  ROLLAPAY: "Rolla Pay",
+  BANK_TRANSFER: "Bank transfer",
+};
+
+function humanize(v: string): string {
+  const s = v.replace(/_/g, " ").toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function GatewayPill({ gateway }: { gateway: PaymentGateway | null }) {
-  return (
-    <span className={`inline-block px-2 py-0.5 font-body text-9px font-medium uppercase ${gatewayBadgeClass(gateway)}`}>
-      {gateway ?? "—"}
-    </span>
-  );
+type ChipTone = "done" | "needs" | "wine" | "neutral";
+
+function statusChip(o: AdminOrderListRow): { label: string; tone: ChipTone } {
+  if (o.paymentStatus === "PAID" && o.status === "CANCELLED") return { label: "Refund required", tone: "wine" };
+  if (o.status === "ABANDONED") return { label: "Abandoned", tone: "neutral" };
+  if (o.status === "PENDING" && o.paymentStatus !== "PAID") return { label: "Pending payment", tone: "needs" };
+  if (o.status === "DELIVERED") return { label: "Delivered", tone: "done" };
+  if (o.status === "CANCELLED" || o.status === "REFUNDED") return { label: humanize(o.status), tone: "neutral" };
+  if (o.status === "CONFIRMED" || o.status === "PROCESSING") return { label: humanize(o.status), tone: "needs" };
+  return { label: humanize(o.status), tone: "neutral" };
+}
+
+function rowTone(o: AdminOrderListRow): string | undefined {
+  if (o.status === "ABANDONED") return "quiet";
+  if (o.paymentStatus === "PAID" && o.status === "CANCELLED") return "wine";
+  if (o.paymentGateway === "BANK_TRANSFER" && o.paymentStatus === "PENDING") return "needs";
+  return undefined;
 }
 
 type DeleteState = { mode: "single"; id: string; orderNumber: string } | { mode: "bulk"; ids: string[] } | null;
@@ -167,126 +176,165 @@ export function AdminOrdersListClient({ orders }: { orders: AdminOrderListRow[] 
         loading={busy}
       />
 
+      {orders.length === 0 ? (
+        <p className="calm-ops-empty">No orders in this view.</p>
+      ) : (
+        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+          <table className="pill-rows w-full min-w-[760px] text-left font-sans text-sm text-ink">
+            <thead className="text-13px text-text-light">
+              <tr>
+                <th className="w-12 px-3 pb-1 font-normal">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                    aria-label="Select all on page"
+                    className="h-[18px] w-[18px] cursor-pointer accent-[#442913]"
+                  />
+                </th>
+                <th className="px-3 pb-1 font-normal">Client</th>
+                <th className="px-3 pb-1 font-normal">Order</th>
+                <th className="hidden px-3 pb-1 font-normal md:table-cell">Placed</th>
+                <th className="px-3 pb-1 font-normal">Status</th>
+                <th className="hidden px-3 pb-1 font-normal md:table-cell">Payment</th>
+                <th className="px-3 pb-1 text-right font-normal">Total</th>
+                <th className="px-3 pb-1 font-normal">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => {
+                const wa = orderWhatsAppUrl(o.customerPhone, o.orderNumber);
+                const chip = statusChip(o);
+                const tone = rowTone(o);
+                const awaitingProof = o.paymentGateway === "BANK_TRANSFER" && o.paymentStatus === "PENDING";
+                const href = `/admin/orders/${o.id}`;
+                return (
+                  <tr
+                    key={o.id}
+                    className={`pill-clickable cursor-pointer ${tone === "quiet" ? "opacity-70" : ""}`}
+                    data-selected={selected.has(o.id) ? "" : undefined}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a,button,input,label")) return;
+                      router.push(href);
+                    }}
+                  >
+                    <td className="rounded-l-full px-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(o.id)}
+                        onChange={() => toggle(o.id)}
+                        aria-label={`Select ${o.orderNumber}`}
+                        className="h-[18px] w-[18px] cursor-pointer accent-[#442913]"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="calm-avatar" data-tone={avatarTone(o.customerName)} aria-hidden>
+                          {getInitials(o.customerName) || "G"}
+                        </span>
+                        <div className="min-w-0">
+                          <Link href={href} className="block truncate text-base font-medium text-ink hover:underline">
+                            {o.customerName}
+                          </Link>
+                          <div className="truncate text-xs text-text-light">{o.customerEmail}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="text-text-dark">{o.orderNumber}</div>
+                      <div className="max-w-[180px] truncate text-xs text-text-light">
+                        {o.itemCount} · {o.firstItemName}
+                      </div>
+                    </td>
+                    <td className="hidden px-3 py-2 text-text-mid md:table-cell">
+                      {new Date(o.createdAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}
+                    </td>
+                    <td className="px-3 py-2">
+                      <span className="calm-chip" data-tone={chip.tone}>
+                        {chip.label}
+                      </span>
+                    </td>
+                    <td className="hidden px-3 py-2 md:table-cell">
+                      <div
+                        className={
+                          o.paymentStatus === "PAID"
+                            ? "text-success"
+                            : awaitingProof || o.paymentStatus === "FAILED"
+                              ? "text-wine"
+                              : "text-text-mid"
+                        }
+                      >
+                        {awaitingProof ? "Awaiting proof" : humanize(o.paymentStatus)}
+                      </div>
+                      <div className="text-xs text-text-light">
+                        {o.paymentGateway ? (GATEWAY_LABEL[o.paymentGateway] ?? humanize(o.paymentGateway)) : "—"}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 text-right font-medium tabular-nums">
+                      ₦{Math.round(o.total).toLocaleString("en-NG")}
+                    </td>
+                    <td className="rounded-r-full px-3 py-2">
+                      <div className="flex items-center justify-end gap-1">
+                        {awaitingProof ? (
+                          <Link href={href} className="calm-ops-btn" data-size="sm">
+                            Review proof
+                          </Link>
+                        ) : null}
+                        {wa ? (
+                          <a
+                            href={wa}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="calm-ops-btn"
+                            data-variant="ghost"
+                            data-size="sm"
+                          >
+                            WhatsApp
+                          </a>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-text-light transition-colors hover:bg-error-soft hover:text-error focus-visible:outline focus-visible:outline-2 focus-visible:outline-wine"
+                          aria-label={`Delete ${o.orderNumber}`}
+                          title="Delete"
+                          onClick={() => setDeleteState({ mode: "single", id: o.id, orderNumber: o.orderNumber })}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                        </button>
+                        <Link href={href} aria-label={`Open ${o.orderNumber}`} className="pill-chevron">
+                          <ChevronRight className="h-4 w-4" aria-hidden />
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {selected.size > 0 ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-sm border border-olive bg-olive p-3 text-sm text-white shadow-md">
-          <span className="font-medium">{selected.size} selected</span>
-          <button
-            type="button"
-            disabled={busy}
-            className="border border-white/40 px-3 py-1 text-xs hover:bg-white/10 disabled:opacity-50"
-            onClick={() => void bulkCancel()}
-          >
+        <div className="calm-ops-bulkbar" role="region" aria-label="Selected orders">
+          <span className="mr-2">{selected.size} selected</span>
+          <button type="button" disabled={busy} onClick={() => void bulkCancel()}>
             Mark cancelled
           </button>
           <button
             type="button"
             disabled={busy}
-            className="border border-white/40 bg-red-900/40 px-3 py-1 text-xs hover:bg-red-900/60 disabled:opacity-50"
+            data-variant="danger"
             onClick={() => setDeleteState({ mode: "bulk", ids: Array.from(selected) })}
           >
             Delete selected
           </button>
+          <button type="button" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
+            <X className="h-4 w-4" aria-hidden />
+          </button>
         </div>
       ) : null}
-
-      <div className="-mx-4 overflow-x-auto glass-opaque px-4 md:mx-0 md:px-0">
-        <table className="pill-rows w-full min-w-[700px] text-left text-sm text-charcoal">
-          <thead className="border-b border-sand text-11px uppercase text-text-light">
-            <tr>
-              <th className="w-10 p-3">
-                <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all on page" />
-              </th>
-              <th className="p-3">Order</th>
-              <th className="p-3">Customer</th>
-              <th className="hidden p-3 md:table-cell">Items</th>
-              <th className="p-3">Total</th>
-              <th className="hidden p-3 lg:table-cell">Gateway</th>
-              <th className="hidden p-3 md:table-cell">Payment</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Date</th>
-              <th className="p-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((o) => {
-              const wa = orderWhatsAppUrl(o.customerPhone, o.orderNumber);
-              return (
-              <tr
-                key={o.id}
-                className={
-                  o.status === "ABANDONED"
-                    ? "border-b border-border bg-bg-page text-text-light hover:bg-bg-page"
-                    : o.paymentStatus === "PAID" && o.status === "CANCELLED"
-                      ? "border-b border-border bg-error-soft hover:bg-error-soft"
-                      : o.paymentGateway === "BANK_TRANSFER" && o.paymentStatus === "PENDING"
-                        ? "border-b border-border bg-warning-soft hover:bg-warning-soft"
-                        : "border-b border-border hover:bg-bg-page"
-                }
-              >
-                <td className="p-3">
-                  <input type="checkbox" checked={selected.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select ${o.orderNumber}`} />
-                </td>
-                <td className="p-3 font-body text-11px font-medium text-olive">{o.orderNumber}</td>
-                <td className="p-3">
-                  <div className="font-medium text-ink">{o.customerName}</div>
-                  <div className="text-xs text-text-light">{o.customerEmail}</div>
-                </td>
-                <td className="hidden p-3 text-xs text-text-mid md:table-cell">
-                  {o.itemCount} · {o.firstItemName}
-                </td>
-                <td className="p-3 font-body text-13px text-ink">₦{Math.round(o.total).toLocaleString("en-NG")}</td>
-                <td className="hidden p-3 text-xs lg:table-cell">
-                  <GatewayPill gateway={o.paymentGateway} />
-                </td>
-                <td className="hidden p-3 text-xs md:table-cell">
-                  {o.paymentGateway === "BANK_TRANSFER" && o.paymentStatus === "PENDING"
-                    ? "Awaiting proof"
-                    : o.paymentStatus}
-                </td>
-                <td className="p-3 text-xs">
-                  {o.paymentStatus === "PAID" && o.status === "CANCELLED" ? (
-                    <span className="font-medium text-choc">Refund required</span>
-                  ) : o.status === "ABANDONED" ? (
-                    <span className="font-medium text-text-light">Abandoned</span>
-                  ) : o.status === "PENDING" && o.paymentStatus !== "PAID" ? (
-                    <span className="text-text-mid">Pending payment</span>
-                  ) : (
-                    o.status
-                  )}
-                </td>
-                <td className="p-3 text-xs text-text-light">{new Date(o.createdAt).toLocaleDateString("en-NG")}</td>
-                <td className="p-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/admin/orders/${o.id}`} className="font-body text-11px text-olive hover:underline">
-                      {o.paymentGateway === "BANK_TRANSFER" && o.paymentStatus === "PENDING"
-                        ? "Review proof"
-                        : "View"}
-                    </Link>
-                    {wa ? (
-                      <a
-                        href={wa}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-body text-11px text-olive hover:underline"
-                      >
-                        WhatsApp
-                      </a>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="font-body text-11px text-error hover:underline"
-                      onClick={() => setDeleteState({ mode: "single", id: o.id, orderNumber: o.orderNumber })}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
     </>
   );
 }

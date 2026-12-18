@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { PrintGuideButton } from "./PrintGuideButton";
 
 function Must() {
   return (
-    <span className="ml-2 inline-block rounded-sm bg-wine px-1.5 py-0.5 align-middle text-10px font-semibold uppercase tracking-wide text-gold">
+    <span className="calm-chip ml-2 !min-h-[22px] align-middle !text-11px" data-tone="wine">
       Must fill
     </span>
   );
@@ -11,7 +12,7 @@ function Must() {
 
 function Skip() {
   return (
-    <span className="ml-2 inline-block rounded-sm border border-sand px-1.5 py-0.5 align-middle text-10px uppercase tracking-wide text-text-light">
+    <span className="calm-tag ml-2 align-middle">
       Skip if unsure
     </span>
   );
@@ -19,28 +20,32 @@ function Skip() {
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-sm border border-sand bg-canvas p-6 print:break-inside-avoid">
-      <h2 className="flex items-baseline gap-3 font-display text-xl text-gold">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-wine font-sans text-sm text-gold">
+    <section className="card-surface calm-catalogue-kpi rounded-2xl p-6 print:break-inside-avoid">
+      <h2 className="flex items-center gap-3 font-display text-[24px] font-semibold text-ink">
+        <span className="calm-catalogue-step-no flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sand/40 font-sans text-sm font-medium text-ink">
           {n}
         </span>
         {title}
       </h2>
-      <div className="mt-4 space-y-3 font-body text-15px leading-relaxed text-charcoal">{children}</div>
+      <div className="mt-4 space-y-3 font-sans text-15px leading-relaxed text-ink">{children}</div>
     </section>
   );
 }
 
 export function ProductUploadGuide() {
   return (
-    <article className="mx-auto max-w-3xl space-y-8 pb-16">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <article className="mx-auto max-w-3xl space-y-6 pb-16 font-sans">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/admin/products" className="text-sm text-text-light hover:text-gold print:hidden">
-            ← Products
+          <Link
+            href="/admin/products"
+            className="mb-2 inline-flex items-center gap-1.5 font-sans text-13px text-text-mid hover:text-ink print:hidden"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+            Products
           </Link>
-          <h1 className="mt-2 font-display text-3xl text-charcoal">How to upload a new product</h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-mid">
+          <h1 className="font-display text-ink">How to upload a product</h1>
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-text-mid">
             Follow this page from top to bottom. You do not need to be technical. If a box says
             “Skip if unsure”, leave it empty.
           </p>
@@ -48,9 +53,9 @@ export function ProductUploadGuide() {
         <PrintGuideButton />
       </header>
 
-      <div className="rounded-sm border border-wine/30 bg-wine/5 p-5 print:break-inside-avoid">
-        <p className="font-display text-lg text-wine">Three rules</p>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-15px leading-relaxed text-charcoal">
+      <div className="calm-now card-surface rounded-2xl p-5 print:break-inside-avoid">
+        <p className="font-display text-[22px] font-semibold text-ink">Three rules</p>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-15px leading-relaxed text-ink">
           <li>
             Do <strong>not</strong> click <strong>Publish</strong> until photos, naira price, and sizes
             are filled in.
@@ -64,12 +69,12 @@ export function ProductUploadGuide() {
         </ol>
       </div>
 
-      <section className="rounded-sm border border-sand bg-canvas p-6 print:break-inside-avoid">
-        <h2 className="font-display text-xl text-gold">Before you sit down</h2>
-        <p className="mt-3 text-15px leading-relaxed text-charcoal">
+      <section className="card-surface rounded-2xl p-6 print:break-inside-avoid">
+        <h2 className="font-display text-[24px] font-semibold text-ink">Before you sit down</h2>
+        <p className="mt-3 text-15px leading-relaxed text-ink">
           Get these ready on your computer or phone:
         </p>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-15px leading-relaxed text-charcoal">
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-15px leading-relaxed text-ink">
           <li>The product name (exactly as it should appear, for example “The Avril Gown”).</li>
           <li>
             At least <strong>2 photos</strong>, ideally 4–6. First photo = front. Second photo = the look that
@@ -81,7 +86,7 @@ export function ProductUploadGuide() {
             A short sentence about the piece, plus fabric and care notes if you have them.
           </li>
         </ul>
-        <div className="mt-4 rounded-sm bg-warning-soft px-4 py-3 text-14px leading-relaxed text-warning">
+        <div className="mt-4 rounded-xl bg-warning-soft px-4 py-3 text-14px leading-relaxed text-warning">
           <strong>iPhone photos:</strong> the website does <em>not</em> accept HEIC files. Save or export as
           JPG or PNG first. On iPhone: Settings → Camera → Formats → Most Compatible. Or AirDrop / share
           the photo and choose JPG.
@@ -92,13 +97,13 @@ export function ProductUploadGuide() {
         </p>
       </section>
 
-      <section className="rounded-sm border border-sand bg-canvas p-6 print:break-inside-avoid">
-        <h2 className="font-display text-xl text-gold">Two ways to add a product</h2>
+      <section className="card-surface rounded-2xl p-6 print:break-inside-avoid">
+        <h2 className="font-display text-[24px] font-semibold text-ink">Two ways to add a product</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="rounded-sm border border-gold/40 bg-gold/5 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gold">Easier — use this if you can</p>
-            <p className="mt-2 font-display text-lg text-charcoal">Copy a similar product</p>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-14px leading-relaxed text-charcoal">
+          <div className="rounded-2xl border border-gold/40 bg-gold/5 p-4">
+            <p className="text-11px font-semibold uppercase tracking-[0.14em] text-nut">Easier — use this if you can</p>
+            <p className="mt-2 font-display text-lg text-ink">Copy a similar product</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-14px leading-relaxed text-ink">
               <li>Open Products and find a piece that is almost the same.</li>
               <li>Click the name to open it.</li>
               <li>Click <strong>Duplicate</strong> at the top.</li>
@@ -109,10 +114,10 @@ export function ProductUploadGuide() {
               Duplicate makes an unpublished copy. Customers cannot see it until you publish.
             </p>
           </div>
-          <div className="rounded-sm border border-sand p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-text-light">From scratch</p>
-            <p className="mt-2 font-display text-lg text-charcoal">Start with a blank form</p>
-            <p className="mt-2 text-14px leading-relaxed text-charcoal">
+          <div className="rounded-2xl border border-sand p-4">
+            <p className="text-11px font-semibold uppercase tracking-[0.14em] text-text-light">From scratch</p>
+            <p className="mt-2 font-display text-lg text-ink">Start with a blank form</p>
+            <p className="mt-2 text-14px leading-relaxed text-ink">
               Use this when there is no similar product to copy. The form has four stages: the piece,
             sizes and prices, delivery and custom, then publishing.
             </p>
@@ -124,7 +129,7 @@ export function ProductUploadGuide() {
         <ol className="list-decimal space-y-2 pl-5">
           <li>
             Go to the staff login:{" "}
-            <a href="https://prudentgabriel.com/login?tab=staff" className="text-gold underline">
+            <a href="https://prudentgabriel.com/login?tab=staff" className="text-nut underline">
               prudentgabriel.com/login
             </a>{" "}
             (choose Staff).
@@ -252,7 +257,7 @@ export function ProductUploadGuide() {
           Need a size that is not in the list (for example One Size)? Click{" "}
           <strong>+ Add size</strong> and type the size name in the Size box.
         </p>
-        <div className="rounded-sm bg-warning-soft px-4 py-3 text-14px leading-relaxed text-warning">
+        <div className="rounded-xl bg-warning-soft px-4 py-3 text-14px leading-relaxed text-warning">
           You must keep at least one size row. Do not delete the last row.
         </div>
       </Step>
@@ -375,13 +380,13 @@ export function ProductUploadGuide() {
         </p>
       </Step>
 
-      <section className="rounded-sm border border-sand bg-canvas p-6 print:break-inside-avoid">
-        <h2 className="font-display text-xl text-gold">Put it in a collection</h2>
-        <p className="mt-3 text-15px leading-relaxed text-charcoal">
+      <section className="card-surface rounded-2xl p-6 print:break-inside-avoid">
+        <h2 className="font-display text-[24px] font-semibold text-ink">Put it in a collection</h2>
+        <p className="mt-3 text-15px leading-relaxed text-ink">
           Publishing does not automatically put the product in a collection page (for example a named
           launch). Do this after the product exists:
         </p>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-15px leading-relaxed text-charcoal">
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-15px leading-relaxed text-ink">
           <li>
             Left menu: <strong>Shop</strong> → <strong>Collections</strong>.
           </li>
@@ -399,18 +404,18 @@ export function ProductUploadGuide() {
         </p>
       </section>
 
-      <section className="rounded-sm border border-sand bg-canvas p-6 print:break-inside-avoid">
-        <h2 className="font-display text-xl text-gold">Change an existing product</h2>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-15px leading-relaxed text-charcoal">
+      <section className="card-surface rounded-2xl p-6 print:break-inside-avoid">
+        <h2 className="font-display text-[24px] font-semibold text-ink">Change an existing product</h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-15px leading-relaxed text-ink">
           <li>Go to Products.</li>
           <li>Use the search box to find the name.</li>
           <li>Click the product name.</li>
           <li>Change what you need. Click Save draft or Publish when finished.</li>
         </ol>
-        <p className="mt-3 text-15px leading-relaxed text-charcoal">
+        <p className="mt-3 text-15px leading-relaxed text-ink">
           On the Products list you can also:
         </p>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-15px leading-relaxed text-charcoal">
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-15px leading-relaxed text-ink">
           <li>Turn Published on or off with the switch.</li>
           <li>Turn Featured or New on or off with the switches.</li>
           <li>
@@ -424,9 +429,9 @@ export function ProductUploadGuide() {
         </p>
       </section>
 
-      <section className="rounded-sm border border-sand bg-canvas p-6 print:break-inside-avoid">
-        <h2 className="font-display text-xl text-gold">If something goes wrong</h2>
-        <dl className="mt-4 space-y-4 text-15px leading-relaxed text-charcoal">
+      <section className="card-surface rounded-2xl p-6 print:break-inside-avoid">
+        <h2 className="font-display text-[24px] font-semibold text-ink">If something goes wrong</h2>
+        <dl className="mt-4 space-y-4 text-15px leading-relaxed text-ink">
           <div>
             <dt className="font-medium">The page says the name or web address is too short / invalid</dt>
             <dd className="mt-1 text-text-mid">
@@ -475,10 +480,10 @@ export function ProductUploadGuide() {
         </dl>
       </section>
 
-      <section className="rounded-sm border border-wine/30 bg-wine/5 p-6 print:break-inside-avoid">
-        <h2 className="font-display text-xl text-wine">Printable checklist</h2>
+      <section className="calm-now card-surface rounded-2xl p-6 print:break-inside-avoid">
+        <h2 className="font-display text-[24px] font-semibold text-ink">Printable checklist</h2>
         <p className="mt-2 text-14px text-text-mid">Tick these before you click Publish.</p>
-        <ul className="mt-4 space-y-2 text-15px text-charcoal">
+        <ul className="mt-4 space-y-2 text-15px text-ink">
           {[
             "Name is spelled correctly",
             "Web address was left alone (filled itself)",
@@ -495,7 +500,7 @@ export function ProductUploadGuide() {
             "If it belongs in a collection, I added it there",
           ].map((item) => (
             <li key={item} className="flex gap-3">
-              <span className="mt-0.5 inline-block h-4 w-4 shrink-0 rounded-sm border border-sand bg-canvas" />
+              <span className="mt-0.5 inline-block h-4 w-4 shrink-0 rounded-md border border-sand bg-bg-card" />
               {item}
             </li>
           ))}
@@ -504,7 +509,10 @@ export function ProductUploadGuide() {
 
       <p className="text-center text-sm text-text-light print:hidden">
         Stuck? Ask your manager before deleting anything.{" "}
-        <Link href="/admin/products/new" className="text-gold underline">
+        <Link
+          href="/admin/products/new"
+          className="ml-1 inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 text-sm font-medium text-cream hover:opacity-90"
+        >
           Add a product now
         </Link>
       </p>

@@ -39,7 +39,7 @@ export default async function NewReviewPage({ searchParams }: Props) {
       : booking.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
     return (
-      <div className="px-4 py-8 md:px-8">
+      <>
         <ReviewSubmitClient
           context={{
             kind: "consultation",
@@ -48,7 +48,7 @@ export default async function NewReviewPage({ searchParams }: Props) {
             dateLabel,
           }}
         />
-      </div>
+      </>
     );
   }
 
@@ -81,7 +81,7 @@ export default async function NewReviewPage({ searchParams }: Props) {
     if (existing) redirect("/account");
 
     return (
-      <div className="px-4 py-8 md:px-8">
+      <>
         <ReviewSubmitClient
           context={{
             kind: "product",
@@ -91,7 +91,7 @@ export default async function NewReviewPage({ searchParams }: Props) {
             productImage: item.product.images[0]?.url ?? null,
           }}
         />
-      </div>
+      </>
     );
   }
 

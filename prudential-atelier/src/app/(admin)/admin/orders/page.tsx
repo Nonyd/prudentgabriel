@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { OrderStatus, PaymentStatus, Prisma, ShippingQuoteStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AdminOrdersCsvExport } from "@/components/admin/AdminOrdersCsvExport";
@@ -123,129 +124,126 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
     };
   });
 
+  const tiles = [
+    { key: BANK_TRANSFER_PENDING_ATTENTION, label: "Bank proof to check", n: bankTransferCount, tone: "wine" },
+    { key: QUOTE_PENDING_ATTENTION, label: "Ready to quote", n: quoteReadyCount, tone: undefined },
+    { key: REFUND_REQUIRED_ATTENTION, label: "Refund required", n: refundRequiredCount, tone: "wine" },
+    { key: ABANDONED_ATTEMPTS_ATTENTION, label: "Abandoned attempts", n: abandonedAttemptsCount, tone: undefined },
+  ] as const;
+
+  const chips = [
+    { key: "", label: "All orders", n: null as number | null },
+    { key: QUOTE_PENDING_ALL_ATTENTION, label: "All awaiting quote", n: quotePendingAllCount },
+    { key: GUEST_CUSTOM_ATTENTION, label: "Guest custom", n: guestCustomCount },
+  ];
+
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="admin-heading-pill glass-1 glass-pill font-display text-2xl text-charcoal">Orders</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={`/admin/orders?attention=${ABANDONED_ATTEMPTS_ATTENTION}`}
-            className={`admin-chip glass-1 glass-pill font-body text-11px uppercase tracking-wide ${
-              attention === ABANDONED_ATTEMPTS_ATTENTION ? "text-choc underline" : "text-olive hover:underline"
-            }`}
-          >
-            Abandoned attempts{abandonedAttemptsCount > 0 ? ` (${abandonedAttemptsCount})` : ""}
-          </Link>
-          <Link
-            href={`/admin/orders?attention=${QUOTE_PENDING_ATTENTION}`}
-            className={`admin-chip glass-1 glass-pill font-body text-11px uppercase tracking-wide ${
-              attention === QUOTE_PENDING_ATTENTION ? "text-choc underline" : "text-olive hover:underline"
-            }`}
-          >
-            Ready to quote{quoteReadyCount > 0 ? ` (${quoteReadyCount})` : ""}
-          </Link>
-          <Link
-            href={`/admin/orders?attention=${QUOTE_PENDING_ALL_ATTENTION}`}
-            className={`admin-chip glass-1 glass-pill font-body text-11px uppercase tracking-wide ${
-              attention === QUOTE_PENDING_ALL_ATTENTION ? "text-choc underline" : "text-olive hover:underline"
-            }`}
-          >
-            All awaiting quote{quotePendingAllCount > 0 ? ` (${quotePendingAllCount})` : ""}
-          </Link>
-          <Link
-            href={`/admin/orders?attention=${REFUND_REQUIRED_ATTENTION}`}
-            className={`admin-chip glass-1 glass-pill font-body text-11px uppercase tracking-wide ${
-              attention === REFUND_REQUIRED_ATTENTION ? "text-choc underline" : "text-olive hover:underline"
-            }`}
-          >
-            Refund required{refundRequiredCount > 0 ? ` (${refundRequiredCount})` : ""}
-          </Link>
-          <Link
-            href={`/admin/orders?attention=${GUEST_CUSTOM_ATTENTION}`}
-            className={`admin-chip glass-1 glass-pill font-body text-11px uppercase tracking-wide ${
-              attention === GUEST_CUSTOM_ATTENTION ? "text-choc underline" : "text-olive hover:underline"
-            }`}
-          >
-            Guest custom{guestCustomCount > 0 ? ` (${guestCustomCount})` : ""}
-          </Link>
-          <Link
-            href={`/admin/orders?attention=${BANK_TRANSFER_PENDING_ATTENTION}`}
-            className={`admin-chip glass-1 glass-pill font-body text-11px uppercase tracking-wide ${
-              attention === BANK_TRANSFER_PENDING_ATTENTION ? "text-choc underline" : "text-olive hover:underline"
-            }`}
-          >
-            Bank proof{bankTransferCount > 0 ? ` (${bankTransferCount})` : ""}
-          </Link>
-          <AdminOrdersCsvExport query={exportQuery.toString()} />
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-display text-ink">Orders</h1>
+          <p className="calm-ops-sub">
+            Ready-to-wear and shop orders · {total.toLocaleString("en-NG")} {total === 1 ? "order" : "orders"}
+            {attention ? " in this view" : ""}
+          </p>
         </div>
+        <AdminOrdersCsvExport query={exportQuery.toString()} />
       </div>
-      <form className="mt-6 flex flex-wrap gap-2 text-sm" method="get">
-        <input
-          name="search"
-          defaultValue={search}
-          placeholder="Order # or email"
-          className="min-w-[200px] flex-1 rounded-sm border border-sand bg-canvas px-3 py-2 text-charcoal"
-        />
-        <select name="status" defaultValue={status} className="rounded-sm border border-sand bg-canvas px-2 py-2 text-charcoal">
-          <option value="">All statuses</option>
-          {Object.values(OrderStatus).map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <select
-          name="paymentStatus"
-          defaultValue={paymentStatus}
-          className="rounded-sm border border-sand bg-canvas px-2 py-2 text-charcoal"
-        >
-          <option value="">All payments</option>
-          {Object.values(PaymentStatus).map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <input type="hidden" name="attention" value={attention} />
-        <button type="submit" className="bg-olive px-4 py-2 font-body text-xs uppercase tracking-wide text-white">
-          Filter
-        </button>
-        {attention ? (
-          <Link href="/admin/orders" className="px-3 py-2 font-body text-xs uppercase tracking-wide text-olive hover:underline">
-            Clear filter
+
+      <nav aria-label="Orders that need you" className="calm-ops-kpis">
+        {tiles.map((t) => (
+          <Link
+            key={t.key}
+            href={attention === t.key ? "/admin/orders" : `/admin/orders?attention=${t.key}`}
+            aria-current={attention === t.key ? "true" : undefined}
+            className="calm-ops-kpi"
+          >
+            <span className="calm-ops-kpi-label">{t.label}</span>
+            <span className="calm-ops-kpi-value" data-tone={t.n > 0 ? t.tone : undefined}>
+              {t.n.toLocaleString("en-NG")}
+            </span>
           </Link>
-        ) : null}
-      </form>
+        ))}
+      </nav>
+
+      <div className="space-y-3">
+        <div className="calm-ops-chips" role="list" aria-label="Order views">
+          {chips.map((c) => (
+            <Link
+              key={c.key || "all"}
+              role="listitem"
+              href={c.key ? `/admin/orders?attention=${c.key}` : "/admin/orders"}
+              aria-current={attention === c.key ? "true" : undefined}
+              className="calm-ops-chip"
+            >
+              {c.label}
+              {c.n ? <span className="calm-ops-chip-count">{c.n}</span> : null}
+            </Link>
+          ))}
+        </div>
+
+        <form className="flex flex-wrap items-center gap-2" method="get">
+          <label className="calm-ops-search min-w-[220px] flex-1 sm:max-w-sm">
+            <Search className="h-4 w-4 shrink-0" aria-hidden />
+            <input name="search" defaultValue={search} placeholder="Order number or email" aria-label="Search orders" />
+          </label>
+          <select name="status" defaultValue={status} aria-label="Order status" className="calm-ops-field">
+            <option value="">All statuses</option>
+            {Object.values(OrderStatus).map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <select name="paymentStatus" defaultValue={paymentStatus} aria-label="Payment status" className="calm-ops-field">
+            <option value="">All payments</option>
+            {Object.values(PaymentStatus).map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <input type="hidden" name="attention" value={attention} />
+          <button type="submit" className="calm-ops-btn">
+            Filter
+          </button>
+          {attention || search || status || paymentStatus ? (
+            <Link href="/admin/orders" className="calm-ops-btn" data-variant="ghost">
+              Clear filter
+            </Link>
+          ) : null}
+        </form>
+      </div>
 
       {attention === ABANDONED_ATTEMPTS_ATTENTION ? (
-        <p className="mt-4 max-w-2xl font-body text-sm text-text-mid">
+        <p className="max-w-2xl font-sans text-sm text-text-mid">
           Unpaid checkout attempts. Live holds still say Pending; after the reservation window (24 hours for cards,
           7 days for bank transfer) they are marked Abandoned so an old attempt does not look like one from five
           minutes ago.
         </p>
       ) : null}
 
-      <div className="mt-8">
-        <AdminOrdersListClient orders={listRows} />
-      </div>
+      <AdminOrdersListClient orders={listRows} />
 
-      <p className="mt-4 text-sm text-text-light">
-        {total} orders · page {page} of {Math.max(1, Math.ceil(total / PAGE))}
-        {attention !== ABANDONED_ATTEMPTS_ATTENTION && abandonedAttemptsCount > 0
-          ? ` · ${abandonedAttemptsCount} abandoned attempt${abandonedAttemptsCount === 1 ? "" : "s"} hidden`
-          : ""}
-      </p>
-      <div className="mt-2 flex gap-2">
-        {page > 1 ? (
-          <Link href={pageHref(page - 1)} className="text-sm text-olive hover:underline">
-            Previous
-          </Link>
-        ) : null}
-        {page * PAGE < total ? (
-          <Link href={pageHref(page + 1)} className="text-sm text-olive hover:underline">
-            Next
-          </Link>
-        ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-sans text-sm text-text-light">
+          {total} orders · page {page} of {Math.max(1, Math.ceil(total / PAGE))}
+          {attention !== ABANDONED_ATTEMPTS_ATTENTION && abandonedAttemptsCount > 0
+            ? ` · ${abandonedAttemptsCount} abandoned attempt${abandonedAttemptsCount === 1 ? "" : "s"} hidden`
+            : ""}
+        </p>
+        <div className="flex gap-2">
+          {page > 1 ? (
+            <Link href={pageHref(page - 1)} className="calm-ops-btn" data-variant="ghost" data-size="sm">
+              Previous
+            </Link>
+          ) : null}
+          {page * PAGE < total ? (
+            <Link href={pageHref(page + 1)} className="calm-ops-btn" data-variant="ghost" data-size="sm">
+              Next
+            </Link>
+          ) : null}
+        </div>
       </div>
     </div>
   );

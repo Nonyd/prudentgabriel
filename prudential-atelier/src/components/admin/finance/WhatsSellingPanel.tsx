@@ -182,15 +182,14 @@ export function WhatsSellingPanel({ data }: { data: WhatsSellingReport }) {
             key={s.id}
             type="button"
             onClick={() => setSort(s.id)}
-            className={`admin-chip glass-1 glass-pill min-h-[44px] font-sans text-xs uppercase tracking-wider ${
-              sort === s.id ? "border-[var(--glass-edge-bright)] text-choc" : "text-text-mid"
-            }`}
+            className="calm-ops-chip"
+            aria-pressed={sort === s.id}
           >
             {s.label}
           </button>
         ))}
         {data.pieces.length > 0 ? (
-          <button type="button" onClick={downloadCsv} className="btn-ghost-light ml-auto text-10px">
+          <button type="button" onClick={downloadCsv} className="calm-ops-btn ml-auto" data-variant="ghost" data-size="sm">
             Export CSV
           </button>
         ) : null}
@@ -198,13 +197,13 @@ export function WhatsSellingPanel({ data }: { data: WhatsSellingReport }) {
       <p className="font-sans text-sm text-text-mid">{DEMAND_COPY}</p>
       <p className="font-sans text-sm text-text-mid">{HOMEPAGE_BESTSELLERS_ADMIN_NOTE}</p>
 
-      <section className="card-surface p-5">
-        <h2 className="font-display text-lg text-choc">By piece</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">By piece</h2>
         <RankedBars rows={pieces.map(toPieceRow)} sort={sort} />
       </section>
 
-      <section className="card-surface p-5">
-        <h2 className="font-display text-lg text-choc">By collection</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">By collection</h2>
         {!data.collectionsAssigned ? (
           <p className="mt-3 font-sans text-sm text-text-mid">{NO_COLLECTION_ASSIGNMENTS_COPY}</p>
         ) : (
@@ -215,8 +214,8 @@ export function WhatsSellingPanel({ data }: { data: WhatsSellingReport }) {
         )}
       </section>
 
-      <section className="card-surface p-5">
-        <h2 className="font-display text-lg text-choc">By size</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">By size</h2>
         <p className="mt-1 font-sans text-xs text-text-mid">
           Standard sizes ordered this period. Made-to-measure sits on the piece row, not here.
         </p>
@@ -247,8 +246,8 @@ export function WhatsSellingPanel({ data }: { data: WhatsSellingReport }) {
         )}
       </section>
 
-      <section className="card-surface p-5">
-        <h2 className="font-display text-lg text-choc">By option</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">By option</h2>
         <p className="mt-1 font-sans text-xs text-text-mid">
           Trousers versus skirt, jacket or none — which version she actually ordered.
         </p>
@@ -279,8 +278,8 @@ export function WhatsSellingPanel({ data }: { data: WhatsSellingReport }) {
         )}
       </section>
 
-      <section className="card-surface p-5">
-        <h2 className="font-display text-lg text-choc">No orders this period</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">No orders this period</h2>
         <p className="mt-1 font-sans text-xs text-text-mid">{NO_ORDERS_COPY}</p>
         {data.notSelling.length === 0 ? (
           <p className="mt-3 font-sans text-sm text-text-mid">

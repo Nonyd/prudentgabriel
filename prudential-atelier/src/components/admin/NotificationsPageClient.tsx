@@ -164,25 +164,23 @@ export function NotificationsPageClient({
     { id: "SYSTEM", label: "System" },
   ];
 
+  const unread = unreadCount || initialUnreadCount;
+
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="admin-topbar-title font-serif font-medium text-choc">Notifications</h1>
-        <div className="flex items-center gap-2">
-          <span className="rounded-sm bg-nut/10 px-2 py-1 font-sans text-11px font-semibold uppercase tracking-[0.08em] text-nut">
-            {unreadCount || initialUnreadCount} unread
-          </span>
-          <button
-            type="button"
-            onClick={() => void markAllRead()}
-            className="rounded-sm border border-sand px-3 py-1.5 font-sans text-11px text-nut hover:bg-sand/30"
-          >
-            Mark all read
-          </button>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-ink">Notifications</h1>
+          <p className="calm-ops-sub">
+            {unread > 0 ? `${unread} unread · pick one up so the team knows it is yours` : "All caught up"}
+          </p>
         </div>
+        <button type="button" onClick={() => void markAllRead()} className="calm-ops-btn" data-variant="ghost">
+          Mark all read
+        </button>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="calm-ops-chips">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -191,61 +189,62 @@ export function NotificationsPageClient({
               setSelectedFilter(tab.id);
               setPage(1);
             }}
-            className={`border-b-2 px-2 py-1.5 font-sans text-11px uppercase tracking-[0.08em] ${
-              selectedFilter === tab.id ? "border-nut text-choc" : "border-transparent text-text-light"
-            }`}
+            aria-pressed={selectedFilter === tab.id}
+            className="calm-ops-chip"
           >
             {tab.label}
           </button>
         ))}
       </div>
 
-      <ul className="overflow-hidden rounded-lg border border-sand bg-ivory">
-        {pageRows.length === 0 ? (
-          <li className="p-8 text-center font-sans text-sm text-text-mid">No notifications match this filter.</li>
-        ) : (
-          pageRows.map((row) => (
-            <li key={row.id}>
-              <div
-                className={`flex w-full items-start gap-3 border-b border-sand px-4 py-4 last:border-b-0 ${
-                  !row.isRead && !row.acknowledgedAt ? "border-l-[3px] border-l-nut bg-[rgba(92,52,34,0.04)]" : ""
-                }`}
-              >
+      {pageRows.length === 0 ? (
+        <p className="calm-ops-empty">No notifications match this filter.</p>
+      ) : (
+        <ul className="calm-ops-list">
+          {pageRows.map((row) => {
+            const fresh = !row.isRead && !row.acknowledgedAt;
+            return (
+              <li key={row.id} className="calm-ops-row !rounded-2xl" data-clickable="" data-tone={fresh ? "needs" : undefined}>
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f1e8de] dark:bg-white/10"
+                  aria-hidden
+                >
+                  {iconFor(row.type)}
+                </span>
                 <button
                   type="button"
                   onClick={() => void openRow(row)}
-                  className="flex min-w-0 flex-1 items-start gap-3 text-left transition-colors hover:opacity-80"
+                  className="calm-ops-stretch min-w-0 flex-1 text-left"
                 >
-                  <span className="mt-0.5">{iconFor(row.type)}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-sans text-13px font-medium text-choc">{row.title}</p>
-                    <p className="mt-0.5 font-sans text-12px text-text-mid">{row.message}</p>
-                    <p className="mt-1 font-sans text-11px text-text-light">
-                      {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
-                      {row.acknowledgedByName
-                        ? ` · Picked up by ${row.acknowledgedByName}`
-                        : ""}
-                    </p>
-                  </div>
-                  {!row.isRead && !row.acknowledgedAt ? <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-nut" /> : null}
+                  <span className="flex items-center gap-2">
+                    <span className="font-sans text-15px font-medium text-ink">{row.title}</span>
+                    {fresh ? <span className="h-2 w-2 shrink-0 rounded-full bg-[#c9a84c]" aria-label="Unread" /> : null}
+                  </span>
+                  <span className="mt-0.5 block font-sans text-sm text-text-mid">{row.message}</span>
+                  <span className="mt-1 block font-sans text-xs text-text-light">
+                    {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
+                    {row.acknowledgedByName ? ` · Picked up by ${row.acknowledgedByName}` : ""}
+                  </span>
                 </button>
                 {!row.acknowledgedAt ? (
                   <button
                     type="button"
                     onClick={() => void acknowledge(row.id)}
-                    className="shrink-0 rounded-sm border border-sand px-2 py-1 font-sans text-10px uppercase tracking-[0.08em] text-nut hover:bg-sand/30"
+                    className="calm-ops-btn calm-ops-above"
+                    data-variant="ghost"
+                    data-size="sm"
                   >
                     Pick up
                   </button>
                 ) : null}
-              </div>
-            </li>
-          ))
-        )}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {totalPages > 1 ? (
-        <div className="mt-4 flex items-center justify-between font-sans text-11px text-text-mid">
+        <div className="flex items-center justify-between font-sans text-sm text-text-mid">
           <span>
             Page {page} of {totalPages}
           </span>
@@ -254,7 +253,9 @@ export function NotificationsPageClient({
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-sm border border-sand px-3 py-1 disabled:opacity-40"
+              className="calm-ops-btn"
+              data-variant="ghost"
+              data-size="sm"
             >
               Previous
             </button>
@@ -262,7 +263,9 @@ export function NotificationsPageClient({
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-sm border border-sand px-3 py-1 disabled:opacity-40"
+              className="calm-ops-btn"
+              data-variant="ghost"
+              data-size="sm"
             >
               Next
             </button>
@@ -270,8 +273,8 @@ export function NotificationsPageClient({
         </div>
       ) : null}
 
-      <Link href="/admin" className="mt-6 inline-block font-sans text-11px text-nut hover:underline">
-        ← Back to dashboard
+      <Link href="/admin" className="inline-flex min-h-[40px] items-center font-sans text-sm text-text-mid hover:text-ink">
+        Back to dashboard
       </Link>
     </div>
   );

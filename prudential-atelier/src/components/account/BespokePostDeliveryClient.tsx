@@ -70,7 +70,7 @@ export function BespokePostDeliveryClient({
 
   if (isArchived) {
     return (
-      <p className="mt-8 rounded border border-sand/60 bg-ivory/50 px-4 py-3 font-sans text-sm text-text-mid">
+      <p className="calm-account-inset px-4 py-3 font-sans text-[14px] text-text-mid">
         This commission is archived and read-only.
         {receiptConfirmedAt ? " Receipt was confirmed." : null}
       </p>
@@ -86,11 +86,11 @@ export function BespokePostDeliveryClient({
     : null;
 
   return (
-    <div className="mt-10 space-y-8">
+    <div className="space-y-4 empty:hidden">
       {canConfirmReceipt ? (
-        <section className="rounded border border-nut/20 bg-ivory px-5 py-4">
-          <h2 className="font-display text-xl text-choc">Confirm receipt</h2>
-          <p className="mt-1 font-sans text-sm text-text-mid">
+        <section className="calm-account-card border-l-[3px] border-l-gold p-5 sm:px-6">
+          <h2 className="calm-account-h2">Confirm receipt</h2>
+          <p className="mt-2 font-sans text-[15px] leading-relaxed text-text-mid">
             Let us know your garment has arrived safely. Confirming opens a window to request a
             fit or workmanship alteration — it does not close your file.
           </p>
@@ -99,24 +99,24 @@ export function BespokePostDeliveryClient({
           </Button>
         </section>
       ) : receiptConfirmedAt ? (
-        <p className="font-sans text-sm text-nut">
+        <p className="calm-account-inset px-4 py-3 font-sans text-[14px] text-success">
           Receipt confirmed {new Date(receiptConfirmedAt).toLocaleDateString("en-GB")}.
           {endsLabel ? ` Alteration window open until ${endsLabel}.` : null}
         </p>
       ) : null}
 
       {windowOpen ? (
-        <section className="rounded border border-sand/60 px-5 py-4">
-          <h2 className="font-display text-xl text-choc">Request an alteration</h2>
-          <p className="mt-1 font-sans text-sm text-text-mid">
+        <section className="calm-account-card p-5 sm:px-6">
+          <h2 className="calm-account-h2">Request an alteration</h2>
+          <p className="mt-2 font-sans text-[15px] leading-relaxed text-text-mid">
             Post-delivery changes are handled separately from your original commission pipeline.
             {endsLabel ? ` You have until ${endsLabel}.` : null}
           </p>
           <form onSubmit={submitAlteration} className="mt-4 space-y-3">
-            <label className="block font-sans text-xs uppercase tracking-wide text-nut">
+            <label className="block font-sans text-[13px] text-text-mid">
               Reason
               <select
-                className="mt-1 w-full border border-sand bg-white px-3 py-2 text-sm text-choc"
+                className="mt-1 min-h-[44px] w-full border border-sand bg-transparent px-3 py-2 font-sans text-[15px] text-ink"
                 value={reason}
                 onChange={(e) => setReason(e.target.value as AlterationReason)}
               >
@@ -127,13 +127,13 @@ export function BespokePostDeliveryClient({
                 ))}
               </select>
             </label>
-            <label className="block font-sans text-xs uppercase tracking-wide text-nut">
+            <label className="block font-sans text-[13px] text-text-mid">
               Description
               <textarea
                 required
                 minLength={10}
                 rows={4}
-                className="mt-1 w-full border border-sand bg-white px-3 py-2 text-sm text-choc"
+                className="mt-1 min-h-[44px] w-full border border-sand bg-transparent px-3 py-2 font-sans text-[15px] text-ink"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />

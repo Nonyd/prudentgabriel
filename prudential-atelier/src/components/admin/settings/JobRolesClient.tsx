@@ -110,7 +110,7 @@ function RoleFormModal({
             <select
               value={presetKey}
               onChange={(e) => applyPreset(e.target.value)}
-              className="w-full rounded-[3px] border border-sand bg-bg-card px-3 py-2.5 font-sans text-sm"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2.5 font-sans text-sm"
             >
               <option value="">— Custom role —</option>
               {Object.entries(ROLE_PRESETS).map(([key, preset]) => (
@@ -129,7 +129,7 @@ function RoleFormModal({
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-[3px] border border-sand bg-bg-card px-3 py-2.5 font-sans text-sm"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2.5 font-sans text-sm"
             placeholder="e.g. Head Beader"
           />
         </div>
@@ -142,7 +142,7 @@ function RoleFormModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
-            className="w-full rounded-[3px] border border-sand bg-bg-card px-3 py-2.5 font-sans text-sm"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2.5 font-sans text-sm"
           />
         </div>
 
@@ -153,7 +153,7 @@ function RoleFormModal({
           {PERMISSION_GROUPS.map((group) => (
             <div key={group.label}>
               <p className="mb-2 font-sans text-xs font-semibold text-ink">{group.label}</p>
-            <div className="glass-opaque mt-4 space-y-2 p-4">
+            <div className="card-surface mt-4 rounded-2xl space-y-2 p-4">
                 {group.items.map((item) => (
                   <label key={item.key} className="flex cursor-pointer items-start gap-2">
                     <input
@@ -237,14 +237,7 @@ export function JobRolesClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow">Settings</p>
-          <h1 className="font-display text-2xl text-ink">Job Roles</h1>
-          <p className="mt-1 font-sans text-sm text-text-mid">
-            Flexible permissions for staff and admin users
-          </p>
-        </div>
+      <div className="flex flex-wrap items-start justify-end gap-4">
         <Button
           onClick={() => {
             setEditing(null);
@@ -263,7 +256,7 @@ export function JobRolesClient() {
           {sorted.map((role) => (
             <div
               key={role.id}
-              className="glass-1 glass-panel p-5"
+              className="card-surface rounded-2xl p-5"
             >
               <div className="flex items-start justify-between gap-2">
                 <h2 className="font-display text-xl text-ink">{role.name}</h2>

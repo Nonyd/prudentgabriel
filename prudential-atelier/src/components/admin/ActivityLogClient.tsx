@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { formatDate } from "@/lib/utils";
+import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
+import { avatarTone, formatDate } from "@/lib/utils";
 
 type ActivityRow = {
   id: string;
@@ -79,27 +80,27 @@ export function ActivityLogClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow">System</p>
-          <h1 className="font-display text-2xl text-ink">Activity Log</h1>
-          <p className="mt-1 font-sans text-sm text-text-mid">{total} entries · read only</p>
-        </div>
-        <Button variant="secondary" onClick={exportCsv}>
-          Export CSV
-        </Button>
-      </div>
+      <CalmPageHeader
+        title="Activity log"
+        subtitle={`${total} entries · read only`}
+        actions={
+          <Button variant="secondary" onClick={exportCsv}>
+            Export CSV
+          </Button>
+        }
+      />
 
       <div className="flex flex-wrap gap-3">
         <input
           type="search"
           placeholder="Search email or description…"
+          aria-label="Search activity"
           value={search}
           onChange={(e) => {
             setPage(1);
             setSearch(e.target.value);
           }}
-          className="min-w-[200px] flex-1 rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
+          className="h-11 min-w-[200px] flex-1 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
         />
         <input
           placeholder="Module"
@@ -108,7 +109,8 @@ export function ActivityLogClient() {
             setPage(1);
             setModule(e.target.value || "all");
           }}
-          className="w-32 rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
+          aria-label="Module"
+          className="h-11 w-36 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
         />
         <select
           value={action}
@@ -116,7 +118,7 @@ export function ActivityLogClient() {
             setPage(1);
             setAction(e.target.value);
           }}
-          className="rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
+          className="h-11 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
         >
           <option value="all">All actions</option>
           {[
@@ -136,14 +138,14 @@ export function ActivityLogClient() {
         </select>
       </div>
 
-      <div className="card-surface overflow-hidden">
+      <div className="card-surface overflow-hidden rounded-2xl px-2">
         {loading ? (
           <p className="p-6 font-sans text-sm text-text-mid">Loading…</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="pill-rows w-full min-w-[800px] text-left">
               <thead>
-                <tr className="border-b border-sand bg-bg/50 font-sans text-10px font-semibold uppercase tracking-[0.12em] text-text-light">
+                <tr className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
                   <th className="px-4 py-3">Time</th>
                   <th className="px-4 py-3">User</th>
                   <th className="px-4 py-3">Viewed as</th>
@@ -159,10 +161,17 @@ export function ActivityLogClient() {
                       {formatDate(row.createdAt, "PP p")}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-sans text-xs">{row.userEmail ?? "—"}</p>
-                      {row.userRole ? (
-                        <p className="font-sans text-10px uppercase text-text-light">{row.userRole}</p>
-                      ) : null}
+                      <span className="flex items-center gap-2">
+                        <span className="calm-avatar h-8 w-8 text-11px" data-tone={avatarTone(row.userEmail ?? "-")} aria-hidden>
+                          {(row.userEmail ?? "?").slice(0, 1).toUpperCase()}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block font-sans text-xs text-ink">{row.userEmail ?? "—"}</span>
+                          {row.userRole ? (
+                            <span className="block font-sans text-10px uppercase text-text-light">{row.userRole}</span>
+                          ) : null}
+                        </span>
+                      </span>
                     </td>
                     <td className="px-4 py-3 font-sans text-xs text-text-mid">
                       {row.impersonatedEmail ?? "—"}
@@ -177,7 +186,7 @@ export function ActivityLogClient() {
                       <p>{row.description}</p>
                       {row.snapshot ? (
                         <details className="mt-1">
-                          <summary className="cursor-pointer text-xs text-olive">Snapshot</summary>
+                          <summary className="cursor-pointer text-xs text-choc">Snapshot</summary>
                           <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap font-mono text-10px text-text-mid">
                             {JSON.stringify(row.snapshot, null, 2)}
                           </pre>

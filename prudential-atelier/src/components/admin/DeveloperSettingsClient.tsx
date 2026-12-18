@@ -295,11 +295,9 @@ export function DeveloperSettingsClient() {
   const shippingKeys = ["gig_api_key", "gig_wallet_id", "dhl_site_id", "dhl_password", "dhl_account_number"];
 
   return (
-    <div className="space-y-8">
-        <div>
-        <p className="eyebrow">Super Admin</p>
-        <h1 className="mt-2 font-serif text-2xl font-medium text-choc">Developer Settings</h1>
-        <p className="mt-2 font-sans text-sm font-light text-text-mid">
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-sand/60 bg-bg-card px-5 py-3">
+        <p className="font-sans text-13px leading-relaxed text-text-mid">
           Credentials only. Gateway on/off, deposit, and bank accounts are on{" "}
           <Link href="/admin/settings/payments" className="underline">
             Payments
@@ -321,8 +319,8 @@ export function DeveloperSettingsClient() {
         </div>
       ) : null}
 
-      <section className="card-surface p-6">
-        <h2 className="font-serif text-lg font-medium text-choc">Payment gateways</h2>
+      <section className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Payment gateways</h2>
         <div className="mt-8 space-y-8">
           {GATEWAYS.map((gw) => (
             <div key={gw.id} className="rounded-md border border-sand bg-bg/30 p-5">
@@ -359,8 +357,8 @@ export function DeveloperSettingsClient() {
         </div>
       </section>
 
-      <section className="card-surface p-6">
-        <h2 className="font-serif text-lg font-medium text-choc">Email, SMS, Slack</h2>
+      <section className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Email, SMS, Slack</h2>
         <p className="mt-1 font-sans text-xs text-text-mid">
           From-name and reply-to stay on{" "}
           <Link href="/admin/settings/email" className="underline">
@@ -386,8 +384,8 @@ export function DeveloperSettingsClient() {
         />
       </section>
 
-      <section className="card-surface p-6">
-        <h2 className="font-serif text-lg font-medium text-choc">Shipping carriers</h2>
+      <section className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Shipping carriers</h2>
         <p className="mt-1 font-sans text-xs text-text-mid">
           Manual vs live mode is on{" "}
           <a href="/admin/shipping" className="underline">
@@ -405,8 +403,8 @@ export function DeveloperSettingsClient() {
         </div>
       </section>
 
-      <section className="card-surface p-6">
-        <h2 className="font-serif text-lg font-medium text-choc">Live exchange rates</h2>
+      <section className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Live exchange rates</h2>
         <p className="mt-1 font-sans text-xs text-text-mid">
           Open Exchange Rates app ID. Choose live or manual rates on{" "}
           <Link href="/admin/settings/payments" className="underline">
@@ -425,8 +423,8 @@ export function DeveloperSettingsClient() {
         </div>
       </section>
 
-      <section className="card-surface p-6">
-        <h2 className="font-serif text-lg font-medium text-choc">Host environment</h2>
+      <section className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Host environment</h2>
         <p className="mt-1 font-sans text-xs text-text-mid">
           These cannot live in the database. Status only.
         </p>
@@ -441,8 +439,8 @@ export function DeveloperSettingsClient() {
         </ul>
       </section>
 
-      <section className="card-surface p-6">
-        <h2 className="font-serif text-lg font-medium text-choc">Save &amp; test</h2>
+      <section className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Save &amp; test</h2>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button type="button" loading={saving} onClick={() => void saveAll()}>
             Save credentials

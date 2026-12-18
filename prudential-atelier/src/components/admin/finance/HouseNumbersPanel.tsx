@@ -39,8 +39,8 @@ function Funnel({ title, steps }: { title: string; steps: FunnelStep[] }) {
   const max = Math.max(...steps.map((s) => s.count), 1);
   const note = biggestDrop(steps);
   return (
-    <div className="glass-opaque p-5">
-      <h2 className="font-display text-lg text-choc">{title}</h2>
+    <div className="calm-ops-card">
+      <h2 className="calm-ops-h2">{title}</h2>
       {note ? <p className="mt-1 font-sans text-xs text-text-mid">{note}</p> : null}
       <ol className="mt-4 space-y-3">
         {steps.map((step) => (
@@ -63,8 +63,8 @@ function Funnel({ title, steps }: { title: string; steps: FunnelStep[] }) {
 
 function Traffic({ rows, note }: { rows: TrafficRow[]; note: string }) {
   return (
-    <div className="glass-opaque p-5">
-      <h2 className="font-display text-lg text-choc">Where they came from</h2>
+    <div className="calm-ops-card">
+      <h2 className="calm-ops-h2">Where they came from</h2>
       <p className="mt-1 font-sans text-xs text-text-mid">
         Same-session purchases only. A tag dies with the tab — return visits tomorrow show as direct.
       </p>
@@ -74,7 +74,7 @@ function Traffic({ rows, note }: { rows: TrafficRow[]; note: string }) {
       ) : (
         <table className="mt-4 w-full font-sans text-sm">
           <thead>
-            <tr className="border-b border-sand text-left text-10px uppercase tracking-wider text-text-mid">
+            <tr className="border-b border-sand text-left text-13px text-text-light">
               <th className="py-2 font-medium">Source</th>
               <th className="py-2 font-medium">Landings</th>
               <th className="py-2 font-medium">Orders</th>
@@ -99,8 +99,8 @@ function Traffic({ rows, note }: { rows: TrafficRow[]; note: string }) {
 
 function Looked({ rows }: { rows: LookedRow[] }) {
   return (
-    <div className="glass-opaque p-5">
-      <h2 className="font-display text-lg text-choc">Looked at, not bought</h2>
+    <div className="calm-ops-card">
+      <h2 className="calm-ops-h2">Looked at, not bought</h2>
       <p className="mt-1 font-sans text-xs text-text-mid">
         Pieces opened this period with no paid order. Nothing else on this screen tells you that.
       </p>
@@ -122,8 +122,8 @@ function Looked({ rows }: { rows: LookedRow[] }) {
 
 function Rising({ rows }: { rows: RisingRow[] }) {
   return (
-    <div className="glass-opaque p-5">
-      <h2 className="font-display text-lg text-choc">Rising</h2>
+    <div className="calm-ops-card">
+      <h2 className="calm-ops-h2">Rising</h2>
       <p className="mt-1 font-sans text-xs text-text-mid">
         Grew most against the previous period — views or paid orders. A steady seller stays quiet; a piece that went
         from none to a few is the story.
@@ -162,12 +162,12 @@ export function HouseNumbersPanel({ data }: { data: HouseNumbers }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="calm-ops-kpis">
         {kpis.map((k) => (
-          <div key={k.label} className="glass-opaque p-5">
-            <p className="font-sans text-10px uppercase tracking-wider text-text-mid">{k.label}</p>
-            <p className="mt-2 font-display text-2xl text-choc">{k.value}</p>
-            <p className="mt-1 font-sans text-xs text-text-mid">{k.prev}</p>
+          <div key={k.label} className="calm-ops-kpi">
+            <span className="calm-ops-kpi-label">{k.label}</span>
+            <span className="calm-ops-kpi-value">{k.value}</span>
+            <span className="calm-ops-kpi-note">{k.prev}</span>
           </div>
         ))}
       </div>
@@ -184,8 +184,8 @@ export function HouseNumbersPanel({ data }: { data: HouseNumbers }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="glass-opaque p-5">
-          <h2 className="font-display text-lg text-choc">Already on the books</h2>
+        <div className="calm-ops-card">
+          <h2 className="calm-ops-h2">Already on the books</h2>
           <ul className="mt-3 space-y-2 font-sans text-sm text-text-mid">
             <li>
               Abandoned checkouts: {data.abandoned.sessions.toLocaleString("en-NG")} open, {naira(data.abandoned.valueNGN)}
@@ -199,8 +199,8 @@ export function HouseNumbersPanel({ data }: { data: HouseNumbers }) {
             </li>
           </ul>
         </div>
-        <div className="glass-opaque p-5">
-          <h2 className="font-display text-lg text-choc">Where gowns sit</h2>
+        <div className="calm-ops-card">
+          <h2 className="calm-ops-h2">Where gowns sit</h2>
           {data.atelierStages.length === 0 ? (
             <p className="mt-3 font-sans text-sm text-text-mid">No live commissions.</p>
           ) : (

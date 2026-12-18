@@ -39,9 +39,13 @@ export default async function WishlistPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-4xl text-choc">Wishlist</h1>
-      <p className="mt-2 font-sans text-sm text-text-mid">{view.length} saved items</p>
+    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+      <div>
+        <h1 className="calm-account-title">Wishlist</h1>
+        <p className="calm-account-lede">
+          {view.length} saved {view.length === 1 ? "piece" : "pieces"}
+        </p>
+      </div>
       <WishlistClient items={view} />
     </div>
   );

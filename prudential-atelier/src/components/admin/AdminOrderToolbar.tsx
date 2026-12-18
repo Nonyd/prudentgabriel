@@ -230,13 +230,13 @@ export function AdminOrderToolbar({
   const outstanding = (order.balance ?? 0) > 0.01;
 
   return (
-    <div className="glass-opaque p-6">
+    <section className="calm-ops-card font-sans" aria-label="Order actions">
       <Dialog.Root open={refundOpen} onOpenChange={setRefundOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm" />
           <Dialog.Content
             data-lenis-prevent
-            className="fixed left-1/2 top-1/2 z-[101] max-h-[85vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain glass-3 glass-panel p-6 text-charcoal"
+            className="fixed left-1/2 top-1/2 z-[101] max-h-[85vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-3xl border border-sand bg-bg-card p-6 text-ink shadow-xl"
           >
             <div className="flex items-start justify-between gap-4">
               <Dialog.Title className="font-display text-xl text-ink">Issue Refund — #{order.orderNumber}</Dialog.Title>
@@ -289,7 +289,7 @@ export function AdminOrderToolbar({
                 type="button"
                 disabled={busy}
                 onClick={() => void submitRefund()}
-                className="bg-olive px-4 py-2 text-xs text-white hover:bg-olive-hover disabled:opacity-50"
+                className="calm-ops-btn"
               >
                 Record Refund
               </button>
@@ -303,7 +303,7 @@ export function AdminOrderToolbar({
           <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm" />
           <Dialog.Content
             data-lenis-prevent
-            className="fixed left-1/2 top-1/2 z-[101] max-h-[85vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain glass-3 glass-panel p-6 text-charcoal"
+            className="fixed left-1/2 top-1/2 z-[101] max-h-[85vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-3xl border border-sand bg-bg-card p-6 text-ink shadow-xl"
           >
             <div className="flex items-start justify-between gap-4">
               <Dialog.Title className="font-display text-xl text-ink">Cancel #{order.orderNumber}?</Dialog.Title>
@@ -346,7 +346,7 @@ export function AdminOrderToolbar({
           <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm" />
           <Dialog.Content
             data-lenis-prevent
-            className="fixed left-1/2 top-1/2 z-[101] max-h-[85vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain glass-3 glass-panel p-6 text-charcoal"
+            className="fixed left-1/2 top-1/2 z-[101] max-h-[85vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-3xl border border-sand bg-bg-card p-6 text-ink shadow-xl"
           >
             <div className="flex items-start justify-between gap-4">
               <Dialog.Title className="font-display text-xl text-ink">Fabric unavailable — #{order.orderNumber}</Dialog.Title>
@@ -400,7 +400,7 @@ export function AdminOrderToolbar({
                     if (ok) setFabricOpen(false);
                   });
                 }}
-                className="bg-olive px-4 py-2 text-xs text-white hover:bg-olive-hover disabled:opacity-50"
+                className="calm-ops-btn"
               >
                 Record choice
               </button>
@@ -425,14 +425,14 @@ export function AdminOrderToolbar({
         onConfirm={(confirmation) => void confirmDeleteOrder(confirmation)}
       />
 
-      <p className="font-label text-xs uppercase text-text-light">Admin</p>
+      <h2 className="calm-ops-h2">Now</h2>
       {unpaid ? (
-        <p className="mt-2 font-body text-sm text-warning">
+        <p className="mt-2 font-sans text-sm text-warning">
           Payment is not approved yet. Use Proof of payment above before production or shipping.
         </p>
       ) : null}
       {fabricAt ? (
-        <p className={`mt-2 font-body text-sm ${fabricOverdue ? "text-wine" : "text-warning"}`}>
+        <p className={`mt-2 font-sans text-sm ${fabricOverdue ? "text-wine" : "text-warning"}`}>
           Fabric unavailable · {Math.floor(fabricHours)}h of {fabricPromiseHours}h
           {order.fabricUnavailableChoice
             ? ` · ${FABRIC_CHOICE_LABEL[order.fabricUnavailableChoice]}`
@@ -442,10 +442,10 @@ export function AdminOrderToolbar({
         </p>
       ) : null}
       {outstanding ? (
-        <p className="mt-2 font-body text-sm text-warning">Balance outstanding — cannot ship or release for collection.</p>
+        <p className="mt-2 font-sans text-sm text-warning">Balance outstanding — cannot ship or release for collection.</p>
       ) : null}
       {order.collectionCode ? (
-        <p className="mt-2 font-body text-sm text-ink">Collection code: {order.collectionCode}</p>
+        <p className="mt-2 font-sans text-sm text-ink">Collection code: {order.collectionCode}</p>
       ) : null}
       <div className="mt-3 flex flex-wrap items-end gap-3">
         {options.map((o) => (
@@ -470,7 +470,7 @@ export function AdminOrderToolbar({
                 void patch({ status: o.value });
               }
             }}
-            className="bg-olive px-3 py-2 text-xs text-white hover:bg-olive-hover disabled:opacity-50"
+            className="calm-ops-btn"
           >
             {o.label}
           </button>
@@ -481,13 +481,13 @@ export function AdminOrderToolbar({
               value={tracking}
               onChange={(e) => setTracking(e.target.value)}
               placeholder="Tracking #"
-              className="border border-sand bg-canvas px-2 py-1 text-xs text-charcoal"
+              className="calm-ops-field"
             />
             <input
               value={carrier}
               onChange={(e) => setCarrier(e.target.value)}
               placeholder="Carrier"
-              className="border border-sand bg-canvas px-2 py-1 text-xs text-charcoal"
+              className="calm-ops-field"
             />
           </div>
         ) : null}
@@ -496,13 +496,14 @@ export function AdminOrderToolbar({
             value={collectionCode}
             onChange={(e) => setCollectionCode(e.target.value)}
             placeholder="Collection code"
-            className="border border-sand bg-canvas px-2 py-1 text-xs text-charcoal"
+            className="calm-ops-field"
           />
         ) : null}
         <button
           type="button"
           disabled={busy}
-          className="rounded-sm border border-error/40 px-3 py-2 text-xs text-error hover:bg-error-soft"
+          className="calm-ops-btn"
+          data-variant="danger"
           onClick={() => {
             setCancelOpen(true);
           }}
@@ -513,7 +514,8 @@ export function AdminOrderToolbar({
           <button
             type="button"
             disabled={busy}
-            className="border border-sand px-3 py-2 text-xs text-olive hover:bg-bg-page"
+            className="calm-ops-btn"
+            data-variant="ghost"
             onClick={() => setRefundOpen(true)}
           >
             Issue Refund
@@ -522,7 +524,8 @@ export function AdminOrderToolbar({
         <button
           type="button"
           disabled={busy}
-          className="border border-sand px-3 py-2 text-xs text-olive hover:bg-bg-page"
+          className="calm-ops-btn"
+          data-variant="ghost"
           onClick={() => {
             setFabricChoice(order.fabricUnavailableChoice ?? "ALTERNATIVE_OFFERED");
             setFabricNote(order.fabricUnavailableNote ?? "");
@@ -532,7 +535,7 @@ export function AdminOrderToolbar({
           Fabric unavailable
         </button>
       </div>
-      <label className="mt-4 block text-xs text-text-mid">
+      <label className="mt-5 block text-13px text-text-mid">
         Internal notes
         <textarea
           value={notes}
@@ -541,21 +544,23 @@ export function AdminOrderToolbar({
             if (notes !== (order.adminNotes ?? "")) void patch({ adminNotes: notes });
           }}
           rows={3}
-          className="mt-1 w-full border border-sand bg-canvas px-3 py-2 text-sm text-charcoal"
+          className="mt-1 w-full rounded-2xl border border-sand bg-bg-card px-4 py-3 text-sm text-ink focus-visible:border-choc focus-visible:outline-none"
           placeholder="Not visible to customer"
         />
       </label>
       <div className="mt-6 border-t border-sand pt-4">
-        <p className="font-label text-xs uppercase text-error">Danger zone</p>
+        <p className="calm-ops-label !text-wine">Danger zone</p>
         <button
           type="button"
           disabled={busy || deleteBusy}
-          className="mt-2 rounded-sm border border-red-500/50 px-3 py-2 text-xs text-error hover:bg-error-soft disabled:opacity-50"
+          className="calm-ops-btn mt-2"
+          data-variant="danger"
+          data-size="sm"
           onClick={() => void openDeleteOrder()}
         >
           Delete order permanently
         </button>
       </div>
-    </div>
+    </section>
   );
 }

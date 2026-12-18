@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Invoice } from "@prisma/client";
@@ -15,6 +14,16 @@ import { formatDepositLabel } from "@/lib/invoice-deposit";
 import { roundToKobo } from "@/lib/money";
 import { getPublicAppUrl } from "@/lib/app-url";
 import type { InvoiceCurrency, InvoiceLineItem } from "@/types/invoice";
+import {
+  CalmChip,
+  CalmPageHeader,
+  calmBtnPrimary,
+  calmBtnSecondary,
+  calmBtnSmall,
+  calmCard,
+  calmInput,
+  calmLabel,
+} from "@/components/admin/calm/CalmKit";
 
 type Mode = "create" | "edit";
 type TermsPreset = "70_30" | "full" | "custom";
@@ -355,70 +364,65 @@ export function InvoiceFormPage({
   };
 
   if (loading) {
-    return <p className="font-body text-sm text-text-mid">Loading…</p>;
+    return <p className="font-sans text-sm text-text-mid">Loading…</p>;
   }
 
   const base = getPublicAppUrl().replace(/\/+$/, "");
 
   return (
-    <div>
-      <Link href="/admin/invoices" className="font-body text-11px uppercase text-text-mid hover:text-ink">
-        ← Invoices
-      </Link>
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <h1 className="font-display text-2xl text-ink">
-          {mode === "create" ? "New invoice" : `Edit invoice ${invoiceNumber}`}
-        </h1>
-        {mode === "edit" && publicToken ? (
-          <div className="flex flex-wrap gap-2">
-            <a
-              href={`${base}/invoice/${publicToken}`}
-              target="_blank"
-              rel="noreferrer"
-              className="border border-sand px-4 py-2 font-body text-11px uppercase"
-            >
-              Preview
-            </a>
-            <button
-              type="button"
-              className="border border-sand px-4 py-2 font-body text-11px uppercase"
-              onClick={() => window.open(`/api/admin/invoices/${invoiceId}/pdf`, "_blank")}
-            >
-              Download PDF
-            </button>
-            <button
-              type="button"
-              className="bg-[#37392d] px-4 py-2 font-body text-11px uppercase text-white"
-              onClick={async () => {
-                const ok = await save(false);
-                if (!ok) return;
-                const res = await fetch(`/api/admin/invoices/${invoiceId}/send`, { method: "POST" });
-                if (!res.ok) toast.error("Send failed");
-                else toast.success("Sent to client");
-              }}
-            >
-              Send to client
-            </button>
-          </div>
-        ) : null}
-      </div>
+    <div className="space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/invoices", label: "Invoices" }}
+        title={mode === "create" ? "New invoice" : `Edit invoice ${invoiceNumber}`}
+        sub="Start from an atelier request, or write one from scratch. Totals update as you type."
+        tags={mode === "edit" && status ? <CalmChip tone="neutral">{String(status).replace(/_/g, " ").toLowerCase()}</CalmChip> : undefined}
+        actions={
+          mode === "edit" && publicToken ? (
+            <>
+              <a href={`${base}/invoice/${publicToken}`} target="_blank" rel="noreferrer" className={calmBtnSecondary}>
+                Preview
+              </a>
+              <button
+                type="button"
+                className={calmBtnSecondary}
+                onClick={() => window.open(`/api/admin/invoices/${invoiceId}/pdf`, "_blank")}
+              >
+                Download PDF
+              </button>
+              <button
+                type="button"
+                className={calmBtnPrimary}
+                onClick={async () => {
+                  const ok = await save(false);
+                  if (!ok) return;
+                  const res = await fetch(`/api/admin/invoices/${invoiceId}/send`, { method: "POST" });
+                  if (!res.ok) toast.error("Send failed");
+                  else toast.success("Sent to client");
+                }}
+              >
+                Send to client
+              </button>
+            </>
+          ) : undefined
+        }
+      />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-8">
-          <section className="border border-sand bg-canvas p-5">
-            <h2 className="font-body text-11px font-medium uppercase text-text-mid">Link to atelier request (optional)</h2>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>Link to an atelier request (optional)</h2>
             <input
-              className="mt-3 w-full border border-sand px-3 py-2 font-body text-sm"
+              className={`${calmInput} mt-3`}
               placeholder="Search #BQ-… or client name"
               onChange={(e) => void searchBespoke(e.target.value)}
             />
             {bespokeHits.length > 0 ? (
-              <ul className="mt-2 border border-sand bg-bg-card">
+              <ul className="mt-2 overflow-hidden rounded-xl border border-sand bg-bg-card">
                 {bespokeHits.map((h) => (
                   <li key={h.id}>
                     <button
                       type="button"
-                      className="w-full px-3 py-2 text-left font-body text-xs hover:bg-bg-page"
+                      className="w-full px-3 py-2.5 text-left font-sans text-sm hover:bg-bg-page"
                       onClick={() => void selectBespoke(h.id)}
                     >
                       {h.requestNumber} · {h.name} · {h.occasion}
@@ -427,10 +431,10 @@ export function InvoiceFormPage({
                 ))}
               </ul>
             ) : null}
-            {bespokeLabel ? <p className="mt-2 font-body text-xs text-olive">Linked: {bespokeLabel}</p> : null}
+            {bespokeLabel ? <p className="mt-2 calm-tag">Linked: {bespokeLabel}</p> : null}
             <button
               type="button"
-              className="mt-2 font-body text-11px text-olive underline"
+              className={`${calmBtnSmall} mt-2`}
               onClick={() => {
                 setBespokeRequestId(null);
                 setBespokeLabel("");
@@ -440,64 +444,65 @@ export function InvoiceFormPage({
             </button>
           </section>
 
-          <section className="border border-sand bg-canvas p-5">
-            <h2 className="font-body text-11px font-medium uppercase text-text-mid">Client</h2>
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>Client</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="block font-body text-xs">
+              <label className="block font-sans text-xs">
                 Full name
-                <input className="mt-1 w-full border border-sand px-3 py-2 text-sm" value={clientName} onChange={(e) => setClientName(e.target.value)} />
+                <input className={`${calmInput} mt-1`} value={clientName} onChange={(e) => setClientName(e.target.value)} />
               </label>
-              <label className="block font-body text-xs">
+              <label className="block font-sans text-xs">
                 Email
-                <input className="mt-1 w-full border border-sand px-3 py-2 text-sm" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} />
+                <input className={`${calmInput} mt-1`} value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} />
               </label>
-              <label className="block font-body text-xs">
+              <label className="block font-sans text-xs">
                 Phone
-                <input className="mt-1 w-full border border-sand px-3 py-2 text-sm" value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} />
+                <input className={`${calmInput} mt-1`} value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} />
               </label>
-              <label className="block font-body text-xs">
+              <label className="block font-sans text-xs">
                 City
-                <input className="mt-1 w-full border border-sand px-3 py-2 text-sm" value={clientCity} onChange={(e) => setClientCity(e.target.value)} />
+                <input className={`${calmInput} mt-1`} value={clientCity} onChange={(e) => setClientCity(e.target.value)} />
               </label>
-              <label className="block font-body text-xs sm:col-span-2">
+              <label className="block font-sans text-xs sm:col-span-2">
                 Address
-                <input className="mt-1 w-full border border-sand px-3 py-2 text-sm" value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} />
+                <input className={`${calmInput} mt-1`} value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} />
               </label>
-              <label className="block font-body text-xs">
+              <label className="block font-sans text-xs">
                 Country
-                <input className="mt-1 w-full border border-sand px-3 py-2 text-sm" value={clientCountry} onChange={(e) => setClientCountry(e.target.value)} />
+                <input className={`${calmInput} mt-1`} value={clientCountry} onChange={(e) => setClientCountry(e.target.value)} />
               </label>
-              <label className="block font-body text-xs">
+              <label className="block font-sans text-xs">
                 Instagram
-                <input className="mt-1 w-full border border-sand px-3 py-2 text-sm" value={clientInstagram} onChange={(e) => setClientInstagram(e.target.value)} />
+                <input className={`${calmInput} mt-1`} value={clientInstagram} onChange={(e) => setClientInstagram(e.target.value)} />
               </label>
             </div>
           </section>
 
-          <section className="border border-sand bg-canvas p-5">
-            <h2 className="font-body text-11px font-medium uppercase text-text-mid">Invoice details</h2>
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>Invoice details</h2>
             <div className="mt-4 flex flex-wrap gap-3">
               {(["NGN", "USD", "GBP", "EUR"] as const).map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setCurrency(c)}
-                  className={`border px-4 py-2 font-body text-xs ${currency === c ? "border-[#37392d] ring-1 ring-[#37392d]" : "border-sand"}`}
+                  aria-pressed={currency === c}
+                  className={`calm-catalogue-filter inline-flex min-h-[40px] items-center rounded-full border px-4 font-sans text-sm ${currency === c ? "border-choc bg-choc text-cream" : "border-sand bg-bg-card text-ink hover:border-nut"}`}
                 >
                   {c}
                 </button>
               ))}
             </div>
-            <label className="mt-4 block font-body text-xs">
+            <label className="mt-4 block font-sans text-xs">
               Due date
-              <input type="date" className="mt-1 border border-sand px-3 py-2 text-sm" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <input type="date" className={`${calmInput} mt-1 max-w-[220px]`} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </label>
-            <label className="mt-4 block font-body text-xs">
+            <label className="mt-4 block font-sans text-xs">
               Valid until
-              <input type="date" className="mt-1 border border-sand px-3 py-2 text-sm" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+              <input type="date" className={`${calmInput} mt-1 max-w-[220px]`} value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
             </label>
             <div className="mt-4 space-y-2">
-              <p className="font-body text-xs font-medium text-text-mid">Payment terms</p>
+              <p className="font-sans text-xs font-medium text-text-mid">Payment terms</p>
               {(
                 [
                   { id: "70_30" as const, label: `Deposit / balance split (${depositPct}% now)` },
@@ -505,7 +510,7 @@ export function InvoiceFormPage({
                   { id: "custom" as const, label: "Custom (free text)" },
                 ] as const
               ).map((option) => (
-                <label key={option.id} className="flex cursor-pointer items-center gap-2 font-body text-sm text-ink">
+                <label key={option.id} className="flex cursor-pointer items-center gap-2 font-sans text-sm text-ink">
                   <input
                     type="radio"
                     name="terms-preset"
@@ -521,29 +526,30 @@ export function InvoiceFormPage({
               ))}
             </div>
             {termsPreset === "custom" ? (
-              <label className="mt-4 block font-body text-xs">
+              <label className="mt-4 block font-sans text-xs">
                 Custom payment terms
                 <textarea
-                  className="mt-1 min-h-[80px] w-full border border-sand px-3 py-2 text-sm"
+                  className={`${calmInput} mt-1 min-h-[80px]`}
                   value={paymentTerms}
                   onChange={(e) => setPaymentTerms(e.target.value)}
                 />
               </label>
             ) : (
-              <pre className="mt-4 whitespace-pre-wrap rounded border border-sand bg-bg-card p-3 font-body text-xs text-text-mid">
+              <pre className="mt-4 whitespace-pre-wrap rounded-xl border border-sand bg-ivory p-3 font-sans text-xs text-text-mid">
                 {paymentTerms}
               </pre>
             )}
           </section>
 
-          <section className="border border-sand bg-canvas p-5">
-            <h2 className="font-body text-11px font-medium uppercase text-text-mid">Line items</h2>
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>Line items</h2>
             <div className="mt-4 space-y-3">
               {lineItems.map((li) => (
-                <div key={li.id} className="grid gap-2 border border-sand bg-bg-card p-3 sm:grid-cols-12">
+                <div key={li.id} className="calm-catalogue-row grid gap-2 rounded-2xl border border-sand bg-bg-card p-3 sm:grid-cols-12">
                   <input
-                    className="sm:col-span-4 border border-sand px-2 py-1 text-sm"
-                    placeholder="Description"
+                    className="sm:col-span-4 rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm"
+                    aria-label="Item"
+                    placeholder="Item"
                     value={li.description}
                     onChange={(e) => {
                       const v = e.target.value;
@@ -551,7 +557,8 @@ export function InvoiceFormPage({
                     }}
                   />
                   <input
-                    className="sm:col-span-3 border border-sand px-2 py-1 text-sm"
+                    className="sm:col-span-3 rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm"
+                    aria-label="Details"
                     placeholder="Details"
                     value={li.details ?? ""}
                     onChange={(e) => {
@@ -561,7 +568,7 @@ export function InvoiceFormPage({
                   />
                   <input
                     type="number"
-                    className="sm:col-span-1 border border-sand px-2 py-1 text-sm"
+                    className="sm:col-span-1 rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm"
                     min={1}
                     value={li.quantity}
                     onChange={(e) => {
@@ -573,7 +580,7 @@ export function InvoiceFormPage({
                   />
                   <input
                     type="number"
-                    className="sm:col-span-2 border border-sand px-2 py-1 text-sm"
+                    className="sm:col-span-2 rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm"
                     min={0}
                     step="0.01"
                     value={li.unitPrice}
@@ -584,12 +591,12 @@ export function InvoiceFormPage({
                       );
                     }}
                   />
-                  <div className="sm:col-span-1 flex items-center font-body text-sm font-medium">
+                  <div className="sm:col-span-1 flex items-center font-sans text-sm font-medium">
                     {formatInvoiceCurrency(li.quantity * li.unitPrice, cur)}
                   </div>
                   <button
                     type="button"
-                    className="sm:col-span-1 text-xs text-error underline"
+                    className="sm:col-span-1 rounded-full text-xs text-wine hover:underline disabled:opacity-40"
                     disabled={lineItems.length <= 1}
                     onClick={() => setLineItems((prev) => prev.filter((x) => x.id !== li.id))}
                   >
@@ -600,17 +607,17 @@ export function InvoiceFormPage({
             </div>
             <button
               type="button"
-              className="mt-3 font-body text-11px uppercase text-olive underline"
+              className={`${calmBtnSmall} mt-3`}
               onClick={() => setLineItems((prev) => [...prev, { id: nanoid(), description: "", quantity: 1, unitPrice: 0, amount: 0 }])}
             >
-              + Add line item
+              Add a line
             </button>
             <div className="mt-4 flex flex-wrap gap-2">
               {["Gown design", "Fabric", "Beadwork", "Alterations", "Rush fee", "Fitting"].map((chip) => (
                 <button
                   key={chip}
                   type="button"
-                  className="border border-sand px-2 py-1 font-body text-10px uppercase"
+                  className="calm-tag hover:border-nut"
                   onClick={() =>
                     setLineItems((prev) => [...prev, { id: nanoid(), description: chip, quantity: 1, unitPrice: 0, amount: 0 }])
                   }
@@ -621,8 +628,9 @@ export function InvoiceFormPage({
             </div>
           </section>
 
-          <section className="border border-sand bg-canvas p-5 space-y-4">
-            <label className="flex items-center gap-2 font-body text-sm">
+          <section className={`${calmCard} space-y-4 p-5 sm:p-6`}>
+            <h2 className={calmLabel}>Discount, VAT and deposit</h2>
+            <label className="flex items-center gap-2 font-sans text-sm">
               <input type="checkbox" checked={discountOn} onChange={(e) => setDiscountOn(e.target.checked)} className="accent-olive" />
               Apply discount
             </label>
@@ -638,29 +646,29 @@ export function InvoiceFormPage({
                 </label>
                 <input
                   type="number"
-                  className="border border-sand px-2 py-1 text-sm"
+                  className="rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm"
                   value={discountValue}
                   onChange={(e) => setDiscountValue(Number(e.target.value) || 0)}
                 />
               </div>
             ) : null}
-            <label className="flex items-center gap-2 font-body text-sm">
+            <label className="flex items-center gap-2 font-sans text-sm">
               <input type="checkbox" checked={vatOn} onChange={(e) => setVatOn(e.target.checked)} className="accent-olive" />
               Apply VAT
             </label>
             {vatOn ? (
               <input
                 type="number"
-                className="border border-sand px-2 py-1 text-sm"
+                className="rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm"
                 value={vatPercent}
                 onChange={(e) => setVatPercent(Number(e.target.value) || 0)}
               />
             ) : null}
             <div>
-              <p className="font-body text-11px uppercase text-text-mid">Deposit %</p>
+              <p className="font-sans text-xs font-medium text-text-mid">Deposit %</p>
               <input
                 type="number"
-                className="mt-1 border border-sand px-2 py-1 text-sm"
+                className="mt-1 rounded-xl border border-sand bg-bg-card px-3 py-2 text-sm"
                 min={0}
                 max={100}
                 value={depositPct}
@@ -669,92 +677,100 @@ export function InvoiceFormPage({
                   if (termsPreset === "full") setTermsPreset("70_30");
                 }}
               />
-              <p className="mt-1 font-body text-xs text-olive">
+              <p className="mt-1 font-sans text-xs text-olive">
                 {formatDepositLabel(depositPct, formatInvoiceCurrency(totals.depositRequired, cur))}
                 {mode === "create" ? ` · default ${cmsDepositPct}%` : ""}
               </p>
             </div>
-            <label className="flex items-center gap-2 font-body text-xs">
+            <label className="flex items-center gap-2 font-sans text-xs">
               <input type="checkbox" checked={showVat} onChange={(e) => setShowVat(e.target.checked)} className="accent-olive" />
               Show VAT on PDF
             </label>
-            <label className="flex items-center gap-2 font-body text-xs">
+            <label className="flex items-center gap-2 font-sans text-xs">
               <input type="checkbox" checked={showRc} onChange={(e) => setShowRc(e.target.checked)} className="accent-olive" />
               Show RC on PDF
             </label>
           </section>
 
-          <section className="border border-sand bg-canvas p-5">
-            <h2 className="font-body text-11px font-medium uppercase text-text-mid">Notes</h2>
-            <label className="mt-3 block font-body text-xs">
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>Notes</h2>
+            <label className="mt-3 block font-sans text-xs">
               Client note
-              <textarea className="mt-1 min-h-[72px] w-full border border-sand px-3 py-2 text-sm" value={clientNote} onChange={(e) => setClientNote(e.target.value)} />
+              <textarea className={`${calmInput} mt-1 min-h-[72px]`} value={clientNote} onChange={(e) => setClientNote(e.target.value)} />
             </label>
-            <label className="mt-3 block font-body text-xs">
+            <label className="mt-3 block font-sans text-xs">
               Internal notes
-              <textarea className="mt-1 min-h-[72px] w-full border border-sand px-3 py-2 text-sm" value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <textarea className={`${calmInput} mt-1 min-h-[72px]`} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </label>
           </section>
 
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className="border border-sand px-6 py-3 font-body text-xs uppercase" onClick={() => void save(false)}>
-              Save draft
-            </button>
-            <button type="button" className="bg-[#37392d] px-6 py-3 font-body text-xs uppercase text-white" onClick={() => void save(true)}>
-              Save &amp; send
-            </button>
-          </div>
         </div>
 
-        <aside className="lg:sticky lg:top-6 h-fit space-y-4">
-          <div className="border border-sand bg-bg-page p-5">
-            <div className="bg-[#37392d] px-3 py-2 font-body text-10px font-medium uppercase tracking-[0.15em] text-white">
-              <div className="flex justify-between">
-                <span>Prudential Atelier</span>
-                <span>{invoiceNumber || "—"}</span>
-              </div>
+        <aside className="h-fit space-y-4 lg:sticky lg:top-24">
+          <section className={`${calmCard} p-5`}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-[22px] font-semibold text-ink">Total</h2>
+              <span className="font-sans text-xs text-text-light">{invoiceNumber || "New"} · {currency}</span>
             </div>
-            <p className="mt-3 font-body text-sm">{clientName}</p>
-            <p className="text-xs text-text-mid">{clientEmail}</p>
-            <p className="mt-2 font-body text-xs">Currency: {currency}</p>
-            <div className="mt-4 space-y-1 border-t border-sand pt-3 font-body text-xs">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span>{formatInvoiceCurrency(totals.subtotal, cur)}</span>
+            {clientName ? (
+              <p className="mt-2 font-sans text-sm text-ink">
+                {clientName}
+                {clientEmail ? <span className="block text-xs text-text-light">{clientEmail}</span> : null}
+              </p>
+            ) : null}
+            <dl className="mt-4 space-y-2 border-t border-sand pt-3 font-sans text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-text-mid">Subtotal</dt>
+                <dd className="tabular-nums text-ink">{formatInvoiceCurrency(totals.subtotal, cur)}</dd>
               </div>
               {totals.discountAmount > 0 ? (
-                <div className="flex justify-between text-olive">
-                  <span>Discount</span>
-                  <span>-{formatInvoiceCurrency(totals.discountAmount, cur)}</span>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-text-mid">Discount</dt>
+                  <dd className="tabular-nums text-ink">−{formatInvoiceCurrency(totals.discountAmount, cur)}</dd>
                 </div>
               ) : null}
               {vatOn && totals.vatAmount > 0 ? (
-                <div className="flex justify-between">
-                  <span>VAT</span>
-                  <span>{formatInvoiceCurrency(totals.vatAmount, cur)}</span>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-text-mid">VAT</dt>
+                  <dd className="tabular-nums text-ink">{formatInvoiceCurrency(totals.vatAmount, cur)}</dd>
                 </div>
               ) : null}
-              <div className="flex justify-between font-medium">
-                <span>Total</span>
-                <span>{formatInvoiceCurrency(totals.total, cur)}</span>
+              <div className="flex items-baseline justify-between gap-3 border-t border-sand pt-3">
+                <dt className="font-semibold text-ink">Total</dt>
+                <dd className="font-display text-[26px] font-semibold leading-none tabular-nums text-ink">
+                  {formatInvoiceCurrency(totals.total, cur)}
+                </dd>
               </div>
               {depositPct > 0 ? (
                 <>
-                  <div className="flex justify-between text-olive">
-                    <span>Deposit</span>
-                    <span>{formatDepositLabel(depositPct, formatInvoiceCurrency(totals.depositRequired, cur))}</span>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-text-mid">Deposit</dt>
+                    <dd className="text-right text-ink">
+                      {formatDepositLabel(depositPct, formatInvoiceCurrency(totals.depositRequired, cur))}
+                    </dd>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Balance due</span>
-                    <span>{formatInvoiceCurrency(totals.balanceDue, cur)}</span>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-text-mid">Balance due</dt>
+                    <dd className="tabular-nums text-ink">{formatInvoiceCurrency(totals.balanceDue, cur)}</dd>
                   </div>
                 </>
               ) : null}
+            </dl>
+            <p className="mt-3 font-sans text-xs text-text-light">
+              Due {dueDate || "—"} · valid until {expiresAt || "—"} · {status}
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button type="button" className={calmBtnPrimary} onClick={() => void save(true)}>
+                Save and send
+              </button>
+              <button type="button" className={calmBtnSecondary} onClick={() => void save(false)}>
+                Save draft
+              </button>
             </div>
-            <p className="mt-3 font-body text-11px text-text-mid">Due: {dueDate || "—"}</p>
-            <p className="font-body text-11px text-text-mid">Valid until: {expiresAt || "—"}</p>
-            <p className="mt-2 font-body text-11px">Status: {status}</p>
-          </div>
+            <p className="mt-4 rounded-xl bg-ivory px-3 py-2.5 font-sans text-xs text-text-mid">
+              The invoice link shows her how to pay and what is still due.
+            </p>
+          </section>
         </aside>
       </div>
     </div>

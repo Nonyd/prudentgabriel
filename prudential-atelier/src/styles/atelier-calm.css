@@ -401,9 +401,10 @@ tr.pill-clickable:focus-visible .pill-chevron {
   animation: calm-rise 0.32s var(--ease-out) backwards;
 }
 
-/* The Now card carries a gold rule on its left: the one thing to do. */
+/* The Now card: a gold edge all round and a soft gold ring, the one thing to do. */
 :root:not([data-theme="dark"]) .admin-area .calm-now {
-  border-left: 3px solid #c9a84c;
+  border-color: #e6cf8f;
+  box-shadow: 0 0 0 4px rgb(201 168 76 / 0.12);
 }
 
 /* Checklist pills: done in green, still to do in amber, not needed quiet. */
@@ -441,5 +442,106 @@ tr.pill-clickable:focus-visible .pill-chevron {
   .calm-tabpanel,
   .calm-check[data-tone="done"] .calm-check-mark {
     animation: none;
+  }
+}
+
+/* ---------- Buttons, badges, chips and fields in the workroom ---------- */
+
+/* Buttons read as sentences, not shouted labels. (Storefront buttons keep their caps.) */
+.admin-area [data-ui="button"] {
+  min-height: 40px;
+  padding: 0 1.25rem;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.admin-area [data-ui="button"]:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+:root:not([data-theme="dark"]) .admin-area [data-ui="button"][data-variant="primary"] {
+  background: #442913;
+  color: #f7f2ec;
+}
+:root:not([data-theme="dark"]) .admin-area [data-ui="button"][data-variant="secondary"],
+:root:not([data-theme="dark"]) .admin-area [data-ui="button"][data-variant="ghost-light"] {
+  border-color: #d4bbac;
+  background: #fff;
+  color: #442913;
+}
+:root:not([data-theme="dark"]) .admin-area [data-ui="button"][data-variant="secondary"]:not(:disabled):hover,
+:root:not([data-theme="dark"]) .admin-area [data-ui="button"][data-variant="ghost-light"]:not(:disabled):hover {
+  border-color: #5c3422;
+}
+:root:not([data-theme="dark"]) .admin-area [data-ui="button"][data-variant="danger"] {
+  border-color: #f3e3e5;
+  background: #f3e3e5;
+  color: #6b1c2a;
+}
+:root:not([data-theme="dark"]) .admin-area [data-ui="button"][data-variant="gold"] {
+  border-color: #c9a84c;
+  background: #c9a84c;
+  color: #2a1a0e;
+}
+
+/* Badges become soft status chips: the colour says the state. */
+.admin-area [data-ui="badge"] {
+  min-height: 24px;
+  border-radius: 999px;
+  padding: 0 0.7rem;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+:root:not([data-theme="dark"]) .admin-area [data-ui="badge"][data-variant="success"] { background: #e6efe8; color: #2f5e3d; }
+:root:not([data-theme="dark"]) .admin-area [data-ui="badge"][data-variant="gold"] { background: #f5edd6; color: #6e5010; }
+:root:not([data-theme="dark"]) .admin-area [data-ui="badge"][data-variant="wine"] { background: #f3e3e5; color: #6b1c2a; }
+:root:not([data-theme="dark"]) .admin-area [data-ui="badge"][data-variant="grey"] { background: #efe5da; color: #442913; }
+:root:not([data-theme="dark"]) .admin-area [data-ui="badge"][data-variant="accent"] { background: #442913; color: #f7f2ec; }
+
+/* Filter chips above lists: solid, quiet, a little shorter. */
+.admin-area .admin-chip {
+  min-height: 38px;
+  padding: 0.2rem 1rem;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:root:not([data-theme="dark"]) .admin-area .admin-chip.glass-1 {
+  background: #fff;
+  border: 1px solid #e2d1c2;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+:root:not([data-theme="dark"]) .admin-area .admin-chip.glass-1:hover {
+  border-color: #98755b;
+}
+
+/* Fields: rounded, white, a warm hairline; a soft ring when focused. */
+:root:not([data-theme="dark"]) .admin-area input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+:root:not([data-theme="dark"]) .admin-area select,
+:root:not([data-theme="dark"]) .admin-area textarea {
+  border-color: #e2d1c2;
+  border-radius: 12px;
+  background-color: #fff;
+  transition: border-color 160ms var(--ease-glass), box-shadow 160ms var(--ease-glass);
+}
+:root:not([data-theme="dark"]) .admin-area input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+:root:not([data-theme="dark"]) .admin-area select:focus-visible,
+:root:not([data-theme="dark"]) .admin-area textarea:focus-visible {
+  outline: none;
+  border-color: #98755b;
+  box-shadow: 0 0 0 3px rgb(201 168 76 / 0.25);
+}
+.admin-area input[type="search"] {
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-area [data-ui="button"]:not(:disabled):hover {
+    transform: none;
   }
 }

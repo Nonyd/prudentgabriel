@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CustomerNotification, CustomerNotificationType } from "@prisma/client";
-import { Bell, Calendar, CreditCard, Package, Scissors, Star, Truck } from "lucide-react";
+import { Bell, Calendar, ChevronRight, CreditCard, Package, Scissors, Star, Truck } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 type FilterType = "ALL" | "UNREAD" | "ATELIER" | "ORDERS" | "CONSULTATIONS";
@@ -105,67 +105,76 @@ export function CustomerNotificationsPageClient({
   ];
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="eyebrow">Account</p>
-          <h1 className="font-display text-2xl text-choc dark:text-cream">Notifications</h1>
+    <div className="mx-auto flex max-w-4xl flex-col gap-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="calm-account-title">Notifications</h1>
+          <p className="calm-account-lede">
+            {unreadCount === 0 ? "You are all caught up" : `${unreadCount} unread`}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-sm bg-nut/10 px-2 py-1 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-nut">
-            {unreadCount} unread
-          </span>
-          <button
-            type="button"
-            onClick={() => void markAllRead()}
-            className="rounded-sm border border-sand px-3 py-1.5 font-sans text-[11px] text-nut hover:bg-sand/30"
-          >
-            Mark all read
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void markAllRead()}
+          disabled={unreadCount === 0}
+          className="calm-account-btn-ghost"
+        >
+          Mark all read
+        </button>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter notifications">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setSelectedFilter(tab.id)}
-            className={`border-b-2 px-2 py-1.5 font-sans text-[11px] uppercase tracking-[0.08em] ${
-              selectedFilter === tab.id ? "border-nut text-choc dark:text-cream" : "border-transparent text-text-light"
-            }`}
+            aria-pressed={selectedFilter === tab.id}
+            className="calm-account-chip"
           >
             {tab.label}
+            {tab.id === "UNREAD" && unreadCount > 0 ? (
+              <span className="font-sans text-[12px] opacity-75">{unreadCount}</span>
+            ) : null}
           </button>
         ))}
       </div>
 
-      <ul className="overflow-hidden rounded-lg border border-sand bg-ivory dark:border-sand/30 dark:bg-sidebar-bg">
-        {filtered.length === 0 ? (
-          <li className="p-8 text-center font-sans text-sm text-text-mid">No notifications match this filter.</li>
-        ) : (
-          filtered.map((row) => (
-            <li key={row.id}>
-              <button
-                type="button"
-                onClick={() => void openRow(row)}
-                className={`flex w-full items-start gap-3 border-b border-sand px-4 py-4 text-left transition-colors last:border-b-0 hover:bg-[rgba(152,117,91,0.06)] dark:border-sand/30 ${
-                  !row.isRead ? "border-l-[3px] border-l-nut bg-[rgba(92,52,34,0.04)]" : ""
-                }`}
-              >
-                <span className="mt-0.5">{iconFor(row.type)}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-sans text-[13px] font-medium text-choc dark:text-cream">{row.title}</p>
-                  <p className="mt-0.5 font-sans text-[12px] text-text-mid">{row.message}</p>
-                  <p className="mt-1 font-sans text-[11px] text-text-light">
-                    {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
-                  </p>
-                </div>
-              </button>
+      {filtered.length === 0 ? (
+        <p className="py-10 text-center font-display text-2xl text-text-mid">Nothing here with this filter.</p>
+      ) : (
+        <ul className="flex flex-col gap-2.5" role="list">
+          {filtered.map((row) => (
+            <li key={row.id} className="calm-account-row" data-tone={row.isRead ? undefined : "unread"}>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sand/25">
+                {iconFor(row.type)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => void openRow(row)}
+                  className="text-left font-sans text-[15px] font-medium text-choc after:absolute after:inset-0 after:rounded-[40px] after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#c9a84c] dark:text-cream"
+                >
+                  {row.title}
+                </button>
+                <p className="mt-0.5 truncate font-sans text-[13px] text-text-mid">{row.message}</p>
+                <p className="mt-0.5 font-sans text-[12px] text-text-light sm:hidden">
+                  {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
+                </p>
+              </div>
+              <span className="hidden shrink-0 font-sans text-[13px] text-text-mid sm:inline">
+                {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
+              </span>
+              <span className="calm-chip hidden shrink-0 sm:inline-flex" data-tone={row.isRead ? "neutral" : "needs"}>
+                {row.isRead ? "Read" : "Unread"}
+              </span>
+              <span className="pill-chevron shrink-0" aria-hidden>
+                <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+              </span>
             </li>
-          ))
-        )}
-      </ul>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

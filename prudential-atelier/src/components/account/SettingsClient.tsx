@@ -10,6 +10,12 @@ import { UploadProgressBar } from "@/components/ui/UploadProgressBar";
 import { xhrPostFormData } from "@/lib/admin-upload-xhr";
 import { MARKETING_CONSENT_LABEL } from "@/lib/marketing-consent-copy";
 
+const CARD = "calm-account-card px-[22px] py-[18px]";
+const LABEL = "block font-sans text-[13px] text-text-mid";
+const FIELD_BARE =
+  "w-full min-h-[44px] rounded-xl border border-sand bg-bg-card px-3.5 font-sans text-[15px] text-choc dark:text-cream";
+const FIELD = `mt-1.5 ${FIELD_BARE}`;
+
 type MarketingState = { optedIn: boolean; consentAt: string | null; source: string | null };
 
 type Prefs = {
@@ -175,140 +181,146 @@ export function SettingsClient({
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-12">
-      <h1 className="font-display text-4xl text-choc">Account Settings</h1>
+    <div className="mx-auto max-w-3xl space-y-4">
+      <header className="calm-account-rise">
+        <h1 className="calm-account-title">Settings</h1>
+        <p className="calm-account-lede">Your details, how we keep in touch, and your account</p>
+      </header>
 
-      <section className="card-surface p-6">
-        <h2 className="font-display text-xl text-choc">Personal Information</h2>
+      <section className={`${CARD} calm-account-rise`} style={{ ["--d" as string]: "0.04s" }}>
+        <h2 className="calm-account-h2">Personal information</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="block font-sans text-sm">
+          <label className={LABEL}>
             First name
-            <input
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              className="mt-1 w-full border border-sand px-3 py-2"
-            />
+            <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className={FIELD} />
           </label>
-          <label className="block font-sans text-sm">
+          <label className={LABEL}>
             Last name
-            <input
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              className="mt-1 w-full border border-sand px-3 py-2"
-            />
+            <input value={lastName} onChange={(e) => setLastName(e.target.value)} className={FIELD} />
           </label>
-          <label className="block font-sans text-sm sm:col-span-2">
+          <label className={`${LABEL} sm:col-span-2`}>
             Email (read-only)
-            <input value={initial.email} disabled className="mt-1 w-full border border-sand bg-bg px-3 py-2" />
+            <input value={initial.email} disabled className={`${FIELD} opacity-70`} />
           </label>
-          <label className="block font-sans text-sm sm:col-span-2">
+          <label className={`${LABEL} sm:col-span-2`}>
             Phone
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="mt-1 w-full border border-sand px-3 py-2"
-            />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className={FIELD} />
           </label>
           <div className="sm:col-span-2">
-            <label className="block font-sans text-sm">
+            <label className={LABEL}>
               Profile photo
               <input
                 type="file"
                 accept="image/*"
                 disabled={photoProgress !== null}
                 onChange={(e) => e.target.files?.[0] && uploadPhoto(e.target.files[0])}
-                className="mt-1 w-full font-sans text-sm"
+                className="mt-1.5 w-full font-sans text-sm text-text-mid file:mr-3 file:min-h-[40px] file:rounded-full file:border file:border-sand file:bg-transparent file:px-4 file:font-sans file:text-sm file:text-choc dark:file:text-cream"
               />
             </label>
             <UploadProgressBar value={photoProgress} label="Photo" tone="storefront" className="mt-2" />
           </div>
         </div>
-        <button type="button" onClick={saveProfile} className="btn-primary mt-6">
+        <button type="button" onClick={saveProfile} className="calm-account-btn mt-5">
           Save
         </button>
       </section>
 
-      <section className="card-surface p-6">
+      <section className={`${CARD} calm-account-rise`} style={{ ["--d" as string]: "0.06s" }}>
         <BirthdayField tone="storefront" />
       </section>
 
-      <section className="card-surface p-6">
-        <h2 className="font-display text-xl text-choc">Password</h2>
+      <section className={`${CARD} calm-account-rise`} style={{ ["--d" as string]: "0.08s" }}>
+        <h2 className="calm-account-h2">Tell me by email</h2>
+        <ul className="mt-2" role="list">
+          {(
+            [
+              ["orderStage", "When my order moves on", "Email me when my order advances a stage"],
+              [
+                "eventReminders",
+                "Before my saved dates",
+                "Email me 60 days, 30 days, and 14 days before my saved event dates",
+              ],
+            ] as const
+          ).map(([key, title, label], i) => (
+            <li
+              key={key}
+              className={`flex items-center justify-between gap-4 py-3.5 ${i > 0 ? "border-t border-sand/50" : ""}`}
+            >
+              <span className="min-w-0 font-sans text-[15px] text-choc dark:text-cream">
+                {title}
+                <span className="mt-0.5 block text-[13px] text-text-mid">{label}</span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={prefs[key]}
+                aria-label={label}
+                onClick={() => setPrefs((p) => ({ ...p, [key]: !p[key] }))}
+                className="calm-account-toggle"
+              />
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={savePrefs} className="calm-account-btn mt-4">
+          Save preferences
+        </button>
+      </section>
+
+      <section className={`${CARD} calm-account-rise`} style={{ ["--d" as string]: "0.1s" }}>
+        <h2 className="calm-account-h2">Marketing emails</h2>
+        <div className="mt-3 flex items-start justify-between gap-4">
+          <span className="min-w-0 font-sans text-[15px] text-choc dark:text-cream">
+            {MARKETING_CONSENT_LABEL}
+            <span className="mt-1 block text-[13px] text-text-mid">
+              {marketing?.optedIn && marketing.consentAt
+                ? `On since ${new Date(marketing.consentAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
+                : "Off. Emails about your orders, bookings and account still reach you."}
+            </span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={marketing?.optedIn ?? false}
+            aria-label="Marketing emails"
+            disabled={marketing === null || marketingSaving}
+            onClick={() => void setMarketingConsent(!(marketing?.optedIn ?? false))}
+            className="calm-account-toggle disabled:opacity-50"
+          />
+        </div>
+      </section>
+
+      <section className={`${CARD} calm-account-rise`} style={{ ["--d" as string]: "0.12s" }}>
+        <h2 className="calm-account-h2">Password</h2>
         <div className="mt-4 space-y-3">
           <PasswordField
             placeholder="Current password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full border border-sand px-3 py-2 font-sans text-sm"
+            className={FIELD_BARE}
           />
           <PasswordField
             placeholder="New password (min 8 chars)"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             autoComplete="new-password"
-            className="w-full border border-sand px-3 py-2 font-sans text-sm"
+            className={FIELD_BARE}
           />
           <PasswordField
             placeholder="Confirm new password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             autoComplete="new-password"
-            className="w-full border border-sand px-3 py-2 font-sans text-sm"
+            className={FIELD_BARE}
           />
         </div>
-        <button type="button" onClick={changePassword} className="btn-primary mt-6">
+        <button type="button" onClick={changePassword} className="calm-account-btn mt-5">
           Update password
         </button>
       </section>
 
-      <section className="card-surface p-6">
-        <h2 className="font-display text-xl text-choc">Notification Preferences</h2>
-        <ul className="mt-4 space-y-3 font-sans text-sm">
-          {(
-            [
-              ["orderStage", "Email me when my order advances a stage"],
-              ["eventReminders", "Email me 60 days, 30 days, and 14 days before my saved event dates"],
-            ] as const
-          ).map(([key, label]) => (
-            <li key={key}>
-              <label className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={prefs[key]}
-                  onChange={(e) => setPrefs((p) => ({ ...p, [key]: e.target.checked }))}
-                />
-                {label}
-              </label>
-            </li>
-          ))}
-        </ul>
-        <button type="button" onClick={savePrefs} className="btn-primary mt-6">
-          Save preferences
-        </button>
-      </section>
-
-      <section className="card-surface p-6">
-        <h2 className="font-display text-xl text-choc">Marketing emails</h2>
-        <label className="mt-4 flex items-start gap-3 font-sans text-sm">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={marketing?.optedIn ?? false}
-            disabled={marketing === null || marketingSaving}
-            onChange={(e) => void setMarketingConsent(e.target.checked)}
-          />
-          <span>{MARKETING_CONSENT_LABEL}</span>
-        </label>
-        <p className="mt-2 font-sans text-xs text-text-mid">
-          {marketing?.optedIn && marketing.consentAt
-            ? `On since ${new Date(marketing.consentAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
-            : "Off. Emails about your orders, bookings and account still reach you."}
-        </p>
-      </section>
-
-      <section className="card-surface p-6">
-        <h2 className="font-display text-xl text-choc">Your data</h2>
-        <p className="mt-2 font-sans text-sm text-text-mid">
+      <section className={`${CARD} calm-account-rise`} style={{ ["--d" as string]: "0.14s" }}>
+        <h2 className="calm-account-h2">Your data</h2>
+        <p className="mt-2 font-sans text-sm leading-relaxed text-text-mid">
           Download a copy of the personal data we hold about you: your profile, addresses, measurements,
           orders, payments, bookings, commissions, reviews, points and chats.
         </p>
@@ -316,15 +328,18 @@ export function SettingsClient({
           type="button"
           onClick={() => void downloadData()}
           disabled={exporting}
-          className="btn-primary mt-4 disabled:opacity-60"
+          className="calm-account-btn-ghost mt-4"
         >
           {exporting ? "Preparing…" : "Download my data"}
         </button>
       </section>
 
-      <section className="rounded-lg border border-error/30 bg-error-soft p-6">
-        <h2 className="font-display text-xl text-error">Danger Zone</h2>
-        <p className="mt-2 font-sans text-sm text-error">
+      <section
+        className="calm-account-rise rounded-2xl border border-[#e9c9cf] bg-[#fbf1f2] px-[22px] py-[18px] dark:border-error/30 dark:bg-error-soft"
+        style={{ ["--d" as string]: "0.16s" }}
+      >
+        <h2 className="font-display text-[22px] font-semibold text-[#6b1c2a] dark:text-error">Close my account</h2>
+        <p className="mt-2 font-sans text-sm leading-relaxed text-[#6b1c2a] dark:text-error">
           Close your account and erase your personal details: addresses, measurements, style profile,
           moodboards, event dates, wishlist, saved cards, chats and marketing preferences. Orders,
           payments, invoices and commission records are kept, as the law requires us to keep
@@ -333,32 +348,33 @@ export function SettingsClient({
         <button
           type="button"
           onClick={() => setDeleteOpen(true)}
-          className="mt-4 border border-red-600 px-4 py-2 font-sans text-xs text-error"
+          className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-[#6b1c2a] px-5 font-sans text-[15px] font-medium text-[#6b1c2a] transition-colors hover:bg-[#6b1c2a] hover:text-[#f7f2ec] dark:border-error dark:text-error"
         >
           Delete my account
         </button>
       </section>
 
       {deleteOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md bg-ivory p-6">
-            <p className="font-sans text-sm">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete my account"
+        >
+          <div className="calm-account-card w-full max-w-md p-6 shadow-xl">
+            <p className="font-sans text-sm text-choc dark:text-cream">
               Type DELETE to close your account. You may want to download your data first.
             </p>
-            <input
-              value={deleteConfirm}
-              onChange={(e) => setDeleteConfirm(e.target.value)}
-              className="mt-3 w-full border border-sand px-3 py-2"
-            />
+            <input value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} className={FIELD} />
             <div className="mt-4 flex justify-end gap-3">
-              <button type="button" onClick={() => setDeleteOpen(false)} className="btn-ghost-light">
+              <button type="button" onClick={() => setDeleteOpen(false)} className="calm-account-btn-ghost">
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={deleteConfirm !== "DELETE"}
                 onClick={deleteAccount}
-                className="border border-red-600 px-4 py-2 text-error"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-[#6b1c2a] px-5 font-sans text-[15px] font-medium text-[#f7f2ec] disabled:opacity-50"
               >
                 Delete account
               </button>

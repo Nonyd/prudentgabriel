@@ -20,6 +20,10 @@ type Row = {
 
 const PASSWORD_MASK = "••••••••";
 
+/** Direction A field: rounded, hairline, gold focus ring. */
+export const CALM_INPUT =
+  "h-10 w-full rounded-xl border border-sand/70 bg-bg-card px-3 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40";
+
 const TABS: { id: string; label: string; groups: SettingGroup[] }[] = [
   { id: "store", label: "Store", groups: ["STORE"] },
   { id: "payments", label: "Payments", groups: ["PAYMENTS"] },
@@ -48,9 +52,11 @@ export async function patchGroup(group: SettingGroup, updates: { key: string; va
 export function FieldInput({
   row,
   onChange,
+  id,
 }: {
   row: Row;
   onChange: (v: string) => void;
+  id?: string;
 }) {
   const [show, setShow] = useState(false);
   const isPassword = row.type === "PASSWORD";
@@ -61,12 +67,13 @@ export function FieldInput({
 
   if (isBool) {
     return (
-      <label className="flex cursor-pointer items-center gap-2 font-body text-sm text-charcoal">
+      <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 font-sans text-sm text-ink">
         <input
+          id={id}
           type="checkbox"
           checked={row.value === "true"}
           onChange={(e) => onChange(e.target.checked ? "true" : "false")}
-          className="accent-olive"
+          className="h-4 w-4 accent-[#442913]"
         />
         Enable
       </label>
@@ -77,13 +84,14 @@ export function FieldInput({
     return (
       <div className="flex gap-2">
         <input
+          id={id}
           type={show ? "text" : "password"}
-          className="min-w-0 flex-1 border border-sand px-3 py-2 font-body text-sm"
+          className={`min-w-0 flex-1 ${CALM_INPUT}`}
           value={row.value === PASSWORD_MASK ? "" : row.value}
           placeholder={row.value === PASSWORD_MASK ? "•••••••• (unchanged)" : ""}
           onChange={(e) => onChange(e.target.value)}
         />
-        <button type="button" className="text-xs text-olive underline" onClick={() => setShow((s) => !s)}>
+        <button type="button" className="min-h-[40px] rounded-full px-3 font-sans text-xs text-text-mid underline-offset-2 hover:text-ink hover:underline" onClick={() => setShow((s) => !s)}>
           {show ? "Hide" : "Show"}
         </button>
       </div>
@@ -93,7 +101,8 @@ export function FieldInput({
   if (isArea) {
     return (
       <textarea
-        className="min-h-[88px] w-full border border-sand px-3 py-2 font-body text-sm"
+        id={id}
+        className="min-h-[88px] w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
         value={row.value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -111,7 +120,8 @@ export function FieldInput({
             : ["termii", "twilio", "africastalking"];
     return (
       <select
-        className="w-full border border-sand px-3 py-2 font-body text-sm"
+        id={id}
+        className={CALM_INPUT}
         value={row.value}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -127,8 +137,9 @@ export function FieldInput({
   if (isNum) {
     return (
       <input
+        id={id}
         type="number"
-        className="w-full border border-sand px-3 py-2 font-body text-sm"
+        className={CALM_INPUT}
         value={row.value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -137,8 +148,9 @@ export function FieldInput({
 
   return (
     <input
+      id={id}
       type="text"
-      className="w-full border border-sand px-3 py-2 font-body text-sm"
+      className={CALM_INPUT}
       value={row.value}
       placeholder={isImage ? "Image URL (Cloudinary or CDN)" : undefined}
       onChange={(e) => onChange(e.target.value)}
@@ -183,28 +195,53 @@ export function SettingsGroupCard({
     }
   };
 
+  const dirty = useMemo(
+    () => local.some((r, i) => r.value !== rows[i]?.value || r.key !== rows[i]?.key),
+    [local, rows],
+  );
+
   return (
-    <div className="rounded-sm border border-sand bg-canvas p-6">
-      <h2 className="font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid">{title}</h2>
-      <div className="mt-6 space-y-5">
-        {local.map((row) => (
-          <div key={row.key}>
-            <label className="font-body text-xs text-charcoal">{row.label}</label>
-            <div className="mt-1.5">
-              <FieldInput row={row} onChange={(v) => updateVal(row.key, v)} />
+    <section className="card-surface rounded-2xl px-5 pt-5 sm:px-6">
+      <h2 className="font-display text-2xl font-semibold leading-tight text-choc">{title}</h2>
+      <div className="mt-2">
+        {local.map((row) => {
+          const id = `setting-${group}-${row.key}`;
+          const wide = row.type === "TEXTAREA" || row.type === "JSON";
+          return (
+            <div
+              key={row.key}
+              className={`flex flex-col gap-2 border-t border-sand/50 py-4 first:border-t-0 ${
+                wide ? "" : "sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+              }`}
+            >
+              <label htmlFor={id} className="min-w-0 flex-1 font-sans text-15px text-ink">
+                {row.label}
+              </label>
+              <div className={wide ? "w-full" : "w-full sm:w-[320px] sm:shrink-0"}>
+                <FieldInput id={id} row={row} onChange={(v) => updateVal(row.key, v)} />
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      <button
-        type="button"
-        disabled={saving}
-        onClick={() => void save()}
-        className="mt-8 h-10 w-full bg-[#37392d] font-body text-11px font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50"
+      <div
+        className={`sticky bottom-0 z-[2] -mx-5 mt-2 flex items-center justify-between gap-3 rounded-b-2xl border-t px-5 py-3 transition-colors duration-200 sm:-mx-6 sm:px-6 ${
+          dirty ? "border-gold/40 bg-[#fffaf0] dark:bg-bg-card" : "border-sand/50 bg-bg-card"
+        }`}
       >
-        {saving ? "Saving…" : `Save ${title}`}
-      </button>
-    </div>
+        <p className="font-sans text-13px text-text-mid" aria-live="polite">
+          {dirty ? "You have changes that are not saved yet" : "All saved"}
+        </p>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void save()}
+          className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-50"
+        >
+          {saving ? "Saving…" : `Save ${title.toLowerCase()}`}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -258,8 +295,8 @@ export function AdminSettingsClient() {
         <div className="space-y-6">
           <SettingsGroupCard title="Email" group="EMAIL" rows={emailConfig} onSaved={load} />
           <SettingsGroupCard title="SMS" group="SMS" rows={rowsFor("SMS")} onSaved={load} />
-          <div className="rounded-sm border border-sand bg-canvas p-6">
-            <p className="font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid">
+          <div className="card-surface rounded-2xl p-5 sm:p-6">
+            <p className="font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-mid">
               Email templates
             </p>
             <p className="mt-2 text-sm text-ink">
@@ -268,15 +305,15 @@ export function AdminSettingsClient() {
             </p>
             <a
               href="/admin/content/email-templates"
-              className="mt-3 inline-block text-sm text-olive underline"
+              className="mt-3 inline-block text-sm text-choc underline underline-offset-2"
             >
               Open email templates
             </a>
           </div>
-          <div className="rounded-sm border border-sand bg-canvas p-6">
+          <div className="card-surface rounded-2xl p-5 sm:p-6">
             <button
               type="button"
-              className="text-sm text-olive underline"
+              className="text-sm text-choc underline underline-offset-2"
               onClick={async () => {
                 const res = await fetch("/api/admin/emails/test", { method: "POST" });
                 const j = await res.json().catch(() => ({}));
@@ -294,7 +331,7 @@ export function AdminSettingsClient() {
     if (tab === "payments") {
       return (
         <div className="space-y-4">
-          <div className="rounded-sm border border-warning/40 bg-warning-soft px-4 py-3 font-body text-xs text-warning">
+          <div className="rounded-sm border border-warning/40 bg-warning-soft px-4 py-3 font-sans text-xs text-warning">
             Payment keys are encrypted in the database and never sent in full to the browser. Changes apply to API routes that
             read from settings.
           </div>
@@ -302,14 +339,14 @@ export function AdminSettingsClient() {
             {(["paystack", "flutterwave", "stripe", "monnify", "rollapay"] as const).map((gw) => (
               <Accordion.Item key={gw} value={gw} className="rounded-sm border border-sand bg-canvas">
                 <Accordion.Header>
-                  <Accordion.Trigger className="flex w-full items-center justify-between px-4 py-3 font-body text-sm font-medium capitalize">
+                  <Accordion.Trigger className="flex w-full items-center justify-between px-4 py-3 font-sans text-sm font-medium capitalize">
                     {gw}
                   </Accordion.Trigger>
                 </Accordion.Header>
                 <Accordion.Content className="border-t border-sand px-4 pb-4 pt-2">
                   <button
                     type="button"
-                    className="mb-3 text-xs text-olive underline"
+                    className="mb-3 text-xs text-choc underline underline-offset-2"
                     onClick={() => void paymentsTest(gw)}
                   >
                     Test connection
@@ -343,7 +380,7 @@ export function AdminSettingsClient() {
             <Tabs.Trigger
               key={t.id}
               value={t.id}
-              className="px-3 py-2 text-left font-body text-11px font-medium uppercase tracking-[0.1em] text-text-mid data-[state=active]:bg-bg-page data-[state=active]:text-ink lg:w-full"
+              className="px-3 py-2 text-left font-sans text-11px font-medium uppercase tracking-[0.1em] text-text-mid data-[state=active]:bg-bg-page data-[state=active]:text-ink lg:w-full"
             >
               {t.label}
             </Tabs.Trigger>

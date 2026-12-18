@@ -170,18 +170,23 @@ export function StoreRequisitionDetailClient({ id }: { id: string }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-light">Requisition</p>
-          <h1 className="font-display text-2xl text-ink">{item.ref}</h1>
-          <p className="mt-1 font-sans text-sm text-text-mid">
-            {item.statusLabel}
+          <p className="calm-ops-label">Requisition</p>
+          <h1 className="font-display text-ink">
+            {item.ref}
+            {item.client ? ` · ${item.client}` : ""}
+          </h1>
+          <p className="calm-ops-sub">
+            <span className="calm-chip mr-2 align-middle" data-tone={item.status === "AWAITING_FUNDS" ? "needs" : "neutral"}>
+              {item.statusLabel}
+            </span>
             {item.sameActorShortCircuit ? " · raised and approved by the same person on consecutive steps" : ""}
           </p>
         </div>
         <div className="flex gap-3">
-          <Link href={`/admin/store/requisitions/${id}/print`} className="font-sans text-xs text-choc underline">
+          <Link href={`/admin/store/requisitions/${id}/print`} className="calm-ops-btn" data-variant="ghost" data-size="sm">
             Print
           </Link>
-          <Link href="/admin/store/requisitions" className="font-sans text-xs text-text-mid underline">
+          <Link href="/admin/store/requisitions" className="calm-ops-btn" data-variant="ghost" data-size="sm">
             Back
           </Link>
         </div>
@@ -190,37 +195,37 @@ export function StoreRequisitionDetailClient({ id }: { id: string }) {
 
       {/* AQ13 — funding screen: total, lines, client, stock-check approver before the button */}
       {awaitingFunds ? (
-        <section className="border-2 border-nut bg-bg-card p-6" data-testid="funding-screen">
-          <h2 className="font-display text-xl text-ink">Release funds</h2>
+        <section className="calm-ops-card calm-now" data-accent="gold" data-testid="funding-screen">
+          <h2 className="calm-ops-h2">Release funds</h2>
           <p className="mt-1 font-sans text-sm text-text-mid">
             Read this before the button. Nobody should release money and then go looking for what it was for.
           </p>
           <dl className="mt-4 grid gap-3 sm:grid-cols-2 font-sans text-sm">
             <div>
-              <dt className="text-10px uppercase tracking-wide text-text-light">Client / order</dt>
+              <dt className="text-12px text-text-light">Client / order</dt>
               <dd className="font-medium text-ink">
                 {item.client ?? "—"}
                 {item.orderRef ? ` · ${item.orderRef}` : ""}
               </dd>
             </div>
             <div>
-              <dt className="text-10px uppercase tracking-wide text-text-light">Stock check approved by</dt>
+              <dt className="text-12px text-text-light">Stock check approved by</dt>
               <dd className="font-medium text-ink">{item.stockCheckedByName ?? "—"}</dd>
             </div>
             <div>
-              <dt className="text-10px uppercase tracking-wide text-text-light">Total to fund</dt>
-              <dd className="font-display text-2xl text-ink">₦{item.totalNGN.toLocaleString("en-NG")}</dd>
+              <dt className="text-12px text-text-light">Total to fund</dt>
+              <dd className="font-display text-28px font-semibold text-ink">₦{item.totalNGN.toLocaleString("en-NG")}</dd>
             </div>
             {item.tailorCostNGN != null ? (
               <div>
-                <dt className="text-10px uppercase tracking-wide text-text-light">Tailor figure (not funded here)</dt>
+                <dt className="text-12px text-text-light">Tailor figure (not funded here)</dt>
                 <dd>₦{item.tailorCostNGN.toLocaleString("en-NG")}</dd>
               </div>
             ) : null}
           </dl>
           <table className="mt-6 w-full border-collapse font-sans text-sm">
             <thead>
-              <tr className="border-b border-sand text-left text-10px uppercase tracking-wide text-text-light">
+              <tr className="border-b border-sand text-left text-13px text-text-light">
                 <th className="py-2">Material</th>
                 <th className="py-2 text-right">Qty</th>
                 <th className="py-2 text-right">Est. ₦</th>
@@ -239,7 +244,7 @@ export function StoreRequisitionDetailClient({ id }: { id: string }) {
             </tbody>
           </table>
           {item.sameActorShortCircuit ? (
-            <p className="mt-4 border border-sand bg-bg-card/80 px-3 py-2 font-sans text-xs text-text-mid">
+            <p className="mt-4 rounded-2xl border border-sand/70 px-3 py-2 font-sans text-xs text-text-mid">
               Raised and approved by the same person on consecutive steps — recorded plainly on this slip.
             </p>
           ) : null}
@@ -251,11 +256,11 @@ export function StoreRequisitionDetailClient({ id }: { id: string }) {
         </section>
       ) : null}
 
-      <section className="border border-sand bg-bg-card p-6">
-        <h2 className="font-display text-lg text-ink">Lines</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">Lines</h2>
         <table className="mt-3 w-full border-collapse font-sans text-sm">
           <thead>
-            <tr className="border-b border-sand text-left text-10px uppercase tracking-wide text-text-light">
+            <tr className="border-b border-sand text-left text-13px text-text-light">
               <th className="py-2">Material</th>
               <th className="py-2 text-right">Qty</th>
               <th className="py-2 text-right">Est. ₦</th>
@@ -320,8 +325,8 @@ export function StoreRequisitionDetailClient({ id }: { id: string }) {
       ) : null}
 
       {item.status !== "CLOSED" && item.status !== "DECLINED" ? (
-        <section className="border border-sand bg-bg-card p-6">
-          <h2 className="font-display text-lg text-ink">Decline</h2>
+        <section className="calm-ops-card">
+          <h2 className="calm-ops-h2">Decline</h2>
           <p className="mt-1 font-sans text-sm text-text-mid">
             Sends the linked shop order into the fabric-unavailable queue and starts the 48-hour clock.
           </p>
@@ -341,11 +346,11 @@ export function StoreRequisitionDetailClient({ id }: { id: string }) {
         <p className="font-sans text-sm text-danger">Declined: {item.declineReason}</p>
       ) : null}
 
-      <section className="border border-sand bg-bg-card p-6">
-        <h2 className="font-display text-lg text-ink">Trail</h2>
-        <ul className="mt-3 divide-y divide-sand font-sans text-sm">
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">Trail</h2>
+        <ul className="calm-ops-timeline mt-4 space-y-4 font-sans text-sm">
           {item.events.map((e) => (
-            <li key={e.id} className="py-2">
+            <li key={e.id}>
               <span className="font-medium">
                 {e.fromStatus ?? "—"} → {e.toStatus}
               </span>

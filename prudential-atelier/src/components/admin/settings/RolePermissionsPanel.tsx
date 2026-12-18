@@ -203,7 +203,7 @@ export function RolePermissionsPanel() {
                 ))}
 
               {groups.map((group) => (
-                <div key={group.name} className="glass-opaque p-4">
+                <div key={group.name} className="card-surface rounded-2xl p-4">
                   <p className="mb-2 font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-mid">
                     {group.name}
                   </p>

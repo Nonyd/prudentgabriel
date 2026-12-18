@@ -69,7 +69,7 @@ function EntryForm({ item, onFiled }: { item: WorkdayItem; onFiled: (w: Workday)
         onChange={(e) => setDone(e.target.value)}
         rows={2}
         placeholder="What did you do on it today?"
-        className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+        className="w-full rounded-2xl border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-ink focus:border-nut focus:outline-none"
       />
       <div className="flex flex-wrap items-center gap-2 font-sans text-xs text-text-mid">
         How far it got:
@@ -79,7 +79,7 @@ function EntryForm({ item, onFiled }: { item: WorkdayItem; onFiled: (w: Workday)
             type="button"
             onClick={() => setProgress(p)}
             aria-pressed={progress === p}
-            className={`rounded-full border px-2.5 py-1 ${progress === p ? "border-choc bg-choc text-ivory" : "border-sand"}`}
+            className="calm-staff-chip min-h-[36px] px-3 text-13px"
           >
             {p}%
           </button>
@@ -89,16 +89,16 @@ function EntryForm({ item, onFiled }: { item: WorkdayItem; onFiled: (w: Workday)
         value={blocker}
         onChange={(e) => setBlocker(e.target.value)}
         placeholder="Anything in the way? (fabric, beads, a decision…)"
-        className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+        className="w-full rounded-full border border-sand bg-bg-card px-4 py-2.5 font-sans text-sm text-ink focus:border-nut focus:outline-none"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="cursor-pointer font-sans text-xs">
-          <span className="inline-flex rounded border border-sand px-3 py-2">{uploading ? "Uploading…" : "Add a picture"}</span>
+        <label className="cursor-pointer rounded-full font-sans text-13px focus-within:outline focus-within:outline-2 focus-within:outline-[#c9a84c]">
+          <span className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 text-ink transition-colors hover:border-nut">{uploading ? "Uploading…" : "Add a picture"}</span>
           <input
             type="file"
             accept="image/*"
             capture="environment"
-            className="hidden"
+            className="sr-only"
             disabled={uploading || images.length >= 6}
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -109,7 +109,7 @@ function EntryForm({ item, onFiled }: { item: WorkdayItem; onFiled: (w: Workday)
         </label>
         {images.map((u) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={u} src={u} alt="" className="h-12 w-12 object-cover" />
+          <img key={u} src={u} alt="" className="h-12 w-12 rounded-xl object-cover" />
         ))}
       </div>
       <UploadProgressBar value={uploadProgress} className="max-w-xs" />
@@ -140,23 +140,23 @@ export function EndOfDayCard() {
   const due = data.promptDue && data.missing > 0;
 
   return (
-    <section className={`staff-card p-4 md:p-5 ${due ? "border-2 border-choc" : ""}`}>
-      <h2 className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-mid">End of day</h2>
-      <p className="mt-1 font-sans text-sm text-ink">
+    <section className={`staff-card px-5 py-5 md:px-6 ${due ? "border-l-[3px] !border-l-[#c9a84c]" : ""}`}>
+      <h2 className="font-display text-24px font-semibold leading-tight text-choc">End of day</h2>
+      <p className="mt-1 font-sans text-14px text-text-mid">
         {data.missing === 0
           ? "Everything is filed for today. Thank you."
           : due
             ? `Please file today's work on ${data.missing} commission${data.missing === 1 ? "" : "s"} before you go.`
             : `From ${data.promptHour}:00, file what you did today on each commission.`}
       </p>
-      <ul className="mt-3 divide-y divide-sand">
+      <ul className="mt-3 divide-y divide-sand/50">
         {data.items.map((item) => (
           <li key={item.assignmentId} className="py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <Link href={`/staff/orders/${item.orderId}`} className="font-sans text-sm font-semibold text-choc hover:underline">
+              <Link href={`/staff/orders/${item.orderId}`} className="font-sans text-15px font-medium text-ink hover:underline">
                 {item.title}
               </Link>
-              <span className="font-sans text-xs text-text-mid">
+              <span className="calm-chip" data-tone={item.completedAt || item.entry ? "done" : "needs"}>
                 {item.completedAt ? "Your part is done" : item.entry ? `Filed · ${item.entry.progress}%` : "Not filed yet"}
               </span>
             </div>
@@ -169,7 +169,11 @@ export function EndOfDayCard() {
                 }}
               />
             ) : item.completedAt && !item.entry ? null : (
-              <button type="button" className="mt-1 font-sans text-xs text-nut underline" onClick={() => setOpen(item.assignmentId)}>
+              <button
+                type="button"
+                className="mt-2 inline-flex min-h-[36px] items-center rounded-full border border-sand px-4 font-sans text-13px text-ink transition-colors hover:border-nut"
+                onClick={() => setOpen(item.assignmentId)}
+              >
                 {item.entry ? "Change today's entry" : "File today's entry"}
               </button>
             )}

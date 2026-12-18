@@ -65,19 +65,19 @@ export function FounderNoteEditor() {
     }
   }
 
-  if (error && !data) return <p className="mt-6 font-body text-sm text-error">{error}</p>;
-  if (!data) return <p className="mt-6 font-body text-sm text-text-mid">Loading…</p>;
+  if (error && !data) return <p className="mt-6 font-sans text-sm text-error">{error}</p>;
+  if (!data) return <p className="mt-6 font-sans text-sm text-text-mid">Loading…</p>;
 
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-2">
-      <div className="glass-1 border border-sand p-5">
-        <p className="font-body text-xs uppercase tracking-[0.12em] text-text-mid">Subject</p>
-        <p className="mt-1 font-body text-sm text-ink">{data.subject}</p>
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="card-surface rounded-2xl p-5">
+        <p className="font-sans text-xs uppercase tracking-[0.12em] text-text-mid">Subject</p>
+        <p className="mt-1 font-sans text-sm text-ink">{data.subject}</p>
 
-        <label htmlFor="founder-note" className="mt-5 block font-body text-xs uppercase tracking-[0.12em] text-text-mid">
+        <label htmlFor="founder-note" className="mt-5 block font-sans text-xs uppercase tracking-[0.12em] text-text-mid">
           The letter
         </label>
-        <p className="mt-1 font-body text-xs text-text-mid">
+        <p className="mt-1 font-sans text-xs text-text-mid">
           It opens with “Dear [her first name],” and closes with the signature, so write only the middle. Leave a blank
           line between paragraphs. Type {"{{firstName}}"} to use her first name inside the text.
         </p>
@@ -88,27 +88,27 @@ export function FounderNoteEditor() {
           maxLength={data.maxChars}
           rows={18}
           aria-invalid={error ? true : undefined}
-          className="mt-3 w-full border border-input-border bg-input-bg px-4 py-3 font-body text-sm leading-7 text-ink"
+          className="mt-3 w-full rounded-xl border border-input-border bg-input-bg px-4 py-3 font-sans text-sm leading-7 text-ink"
         />
-        <div className="mt-1 flex justify-between font-body text-xs text-text-light">
+        <div className="mt-1 flex justify-between font-sans text-xs text-text-light">
           <span>{data.isDefault ? "Showing the house's suggested letter." : "Your saved letter."}</span>
           <span>
             {text.length.toLocaleString()} / {data.maxChars.toLocaleString()}
           </span>
         </div>
-        {error ? <p className="mt-2 font-body text-sm text-error">{error}</p> : null}
+        {error ? <p className="mt-2 font-sans text-sm text-error">{error}</p> : null}
         <button
           type="button"
           disabled={saving}
           onClick={() => void save()}
-          className="mt-5 h-10 w-full bg-choc font-body text-11px font-medium uppercase tracking-[0.12em] text-cream disabled:opacity-50"
+          className="mt-5 inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut w-full disabled:opacity-50 sm:w-auto"
         >
           {saving ? "Saving…" : "Save the letter"}
         </button>
       </div>
 
-      <div className="glass-1 border border-sand p-3">
-        <p className="px-2 pb-2 font-body text-xs uppercase tracking-[0.12em] text-text-mid">
+      <div className="card-surface rounded-2xl p-3">
+        <p className="px-2 pb-2 font-sans text-xs uppercase tracking-[0.12em] text-text-mid">
           Preview (as Adaeze would see it)
         </p>
         {/* Rendered email, sandboxed: no scripts, no access to the admin page. */}

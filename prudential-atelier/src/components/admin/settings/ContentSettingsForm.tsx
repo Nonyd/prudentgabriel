@@ -87,7 +87,7 @@ export function ContentSettingsForm() {
       return (
         <Accordion.Item key={sec.id} value={sec.id} className="border border-sand bg-canvas px-4">
           <Accordion.Header>
-            <Accordion.Trigger className="flex w-full items-center justify-between py-4 font-body text-xs font-medium uppercase tracking-[0.12em] text-ink">
+            <Accordion.Trigger className="flex w-full items-center justify-between py-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-ink">
               {sec.title}
               <span className="text-11px font-normal normal-case tracking-normal text-text-mid">
                 {list.length} field{list.length === 1 ? "" : "s"}
@@ -98,7 +98,7 @@ export function ContentSettingsForm() {
             <div className="space-y-5">
               {list.map((row) => (
                 <div key={row.key}>
-                  <label className="font-body text-11px font-medium uppercase tracking-[0.1em] text-text-mid">
+                  <label className="font-sans text-11px font-medium uppercase tracking-[0.1em] text-text-mid">
                     {row.label}
                   </label>
                   <div className="mt-1.5">
@@ -114,7 +114,7 @@ export function ContentSettingsForm() {
   }, [rows]);
 
   if (!rows) {
-    return <p className="font-body text-sm text-text-mid">Loading content settings…</p>;
+    return <p className="font-sans text-sm text-text-mid">Loading content settings…</p>;
   }
 
   const defaultOpen = SECTIONS.filter((s) => s.defaultOpen).map((s) => s.id);
@@ -128,7 +128,7 @@ export function ContentSettingsForm() {
         type="button"
         disabled={saving}
         onClick={() => void saveAll()}
-        className="sticky bottom-4 z-10 w-full bg-[#37392d] py-3.5 font-body text-11px font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50"
+        className="sticky bottom-4 z-10 flex min-h-[44px] w-full items-center justify-center rounded-full bg-choc py-3 font-sans text-sm font-medium text-ivory shadow-[0_10px_24px_rgba(68,41,19,0.18)] transition-colors hover:bg-nut disabled:opacity-50"
       >
         {saving ? "Saving…" : "Save all content"}
       </button>

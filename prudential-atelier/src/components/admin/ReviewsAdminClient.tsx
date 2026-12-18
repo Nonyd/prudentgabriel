@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { Toggle } from "@/components/ui/Toggle";
 import { StarRating } from "@/components/ui/StarRating";
 import { getDeliveryModeLabel } from "@/lib/consultation";
+import { avatarTone, getInitials } from "@/lib/utils";
 
 export type ReviewAdminRow = Prisma.ReviewGetPayload<{
   include: {
@@ -96,16 +97,16 @@ export function ReviewsAdminClient({ reviews, variant }: ReviewsAdminClientProps
   ];
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-1 rounded-sm border border-sand bg-canvas p-1">
+        <div className="flex flex-wrap gap-2">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`rounded-sm px-3 py-1.5 font-body text-xs transition-colors ${
-                filter === tab.id ? "bg-olive text-white" : "text-charcoal hover:bg-light-grey"
+              className={`min-h-[40px] rounded-full border px-4 font-sans text-sm transition-colors ${
+                filter === tab.id ? "border-choc bg-choc text-ivory" : "border-sand/70 bg-bg-card text-choc hover:border-lightbr"
               }`}
             >
               {tab.label}
@@ -117,13 +118,13 @@ export function ReviewsAdminClient({ reviews, variant }: ReviewsAdminClientProps
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={variant === "product" ? "Search client or product…" : "Search client…"}
-          className="min-w-[200px] flex-1 rounded-sm border border-sand bg-canvas px-3 py-2 font-body text-sm text-charcoal outline-none focus:border-olive"
+          className="min-w-[200px] flex-1 h-11 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
         />
       </div>
 
-      <div className="-mx-4 overflow-x-auto rounded-sm border border-sand bg-canvas px-4 md:mx-0 md:px-0">
-        <table className="pill-rows w-full min-w-[960px] text-left text-sm text-charcoal">
-          <thead className="border-b border-sand font-label text-11px uppercase tracking-wide text-text-light">
+      <div className="card-surface -mx-4 overflow-x-auto rounded-2xl px-4 md:mx-0 md:px-2">
+        <table className="pill-rows w-full min-w-[960px] text-left text-sm text-ink">
+          <thead className="border-b border-sand font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
             <tr>
               <th className="p-3">Client</th>
               {variant === "product" ? <th className="p-3">Product</th> : <th className="p-3">Consultation type</th>}
@@ -138,7 +139,7 @@ export function ReviewsAdminClient({ reviews, variant }: ReviewsAdminClientProps
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-8 text-center font-body text-sm text-charcoal-mid">
+                <td colSpan={8} className="p-8 text-center font-sans text-sm text-text-mid">
                   No reviews match this filter.
                 </td>
               </tr>
@@ -150,20 +151,27 @@ export function ReviewsAdminClient({ reviews, variant }: ReviewsAdminClientProps
                   : "—";
                 return (
                   <tr key={r.id} className="border-b border-border hover:bg-bg-page">
-                    <td className="p-3 font-body text-sm">{r.user.name ?? "—"}</td>
+                    <td className="p-3 font-sans text-sm">
+                      <span className="flex items-center gap-3">
+                        <span className="calm-avatar" data-tone={avatarTone(r.user.name ?? r.id)} aria-hidden>
+                          {getInitials(r.user.name ?? "?")}
+                        </span>
+                        <span className="font-medium text-ink">{r.user.name ?? "—"}</span>
+                      </span>
+                    </td>
                     <td className="p-3">
                       {variant === "product" && r.product ? (
-                        <a href={`/shop/${r.product.slug}`} className="font-body text-sm text-olive hover:underline">
+                        <a href={`/shop/${r.product.slug}`} className="font-sans text-sm text-choc hover:underline">
                           {r.product.name}
                         </a>
                       ) : (
-                        <span className="font-body text-sm">{consultationType}</span>
+                        <span className="font-sans text-sm">{consultationType}</span>
                       )}
                     </td>
                     <td className="p-3">
                       <StarRating rating={r.rating} size="sm" variant="gold" />
                     </td>
-                    <td className="max-w-[240px] p-3 font-body text-xs text-charcoal-mid">
+                    <td className="max-w-[240px] p-3 font-sans text-xs text-text-mid">
                       {excerpt(r.body ?? r.title)}
                     </td>
                     <td className="p-3">
@@ -191,7 +199,7 @@ export function ReviewsAdminClient({ reviews, variant }: ReviewsAdminClientProps
                         />
                       )}
                     </td>
-                    <td className="whitespace-nowrap p-3 font-body text-xs text-charcoal-mid">
+                    <td className="whitespace-nowrap p-3 font-sans text-xs text-text-mid">
                       {format(new Date(r.createdAt), "MMM d, yyyy")}
                     </td>
                     <td className="p-3">
@@ -199,7 +207,7 @@ export function ReviewsAdminClient({ reviews, variant }: ReviewsAdminClientProps
                         type="button"
                         disabled={disabled}
                         onClick={() => void deleteReview(r.id)}
-                        className="font-body text-xs text-error hover:underline disabled:opacity-50"
+                        className="inline-flex min-h-[36px] items-center rounded-full px-3 font-sans text-xs text-wine hover:bg-wine/10 disabled:opacity-50"
                       >
                         Delete
                       </button>
@@ -212,7 +220,7 @@ export function ReviewsAdminClient({ reviews, variant }: ReviewsAdminClientProps
         </table>
       </div>
 
-      <p className="font-body text-xs text-charcoal-mid">
+      <p className="font-sans text-xs text-text-mid">
         {filtered.length} of {reviews.length} review{reviews.length === 1 ? "" : "s"}
       </p>
     </div>

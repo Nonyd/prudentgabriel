@@ -28,6 +28,8 @@ const sizeClasses: Record<BadgeSize, string> = {
 export function Badge({ children, variant = "wine", size = "md", className }: BadgeProps) {
   return (
     <span
+      data-ui="badge"
+      data-variant={variant}
       className={cn(
         "inline-flex items-center font-label uppercase",
         sizeClasses[size],

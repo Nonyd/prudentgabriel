@@ -36,8 +36,8 @@ async function patch(body: unknown): Promise<ChatSettingsView> {
   return j;
 }
 
-const field = "border border-sand px-2 py-1 text-sm text-ink";
-const sectionTitle = "font-sans text-[11px] uppercase tracking-[0.12em] text-text-mid";
+const field = "h-9 rounded-xl border border-sand/70 bg-bg-card px-2 text-sm text-ink focus:border-lightbr focus:outline-none";
+const sectionTitle = "font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light";
 
 /**
  * Admin → Chat → Settings. Everything the house can change without a deploy:
@@ -126,14 +126,14 @@ export function AdminChatSettings() {
   // Chat answerers who are not Admins see the state, not the knobs.
   if (!s.canEdit) {
     return (
-      <p className="mt-4 glass-1 p-4 font-body text-sm text-ink">
+      <p className="card-surface mt-4 rounded-2xl p-4 font-sans text-sm text-ink">
         Chat is <strong>{s.enabled ? "on" : "off"}</strong>
         {s.enabled ? <> · {s.live ? "open now" : `closed now${s.opensLabel ? `, opens ${s.opensLabel}` : ""}`}</> : null}
       </p>
     );
   }
   return (
-    <details className="mt-4 glass-1 p-4 font-body text-sm" open={!s.enabled}>
+    <details className="card-surface mt-4 rounded-2xl p-4 font-sans text-sm" open={!s.enabled}>
       <summary className="cursor-pointer text-ink">
         Settings — chat is <strong>{s.enabled ? "on" : "off"}</strong>
         {s.enabled ? <> · {s.live ? "open now" : `closed now${s.opensLabel ? `, opens ${s.opensLabel}` : ""}`}</> : null}
@@ -165,7 +165,7 @@ export function AdminChatSettings() {
         <label className="block text-xs text-text-mid">
           A note shown under the conversation (optional)
           <input
-            className="mt-1 w-full border border-sand px-3 py-2 text-sm text-ink"
+            className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 text-sm text-ink"
             value={hours}
             onChange={(e) => setHours(e.target.value)}
             maxLength={400}
@@ -174,15 +174,15 @@ export function AdminChatSettings() {
         </label>
       </div>
       <div className="mt-4 flex gap-2">
-        <button type="button" disabled={busy} onClick={() => void saveMain(true)} className="rounded-sm bg-[#37392d] px-4 py-2 text-xs uppercase text-white disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => void saveMain(true)} className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut disabled:opacity-50">
           Save and switch on
         </button>
-        <button type="button" disabled={busy} onClick={() => void saveMain(false)} className="rounded-sm border border-sand px-4 py-2 text-xs uppercase text-ink">
+        <button type="button" disabled={busy} onClick={() => void saveMain(false)} className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-lightbr">
           Save, keep off
         </button>
       </div>
 
-      <hr className="my-5 border-sand" />
+      <hr className="my-5 border-sand/50" />
       <p className={sectionTitle}>Hours (Lagos time)</p>
       <p className="mt-1 text-xs text-text-mid">
         Outside these hours chat still takes her message, says plainly that the house is closed and when it opens next, and
@@ -222,7 +222,7 @@ export function AdminChatSettings() {
       ) : (
         <div className="mt-3">
           <p className="text-sm text-warning">No hours set — chat counts as closed and takes messages for an email reply.</p>
-          <button type="button" className="mt-2 rounded-sm border border-sand px-3 py-1.5 text-xs uppercase text-ink" onClick={() => setSchedule(SUGGESTED_SCHEDULE)}>
+          <button type="button" className="mt-2 rounded-xl border border-sand/70 bg-bg-card px-3 py-1.5 text-xs uppercase text-ink" onClick={() => setSchedule(SUGGESTED_SCHEDULE)}>
             Start from Mon–Fri 9–6, Sat 10–4
           </button>
         </div>
@@ -244,7 +244,7 @@ export function AdminChatSettings() {
         <input type="date" className={field} value={newDate} onChange={(e) => setNewDate(e.target.value)} aria-label="Closed date" />
         <button
           type="button"
-          className="rounded-sm border border-sand px-3 py-1 text-xs uppercase text-ink"
+          className="rounded-xl border border-sand/70 bg-bg-card px-3 py-1 text-xs uppercase text-ink"
           onClick={() => {
             if (newDate && !closedDates.includes(newDate)) setClosedDates([...closedDates, newDate].sort());
             setNewDate("");
@@ -288,11 +288,11 @@ export function AdminChatSettings() {
           idle minutes
         </label>
       </div>
-      <button type="button" disabled={busy} onClick={() => void saveStaffing()} className="mt-4 rounded-sm bg-[#37392d] px-4 py-2 text-xs uppercase text-white disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => void saveStaffing()} className="mt-4 inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut disabled:opacity-50">
         Save hours and timings
       </button>
 
-      <hr className="my-5 border-sand" />
+      <hr className="my-5 border-sand/50" />
       <p className={sectionTitle}>Who is told about a new chat</p>
       <p className="mt-1 text-xs text-text-mid">
         Chosen with every other alert, by email and for the bell, on{" "}

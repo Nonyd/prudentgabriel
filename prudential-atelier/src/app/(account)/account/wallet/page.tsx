@@ -23,59 +23,83 @@ export default async function WalletPage() {
   const gbp = convertFromNGN(valueNGN, "GBP", rates);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div
-        className="rounded-sm p-10 text-ivory"
-        style={{
-          background: "linear-gradient(135deg, var(--olive), var(--olive-hover))",
-        }}
+    <div className="mx-auto max-w-4xl space-y-5">
+      <header className="calm-account-rise flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="calm-account-title">Points and wallet</h1>
+          <p className="calm-account-lede">Your Prudent Points and how they move</p>
+        </div>
+        <Link href="/rtw" className="calm-account-btn">
+          Shop and earn more
+        </Link>
+      </header>
+
+      <section
+        className="calm-account-dark calm-account-rise px-6 py-5"
+        style={{ ["--d" as string]: "0.05s" }}
+        aria-label="Your Prudent Points"
       >
-        <p className="font-label text-xs uppercase tracking-wider text-ivory/60">Prudent Points</p>
-        <p className="mt-2 font-display text-5xl italic text-gold">{pts}</p>
-        <p className="font-label text-xs text-ivory/60">points</p>
-        <p className="mt-4 font-body text-lg">= ₦{Math.round(valueNGN).toLocaleString("en-NG")} at ₦{rateNGN} per point</p>
-        <p className="text-sm text-ivory/50">
+        <p className="font-sans text-sm text-[#e2d1c2]">Prudent Points</p>
+        <p className="mt-1 font-display text-[44px] font-semibold leading-none">{pts.toLocaleString()}</p>
+        <p className="mt-2 font-sans text-[15px]">
+          = ₦{Math.round(valueNGN).toLocaleString("en-NG")} at ₦{rateNGN} per point
+        </p>
+        <p className="mt-0.5 font-sans text-[13px] text-[#e2d1c2]">
           ≈ {formatPrice(usd, "USD")} · {formatPrice(gbp, "GBP")}
         </p>
-        <Link
-          href="/rtw"
-          className="mt-6 inline-block rounded-sm border border-gold px-5 py-2 text-sm text-gold hover:bg-gold/10"
-        >
-          Shop & earn more
-        </Link>
-      </div>
+      </section>
 
-      <div className="mt-8 rounded-sm border border-border bg-cream p-6 text-sm text-charcoal">
-        <p className="font-medium text-olive">How points work</p>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-charcoal-mid">
-          <li>Earn points per ₦100 of garment spend — the rate is set in the atelier</li>
-          <li>Referral points arrive when your friend completes their first paid order</li>
-          <li>Points cover the garment, never shipping, and may pay an order in full</li>
+      <section
+        className="calm-account-card calm-account-rise px-[22px] py-[18px]"
+        style={{ ["--d" as string]: "0.1s" }}
+      >
+        <h2 className="calm-account-h2">How points work</h2>
+        <ul className="mt-3 space-y-2.5 font-sans text-[15px] text-text-mid">
+          <li className="flex gap-3">
+            <span className="calm-account-dot" data-tone="now" aria-hidden />
+            Earn points per ₦100 of garment spend. The rate is set in the atelier.
+          </li>
+          <li className="flex gap-3">
+            <span className="calm-account-dot" data-tone="done" aria-hidden />
+            Referral points arrive when your friend completes their first paid order.
+          </li>
+          <li className="flex gap-3">
+            <span className="calm-account-dot" data-tone="done" aria-hidden />
+            Points cover the garment, never shipping, and may pay an order in full.
+          </li>
         </ul>
-      </div>
+      </section>
 
-      <h2 className="mt-10 font-display text-xl text-charcoal">Transaction history</h2>
-      <ul className="mt-4 space-y-2">
+      <section
+        className="calm-account-card calm-account-rise px-[22px] py-[18px]"
+        style={{ ["--d" as string]: "0.14s" }}
+      >
+        <h2 className="calm-account-h2">Points history</h2>
         {txs.length === 0 ? (
-          <li className="text-charcoal-mid">No transactions yet.</li>
+          <p className="mt-3 font-sans text-sm text-text-mid">No transactions yet.</p>
         ) : (
-          txs.map((t) => (
-            <li key={t.id} className="flex justify-between rounded-sm border border-border bg-ivory px-4 py-3 text-sm">
-              <div>
-                <p className="text-charcoal">{t.description}</p>
-                <p className="text-xs text-charcoal-light">{new Date(t.createdAt).toLocaleString()}</p>
-              </div>
-              <div className="text-right">
-                <p className={t.amount >= 0 ? "text-olive" : "text-error"}>
+          <ul className="mt-2" role="list">
+            {txs.map((t, i) => (
+              <li
+                key={t.id}
+                className={`flex items-center gap-3 py-3 font-sans text-sm ${i > 0 ? "border-t border-sand/50" : ""}`}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-choc dark:text-cream">{t.description}</p>
+                  <p className="mt-0.5 text-[13px] text-text-mid">
+                    {new Date(t.createdAt).toLocaleString()}
+                    {t.balanceAfter != null ? ` · balance ${t.balanceAfter}` : ""}
+                  </p>
+                </div>
+                <span className="calm-chip" data-tone={t.amount >= 0 ? "done" : "wine"}>
                   {t.amount >= 0 ? "+" : ""}
                   {t.amount}
-                </p>
-                {t.balanceAfter != null && <p className="text-xs text-charcoal-mid">bal {t.balanceAfter}</p>}
-              </div>
-            </li>
-          ))
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
-      </ul>
+      </section>
     </div>
   );
 }

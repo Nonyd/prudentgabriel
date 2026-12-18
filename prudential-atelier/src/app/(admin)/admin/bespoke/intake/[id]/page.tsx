@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { GenerateInvoiceButton } from "@/components/admin/GenerateInvoiceButton";
 import { BespokeStatus } from "@prisma/client";
 import Image from "next/image";
+import { CalmPageHeader, calmCard, calmLabel } from "@/components/admin/calm/CalmKit";
 
 export default async function AdminBespokeIntakeDetailPage({
   params,
@@ -26,46 +26,85 @@ export default async function AdminBespokeIntakeDetailPage({
     (row.status === BespokeStatus.CONFIRMED || row.status === BespokeStatus.IN_PROGRESS) &&
     !existingInvoice;
 
+  const facts: [string, string | null | undefined][] = [
+    ["Piece", row.occasion],
+    ["Budget", row.budgetRange ?? row.budget],
+    ["When", row.timeline],
+    ["Country", row.country],
+    ["Came from", row.source ?? row.entrySource],
+    ["Sent", row.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })],
+  ];
+
   return (
-    <div>
-      <Link href="/admin/bespoke/intake" className="font-sans text-11px uppercase text-text-light hover:text-nut">
-        ← Intake requests
-      </Link>
-      <h1 className="mt-4 font-display text-2xl text-ink">{row.requestNumber}</h1>
-      <p className="mt-1 font-sans text-sm text-text-mid">
-        {row.name} · {row.email} · {row.phone}
-      </p>
-      {showGenerate ? <GenerateInvoiceButton bespokeId={row.id} /> : null}
-      {agreed != null ? (
-        <div className="card-surface mt-8 p-6">
-          <p className="font-sans text-11px font-medium uppercase text-text-light">Pricing</p>
-          <dl className="mt-4 grid gap-2 font-sans text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-text-light">Agreed price</dt>
-              <dd>₦{agreed.toLocaleString("en-NG")}</dd>
-            </div>
-            <div>
-              <dt className="text-text-light">Deposit paid</dt>
-              <dd>₦{deposit.toLocaleString("en-NG")}</dd>
-            </div>
-            <div>
-              <dt className="text-text-light">Balance</dt>
-              <dd>₦{(balance ?? 0).toLocaleString("en-NG")}</dd>
-            </div>
-          </dl>
+    <div className="space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/bespoke/intake", label: "Intake" }}
+        title={`${row.name} · ${row.requestNumber}`}
+        sub={
+          <>
+            {row.email} · {row.phone}
+          </>
+        }
+        tags={<span className="calm-tag">{row.status.replace(/_/g, " ").toLowerCase()}</span>}
+        actions={showGenerate ? <GenerateInvoiceButton bespokeId={row.id} /> : undefined}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>What she asked for</h2>
+            <p className="mt-3 whitespace-pre-wrap font-sans text-sm text-ink">{row.description}</p>
+          </section>
+
+          {row.sketchUrls.length > 0 ? (
+            <section className={`${calmCard} p-5 sm:p-6`}>
+              <h2 className={calmLabel}>Sketches and pictures</h2>
+              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+                {row.sketchUrls.map((url) => (
+                  <div key={url} className="relative aspect-square overflow-hidden rounded-xl border border-sand">
+                    <Image src={url} alt="" fill className="object-cover" sizes="200px" unoptimized />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
-      ) : null}
-      {row.sketchUrls.length > 0 ? (
-        <div className="mt-10 grid grid-cols-2 gap-2 md:grid-cols-3">
-          {row.sketchUrls.map((url) => (
-            <div key={url} className="relative aspect-square border border-sand">
-              <Image src={url} alt="" fill className="object-cover" sizes="200px" unoptimized />
-            </div>
-          ))}
-        </div>
-      ) : null}
-      <div className="card-surface mt-10 p-6">
-        <p className="whitespace-pre-wrap font-sans text-sm">{row.description}</p>
+
+        <aside className="space-y-4">
+          <section className={`${calmCard} p-5`}>
+            <h2 className="font-display text-[22px] font-semibold text-ink">The request</h2>
+            <dl className="mt-3 space-y-2.5 font-sans text-sm">
+              {facts
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4">
+                    <dt className="text-text-mid">{k}</dt>
+                    <dd className="text-right text-ink">{v}</dd>
+                  </div>
+                ))}
+            </dl>
+          </section>
+
+          {agreed != null ? (
+            <section className={`${calmCard} p-5`}>
+              <h2 className="font-display text-[22px] font-semibold text-ink">Pricing</h2>
+              <dl className="mt-3 space-y-2.5 font-sans text-sm">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-text-mid">Agreed price</dt>
+                  <dd className="tabular-nums text-ink">₦{agreed.toLocaleString("en-NG")}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-text-mid">Deposit paid</dt>
+                  <dd className="tabular-nums text-ink">₦{deposit.toLocaleString("en-NG")}</dd>
+                </div>
+                <div className="flex justify-between gap-4 border-t border-sand pt-2.5">
+                  <dt className="font-semibold text-ink">Balance</dt>
+                  <dd className="font-semibold tabular-nums text-ink">₦{(balance ?? 0).toLocaleString("en-NG")}</dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
+        </aside>
       </div>
     </div>
   );

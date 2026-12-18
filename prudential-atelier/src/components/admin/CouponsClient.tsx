@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { Pencil, Trash2 } from "lucide-react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { CouponFormModal } from "@/components/admin/CouponFormModal";
+import { CalmChip, CalmFilters, CalmKpis, CalmPageHeader, calmBtnPrimary } from "@/components/admin/calm/CalmKit";
 import { AlertDialog as ConfirmDialog } from "@/components/ui/AlertDialog";
 
 type Row = Coupon & { _count?: { usages: number } };
@@ -129,61 +130,56 @@ export function CouponsClient({ coupons }: { coupons: Row[] }) {
     }
   }
 
+  const expiringSoon = coupons.filter(
+    (c) => c.expiresAt && c.isActive && new Date(c.expiresAt).getTime() - now < 7 * 86400000 && new Date(c.expiresAt).getTime() > now,
+  ).length;
+
+  function couponState(c: Row): { label: string; tone: "done" | "needs" | "wine" | "neutral" } {
+    if (!c.isActive) return { label: "Off", tone: "neutral" };
+    if (c.expiresAt && new Date(c.expiresAt).getTime() < now) return { label: "Ended", tone: "wine" };
+    if (c.startsAt && new Date(c.startsAt).getTime() > now) return { label: "Starts later", tone: "needs" };
+    return { label: "On", tone: "done" };
+  }
+
   return (
-    <div className="mt-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="font-body text-13px text-text-mid">{coupons.filter((c) => c.isActive).length} active coupons</p>
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(null);
-            setModalOpen(true);
-          }}
-          className="bg-[#37392d] px-4 py-2 font-body text-11px font-medium uppercase tracking-wide text-white"
-        >
-          + Create coupon
-        </button>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="border border-sand bg-canvas p-4">
-          <p className="font-body text-11px uppercase text-text-mid">Active</p>
-          <p className="mt-1 font-display text-2xl">{coupons.filter((c) => c.isActive).length}</p>
-        </div>
-        <div className="border border-sand bg-canvas p-4">
-          <p className="font-body text-11px uppercase text-text-mid">Total uses</p>
-          <p className="mt-1 font-display text-2xl">{totalUses}</p>
-        </div>
-        <div className="border border-sand bg-canvas p-4">
-          <p className="font-body text-11px uppercase text-text-mid">Revenue saved</p>
-          <p className="mt-1 font-display text-2xl">—</p>
-        </div>
-        <div className="border border-sand bg-canvas p-4">
-          <p className="font-body text-11px uppercase text-text-mid">Expiring soon</p>
-          <p className="mt-1 font-display text-2xl">
-            {
-              coupons.filter(
-                (c) => c.expiresAt && c.isActive && new Date(c.expiresAt).getTime() - now < 7 * 86400000 && new Date(c.expiresAt).getTime() > now,
-              ).length
-            }
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {(["ALL", "ACTIVE", "EXPIRED", "SCHEDULED", "DISABLED"] as const).map((f) => (
+    <div className="space-y-6">
+      <CalmPageHeader
+        title="Coupons"
+        sub="Codes clients type at checkout"
+        actions={
           <button
-            key={f}
             type="button"
-            onClick={() => setFilter(f)}
-            className={`border px-3 py-1.5 font-body text-11px uppercase ${
-              filter === f ? "border-[#37392d] bg-[#37392d] text-white" : "border-sand text-charcoal"
-            }`}
+            onClick={() => {
+              setEditing(null);
+              setModalOpen(true);
+            }}
+            className={calmBtnPrimary}
           >
-            {f}
+            New coupon
           </button>
-        ))}
-      </div>
+        }
+      />
+
+      <CalmKpis
+        items={[
+          { label: "On", value: coupons.filter((c) => c.isActive).length.toLocaleString(), tone: "done" },
+          { label: "Times used", value: totalUses.toLocaleString() },
+          { label: "Ending this week", value: expiringSoon.toLocaleString(), tone: expiringSoon > 0 ? "needs" : "neutral" },
+        ]}
+      />
+
+      <CalmFilters
+        label="Show coupons"
+        options={[
+          { id: "ALL", label: "All" },
+          { id: "ACTIVE", label: "On" },
+          { id: "SCHEDULED", label: "Starts later" },
+          { id: "EXPIRED", label: "Ended" },
+          { id: "DISABLED", label: "Off" },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
 
       <ConfirmDialog
         open={bulkDeleteOpen}
@@ -197,30 +193,46 @@ export function CouponsClient({ coupons }: { coupons: Row[] }) {
       />
 
       {selected.size > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-sm border border-olive bg-olive p-3 text-sm text-white">
-          <span className="font-medium">{selected.size} selected</span>
+        <div
+          role="region"
+          aria-label="Selected coupons"
+          className="calm-bulkbar fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-full bg-[#2a1a0e] py-2 pl-6 pr-2 text-[#f7f2ec] shadow-[0_18px_40px_rgb(42_26_14_/_0.28)]"
+        >
+          <span className="mr-1 font-sans text-sm" aria-live="polite">
+            {selected.size} selected
+          </span>
           <button
             type="button"
             disabled={bulkBusy}
-            className="border border-white/40 px-3 py-1 text-xs hover:bg-white/10 disabled:opacity-50"
+            className="min-h-[40px] rounded-full px-4 font-sans text-sm text-[#e2d1c2] hover:bg-white/10 hover:text-[#f7f2ec] disabled:opacity-50"
             onClick={() => void bulkDeactivate()}
           >
-            Deactivate
+            Turn off
           </button>
           <button
             type="button"
             disabled={bulkBusy}
-            className="border border-white/40 bg-red-900/40 px-3 py-1 text-xs hover:bg-red-900/60 disabled:opacity-50"
+            className="min-h-[40px] rounded-full bg-[#f3e3e5] px-5 font-sans text-sm font-medium text-[#6b1c2a] hover:opacity-90 disabled:opacity-50"
             onClick={() => setBulkDeleteOpen(true)}
           >
             Delete selected
           </button>
+          <button
+            type="button"
+            className="min-h-[40px] rounded-full px-4 font-sans text-sm text-[#e2d1c2] hover:bg-white/10 hover:text-[#f7f2ec]"
+            onClick={() => setSelected(new Set())}
+          >
+            Clear
+          </button>
         </div>
       ) : null}
 
-      <div className="overflow-x-auto border border-sand bg-canvas">
-        <table className="pill-rows w-full min-w-[720px] text-left text-sm">
-          <thead className="font-body text-11px uppercase text-text-light">
+      {filtered.length === 0 ? (
+        <p className="card-surface rounded-2xl px-6 py-12 text-center font-display text-[22px] text-ink">No coupons here.</p>
+      ) : (
+      <div className="overflow-x-auto">
+        <table className="pill-rows w-full min-w-[720px] text-left font-sans text-sm text-ink">
+          <thead className="font-sans text-10px font-semibold uppercase tracking-[0.12em] text-text-light">
             <tr>
               <th className="w-10 p-3">
                 <input
@@ -231,38 +243,57 @@ export function CouponsClient({ coupons }: { coupons: Row[] }) {
                 />
               </th>
               <th className="p-3">Code</th>
-              <th className="p-3">Type</th>
-              <th className="p-3">Value</th>
-              <th className="p-3">Min</th>
-              <th className="p-3">Uses</th>
-              <th className="p-3">Expiry</th>
-              <th className="p-3">Active</th>
+              <th className="p-3">Gives</th>
+              <th className="p-3">Smallest order</th>
+              <th className="p-3">Used</th>
+              <th className="p-3">Ends</th>
+              <th className="p-3">State</th>
+              <th className="p-3">On</th>
               <th className="p-3"> </th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((c) => (
-              <tr key={c.id} className="border-t border-sand">
+              <tr key={c.id}>
                 <td className="p-3">
                   <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleRowSelect(c.id)} aria-label={`Select ${c.code}`} />
                 </td>
-                <td className="p-3 font-mono text-sm font-semibold text-ink">{c.code}</td>
-                <td className="p-3 text-xs">{c.type}</td>
-                <td className="p-3">{c.type === "FREE_SHIPPING" ? "—" : c.value}</td>
-                <td className="p-3 text-xs">{c.minOrderNGN ?? "—"}</td>
-                <td className="p-3 text-xs">
-                  {c.usedCount} / {c.maxUsesTotal ?? "∞"}
-                </td>
-                <td className="p-3 text-xs">{c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : "None"}</td>
                 <td className="p-3">
-                  <input type="checkbox" checked={c.isActive} onChange={() => void toggle(c.id, c.isActive)} className="accent-[#37392d]" />
+                  <span className="inline-flex rounded-full border border-dashed border-nut/60 px-3 py-1 font-mono text-sm font-semibold tracking-wide text-ink">
+                    {c.code}
+                  </span>
+                </td>
+                <td className="p-3 text-text-mid">
+                  {c.type === "FREE_SHIPPING"
+                    ? "Free delivery"
+                    : c.type === "PERCENTAGE"
+                      ? `${c.value}% off`
+                      : c.type === "FIXED_AMOUNT"
+                        ? `₦${Number(c.value).toLocaleString()} off`
+                        : `${c.type} ${c.value}`}
+                </td>
+                <td className="p-3 text-text-mid tabular-nums">{c.minOrderNGN ? `₦${Number(c.minOrderNGN).toLocaleString()}` : "—"}</td>
+                <td className="p-3 text-text-mid tabular-nums">
+                  {c.usedCount} of {c.maxUsesTotal ?? "no limit"}
+                </td>
+                <td className="p-3 text-text-mid">{c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : "Never"}</td>
+                <td className="p-3">
+                  <CalmChip tone={couponState(c).tone}>{couponState(c).label}</CalmChip>
+                </td>
+                <td className="p-3">
+                  <input
+                    type="checkbox"
+                    checked={c.isActive}
+                    onChange={() => void toggle(c.id, c.isActive)}
+                    aria-label={`Coupon ${c.code} on`}
+                  />
                 </td>
                 <td className="p-3">
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      className="text-charcoal hover:text-ink"
-                      aria-label="Edit"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-text-mid hover:bg-sand/30 hover:text-ink"
+                      aria-label={`Edit ${c.code}`}
                       onClick={() => {
                         setEditing(c);
                         setModalOpen(true);
@@ -272,24 +303,28 @@ export function CouponsClient({ coupons }: { coupons: Row[] }) {
                     </button>
                     <AlertDialog.Root>
                       <AlertDialog.Trigger asChild>
-                        <button type="button" className="text-error" aria-label="Delete">
+                        <button
+                          type="button"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-text-mid hover:bg-wine/10 hover:text-wine"
+                          aria-label={`Delete ${c.code}`}
+                        >
                           <Trash2 size={16} />
                         </button>
                       </AlertDialog.Trigger>
                       <AlertDialog.Portal>
                         <AlertDialog.Overlay className="fixed inset-0 z-[130] bg-black/40" />
-                        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[131] w-[min(90vw,400px)] -translate-x-1/2 -translate-y-1/2 glass-3 glass-panel p-6">
-                          <AlertDialog.Title className="font-body text-sm">Delete coupon?</AlertDialog.Title>
+                        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[131] w-[min(90vw,400px)] -translate-x-1/2 -translate-y-1/2 card-surface rounded-2xl p-6">
+                          <AlertDialog.Title className="font-display text-[22px] font-semibold text-ink">Delete coupon?</AlertDialog.Title>
                           <div className="mt-6 flex justify-end gap-2">
                             <AlertDialog.Cancel asChild>
-                              <button type="button" className="border border-sand px-4 py-2 text-xs uppercase">
+                              <button type="button" className="min-h-[40px] rounded-full border border-sand px-5 font-sans text-sm text-ink hover:border-nut">
                                 Cancel
                               </button>
                             </AlertDialog.Cancel>
                             <AlertDialog.Action asChild>
                               <button
                                 type="button"
-                                className="bg-red-700 px-4 py-2 text-xs uppercase text-white"
+                                className="min-h-[40px] rounded-full bg-wine px-5 font-sans text-sm font-medium text-cream hover:opacity-90"
                                 onClick={() => void remove(c.id)}
                               >
                                 Delete
@@ -306,6 +341,7 @@ export function CouponsClient({ coupons }: { coupons: Row[] }) {
           </tbody>
         </table>
       </div>
+      )}
 
       <CouponFormModal
         open={modalOpen}

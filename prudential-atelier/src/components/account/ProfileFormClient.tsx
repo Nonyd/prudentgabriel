@@ -5,6 +5,11 @@ import toast from "react-hot-toast";
 import { DarkModeToggle } from "@/components/common/DarkModeToggle";
 import { PasswordField } from "@/components/ui/PasswordField";
 
+const LABEL = "block font-sans text-[13px] text-text-mid";
+const FIELD_BARE =
+  "w-full min-h-[44px] rounded-xl border border-sand bg-bg-card px-3.5 font-sans text-[15px] text-choc dark:text-cream";
+const FIELD = `mt-1.5 ${FIELD_BARE}`;
+
 export function ProfileFormClient({
   initial,
 }: {
@@ -34,61 +39,53 @@ export function ProfileFormClient({
   }
 
   return (
-    <>
-    <form onSubmit={saveProfile} className="mt-8 space-y-4 rounded-sm border border-border bg-cream p-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">
-          <span className="text-charcoal-mid">First name</span>
-          <input
-            className="mt-1 w-full border-b border-border bg-transparent py-2 outline-none focus:border-wine"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="text-charcoal-mid">Last name</span>
-          <input
-            className="mt-1 w-full border-b border-border bg-transparent py-2 outline-none focus:border-wine"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-          />
-        </label>
-      </div>
-      <label className="block text-sm">
-        <span className="text-charcoal-mid">Email (locked)</span>
-        <input className="mt-1 w-full cursor-not-allowed opacity-60" value={initial.email} readOnly disabled />
-      </label>
-      <label className="block text-sm">
-        <span className="text-charcoal-mid">Phone</span>
-        <input
-          className="mt-1 w-full border-b border-border bg-transparent py-2 outline-none focus:border-wine"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-      </label>
-      <button
-        type="submit"
-        disabled={saving}
-        className="rounded-sm bg-wine px-6 py-2 text-sm text-ivory hover:bg-wine-hover disabled:opacity-50"
+    <div className="space-y-4">
+      <form
+        onSubmit={saveProfile}
+        className="calm-account-card calm-account-rise space-y-4 px-[22px] py-[18px]"
+        style={{ ["--d" as string]: "0.04s" }}
       >
-        {saving ? "Saving…" : "Save changes"}
-      </button>
+        <h2 className="calm-account-h2">About you</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={LABEL}>
+            First name
+            <input className={FIELD} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          </label>
+          <label className={LABEL}>
+            Last name
+            <input className={FIELD} value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          </label>
+        </div>
+        <label className={LABEL}>
+          Email (locked)
+          <input className={`${FIELD} cursor-not-allowed opacity-60`} value={initial.email} readOnly disabled />
+        </label>
+        <label className={LABEL}>
+          Phone
+          <input className={FIELD} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </label>
+        <button type="submit" disabled={saving} className="calm-account-btn">
+          {saving ? "Saving…" : "Save changes"}
+        </button>
+      </form>
 
       <PasswordSection />
-    </form>
 
-    <div className="mt-8 rounded-sm border border-border bg-cream p-5">
-      <p className="font-body text-[11px] font-medium uppercase tracking-[0.14em] text-text-mid">Display preferences</p>
-      <div className="mt-4 flex items-start justify-between gap-4">
-        <div>
-          <p className="font-body text-sm text-charcoal">Dark mode</p>
-          <p className="mt-0.5 font-body text-xs text-text-mid">Switch between light and dark appearance</p>
+      <section
+        className="calm-account-card calm-account-rise px-[22px] py-[18px]"
+        style={{ ["--d" as string]: "0.12s" }}
+      >
+        <h2 className="calm-account-h2">Display</h2>
+        <div className="mt-3 flex items-start justify-between gap-4">
+          <div>
+            <p className="font-sans text-[15px] text-choc dark:text-cream">Dark mode</p>
+            <p className="mt-0.5 font-sans text-[13px] text-text-mid">Switch between light and dark appearance</p>
+          </div>
+          <DarkModeToggle />
         </div>
-        <DarkModeToggle />
-      </div>
-      <p className="mt-4 font-body text-[11px] text-text-mid">Your preference is saved automatically.</p>
+        <p className="mt-3 font-sans text-[13px] text-text-mid">Your preference is saved automatically.</p>
+      </section>
     </div>
-    </>
   );
 }
 
@@ -131,44 +128,43 @@ function PasswordSection() {
         : "weak";
 
   return (
-    <div className="mt-10 border-t border-border pt-8">
-      <h2 className="font-display text-lg text-charcoal">Change password</h2>
+    <section
+      className="calm-account-card calm-account-rise px-[22px] py-[18px]"
+      style={{ ["--d" as string]: "0.08s" }}
+    >
+      <h2 className="calm-account-h2">Change password</h2>
       <form onSubmit={changePassword} className="mt-4 space-y-3">
         <PasswordField
           placeholder="Current password"
-          className="w-full border-b border-border bg-transparent py-2 outline-none focus:border-wine"
+          className={FIELD_BARE}
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
         />
         <PasswordField
           placeholder="New password"
-          className="w-full border-b border-border bg-transparent py-2 outline-none focus:border-wine"
+          className={FIELD_BARE}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           autoComplete="new-password"
         />
         <p
           className={
-            strength === "strong" ? "text-xs text-success" : strength === "fair" ? "text-xs text-warning" : "text-xs text-error"
+            strength === "strong" ? "font-sans text-[13px] text-success" : strength === "fair" ? "font-sans text-[13px] text-warning" : "font-sans text-[13px] text-error"
           }
         >
           {strength === "strong" ? "Strong" : strength === "fair" ? "Fair" : "Weak"}
         </p>
         <PasswordField
           placeholder="Confirm new password"
-          className="w-full border-b border-border bg-transparent py-2 outline-none focus:border-wine"
+          className={FIELD_BARE}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           autoComplete="new-password"
         />
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-sm border border-wine px-6 py-2 text-sm text-wine hover:bg-wine/5 disabled:opacity-50"
-        >
+        <button type="submit" disabled={busy} className="calm-account-btn-ghost">
           Update password
         </button>
       </form>
-    </div>
+    </section>
   );
 }

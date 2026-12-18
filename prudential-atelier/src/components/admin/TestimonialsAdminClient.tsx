@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
 import { Toggle } from "@/components/ui/Toggle";
+import { avatarTone, getInitials } from "@/lib/utils";
 import { StarRating } from "@/components/ui/StarRating";
 import { TestimonialFormModal, clientLabel } from "@/components/admin/TestimonialFormModal";
 
@@ -24,7 +25,7 @@ function SourcePill({ source }: { source: string }) {
   const isClient = source === "CLIENT";
   return (
     <span
-      className="inline-block rounded-sm px-2 py-0.5 font-label text-9px uppercase tracking-wide"
+      className="inline-block rounded-sm px-2 py-0.5 font-sans text-9px uppercase tracking-wide"
       style={
         isClient
           ? { background: "rgba(34,197,94,0.1)", color: "#166534" }
@@ -98,21 +99,21 @@ export function TestimonialsAdminClient({ testimonials }: { testimonials: Testim
   }
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search client or excerpt…"
-          className="w-full max-w-md rounded-sm border border-sand bg-canvas px-3 py-2 font-body text-sm text-charcoal outline-none focus:border-olive"
+          className="w-full max-w-md h-11 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
         />
         <button
           type="button"
           onClick={openCreate}
-          className="rounded-[3px] bg-choc px-5 py-2.5 font-label text-11px font-semibold uppercase tracking-wide text-cream"
+          className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut"
         >
-          + Add Testimonial
+          Add by hand
         </button>
       </div>
 
@@ -125,9 +126,9 @@ export function TestimonialsAdminClient({ testimonials }: { testimonials: Testim
         testimonial={editing}
       />
 
-      <div className="-mx-4 overflow-x-auto rounded-sm border border-sand bg-canvas px-4 md:mx-0 md:px-0">
-        <table className="pill-rows w-full min-w-[1100px] text-left text-sm text-charcoal">
-          <thead className="border-b border-sand font-label text-11px uppercase tracking-wide text-text-light">
+      <div className="card-surface -mx-4 overflow-x-auto rounded-2xl px-4 md:mx-0 md:px-2">
+        <table className="pill-rows w-full min-w-[1100px] text-left text-sm text-ink">
+          <thead className="border-b border-sand font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
             <tr>
               <th className="p-3">Client</th>
               <th className="p-3">Source</th>
@@ -145,7 +146,7 @@ export function TestimonialsAdminClient({ testimonials }: { testimonials: Testim
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={11} className="p-8 text-center font-body text-sm text-charcoal-mid">
+                <td colSpan={11} className="p-8 text-center font-sans text-sm text-text-mid">
                   No testimonials found.
                 </td>
               </tr>
@@ -155,23 +156,30 @@ export function TestimonialsAdminClient({ testimonials }: { testimonials: Testim
                 const label = clientLabel(t);
                 const thumb = (url: string | null) =>
                   url ? (
-                    <div className="relative h-10 w-10 overflow-hidden rounded-sm">
+                    <div className="relative h-10 w-10 overflow-hidden rounded-full">
                       <Image src={url} alt="" fill className="object-cover" sizes="40px" />
                     </div>
                   ) : (
-                    <span className="text-xs text-charcoal-mid">—</span>
+                    <span className="text-xs text-text-mid">—</span>
                   );
 
                 return (
                   <tr key={t.id} className="border-b border-border hover:bg-bg-page">
-                    <td className="p-3 font-body text-sm">{t.user?.name ?? t.displayName ?? "—"}</td>
+                    <td className="p-3 font-sans text-sm">
+                      <span className="flex items-center gap-3">
+                        <span className="calm-avatar" data-tone={avatarTone(label)} aria-hidden>
+                          {getInitials(t.user?.name ?? t.displayName ?? "?")}
+                        </span>
+                        <span className="font-medium text-ink">{t.user?.name ?? t.displayName ?? "—"}</span>
+                      </span>
+                    </td>
                     <td className="p-3">
                       <SourcePill source={t.source} />
                     </td>
                     <td className="p-3">
                       <StarRating rating={t.rating} size="sm" variant="gold" />
                     </td>
-                    <td className="max-w-[200px] p-3 font-body text-xs text-charcoal-mid">{excerpt(t.body)}</td>
+                    <td className="max-w-[200px] p-3 font-sans text-xs text-text-mid">{excerpt(t.body)}</td>
                     <td className="p-3">{thumb(t.clientImage)}</td>
                     <td className="p-3">{thumb(t.adminImage)}</td>
                     <td className="p-3">
@@ -191,11 +199,11 @@ export function TestimonialsAdminClient({ testimonials }: { testimonials: Testim
                       />
                     </td>
                     <td className="min-w-[180px] p-3">
-                      <div className="font-body text-xs text-charcoal-mid">
+                      <div className="font-sans text-xs text-text-mid">
                         {[t.productContext, t.orderContext].filter(Boolean).join(" · ") || "—"}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap p-3 font-body text-xs text-charcoal-mid">
+                    <td className="whitespace-nowrap p-3 font-sans text-xs text-text-mid">
                       {format(new Date(t.createdAt), "MMM d, yyyy")}
                     </td>
                     <td className="space-y-1 p-3">
@@ -203,7 +211,7 @@ export function TestimonialsAdminClient({ testimonials }: { testimonials: Testim
                         type="button"
                         disabled={disabled}
                         onClick={() => openEdit(t)}
-                        className="block font-body text-xs text-olive hover:underline disabled:opacity-50"
+                        className="block rounded-full px-2 py-1 font-sans text-xs text-choc hover:bg-sand/30 disabled:opacity-50"
                       >
                         Edit
                       </button>
@@ -211,7 +219,7 @@ export function TestimonialsAdminClient({ testimonials }: { testimonials: Testim
                         type="button"
                         disabled={disabled}
                         onClick={() => void deleteTestimonial(t.id)}
-                        className="block font-body text-xs text-error hover:underline disabled:opacity-50"
+                        className="block rounded-full px-2 py-1 font-sans text-xs text-wine hover:bg-wine/10 disabled:opacity-50"
                       >
                         Delete
                       </button>

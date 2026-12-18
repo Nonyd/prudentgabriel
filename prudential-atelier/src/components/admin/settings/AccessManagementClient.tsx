@@ -12,15 +12,7 @@ export function AccessManagementClient() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="eyebrow">Super Admin</p>
-        <h1 className="admin-heading-pill glass-1 glass-pill mt-2 font-serif text-2xl font-medium text-choc">Users &amp; Roles</h1>
-        <p className="mt-2 font-sans text-sm font-light text-text-mid">
-          Role permissions are the default. User overrides are the exception.
-        </p>
-      </div>
-
-      <div className="flex gap-1 border-b border-sand">
+      <div className="calm-tabs flex gap-1 overflow-x-auto" role="tablist" aria-label="Users and roles">
         {(
           [
             { id: "people" as const, label: "People" },
@@ -30,10 +22,13 @@ export function AccessManagementClient() {
           <button
             key={t.id}
             type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            aria-current={tab === t.id ? "true" : undefined}
             onClick={() => setTab(t.id)}
             className={cn(
-              "px-4 py-2 font-sans text-11px font-semibold uppercase tracking-[0.14em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-choc",
-              tab === t.id ? "border-b-2 border-choc text-choc" : "text-text-mid hover:text-text-dark",
+              "calm-tab inline-flex min-h-[40px] items-center rounded-full px-4 font-sans text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+              tab === t.id ? "bg-choc text-ivory" : "text-text-mid",
             )}
           >
             {t.label}
@@ -41,7 +36,9 @@ export function AccessManagementClient() {
         ))}
       </div>
 
-      {tab === "people" ? <UserManagementClient embedded /> : <RolePermissionsPanel />}
+      <div className="calm-tabpanel" key={tab}>
+        {tab === "people" ? <UserManagementClient embedded /> : <RolePermissionsPanel />}
+      </div>
     </div>
   );
 }

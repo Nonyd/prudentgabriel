@@ -38,8 +38,8 @@ function specFromLocation(): RangeSpec {
   return RANGES.some((r) => r.id === id) ? { id: id as TrafficRangeId } : { id: "30d" };
 }
 
-const CHIP = "admin-chip glass-1 glass-pill min-h-[40px] font-sans text-xs uppercase tracking-wider transition-colors";
-const CHIP_ON = "!border-[var(--choc)] !bg-[var(--choc)] !text-[var(--bg-card)]";
+const CHIP = "calm-ops-chip";
+const CHIP_ON = "!border-[#442913] !bg-[#442913] !text-[#f7f2ec]";
 
 function RangePicker({
   spec,
@@ -101,13 +101,13 @@ function RangePicker({
       </div>
       {open ? (
         <form
-          className="glass-opaque flex flex-wrap items-end gap-3 p-3"
+          className="calm-ops-card flex flex-wrap items-end gap-3 !p-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (valid) onChange({ id: "custom", from, to });
           }}
         >
-          <label className="flex flex-col gap-1 font-sans text-10px uppercase tracking-wider text-text-mid">
+          <label className="flex flex-col gap-1 font-sans text-13px text-text-mid">
             From
             <input
               type="date"
@@ -119,7 +119,7 @@ function RangePicker({
               className={field}
             />
           </label>
-          <label className="flex flex-col gap-1 font-sans text-10px uppercase tracking-wider text-text-mid">
+          <label className="flex flex-col gap-1 font-sans text-13px text-text-mid">
             To
             <input
               type="date"
@@ -262,9 +262,9 @@ function Kpi({
   delta?: React.ReactNode;
 }) {
   return (
-    <div className="glass-opaque p-4">
-      <p className="font-sans text-10px uppercase tracking-wider text-text-mid">{label}</p>
-      <p className="mt-1.5 font-display text-2xl text-choc tabular-nums">{value}</p>
+    <div className="calm-ops-kpi">
+      <p className="calm-ops-kpi-label">{label}</p>
+      <p className="calm-ops-kpi-value">{value}</p>
       {delta ? <p className="mt-1 font-sans text-11px">{delta}</p> : null}
       {hint ? <p className="mt-1 font-sans text-11px text-text-mid">{hint}</p> : null}
     </div>
@@ -285,10 +285,10 @@ function Panel({
   action?: React.ReactNode;
 }) {
   return (
-    <section className={`glass-opaque min-w-0 p-5 ${className}`}>
+    <section className={`calm-ops-card min-w-0 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="font-display text-lg text-choc">{title}</h2>
+          <h2 className="calm-ops-h2">{title}</h2>
           {note ? <p className="mt-0.5 font-sans text-xs text-text-mid">{note}</p> : null}
         </div>
         {action}
@@ -592,7 +592,7 @@ function PagesPanel({ report }: { report: TrafficReport }) {
         <div className="-mx-2 overflow-x-auto">
           <table className="w-full font-sans text-sm sm:min-w-[560px]">
             <thead>
-              <tr className="border-b border-sand text-left text-10px uppercase tracking-wider text-text-mid">
+              <tr className="border-b border-sand text-left text-13px text-text-light">
                 <th className="px-2 py-2 font-medium">Page</th>
                 <th className="px-2 py-2 text-right font-medium">Views</th>
                 <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Share</th>
@@ -640,7 +640,7 @@ function SourcesPanel({ report }: { report: TrafficReport }) {
         <div className="-mx-2 overflow-x-auto">
           <table className="w-full font-sans text-sm">
             <thead>
-              <tr className="border-b border-sand text-left text-10px uppercase tracking-wider text-text-mid">
+              <tr className="border-b border-sand text-left text-13px text-text-light">
                 <th className="px-2 py-2 font-medium">Source</th>
                 <th className="px-2 py-2 text-right font-medium">Visits</th>
                 <th className="px-2 py-2 text-right font-medium">Orders</th>
@@ -715,10 +715,10 @@ function Skeleton() {
     <div className="space-y-4" aria-busy>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="glass-opaque h-[104px] animate-pulse" />
+          <div key={i} className="calm-ops-kpi h-[104px] animate-pulse" />
         ))}
       </div>
-      <div className="glass-opaque h-[320px] animate-pulse" />
+      <div className="calm-ops-card h-[320px] animate-pulse" />
     </div>
   );
 }
@@ -856,8 +856,8 @@ export function SiteTrafficClient() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="admin-heading-pill glass-1 glass-pill font-display text-3xl text-choc">Site traffic</h1>
-          <p className="mt-1 max-w-2xl font-sans text-sm text-text-mid">
+          <h1 className="font-display text-ink">Site traffic</h1>
+          <p className="calm-ops-sub max-w-2xl">
             Who visits the shop, from where, and what they look at. Money and funnels live in{" "}
             <Link href="/admin/reports" className="text-choc underline">
               How we are doing
@@ -876,7 +876,7 @@ export function SiteTrafficClient() {
       </header>
 
       {error ? (
-        <div className="glass-opaque p-6 font-sans text-sm text-text-mid">
+        <div className="calm-ops-card font-sans text-sm text-text-mid">
           Could not load site traffic.{" "}
           <button type="button" onClick={() => void load()} className="text-choc underline">
             Try again
@@ -886,7 +886,7 @@ export function SiteTrafficClient() {
         <Skeleton />
       ) : (
         <>
-          <p className="font-sans text-xs uppercase tracking-wider text-text-mid">
+          <p className="calm-ops-label">
             {report.range.from === report.range.to
               ? shortDate(report.range.from)
               : `${shortDate(report.range.from)} – ${shortDate(report.range.to)}`}
@@ -966,8 +966,8 @@ export function SiteTrafficClient() {
             </Panel>
           </div>
 
-          <section className="glass-opaque p-5 font-sans text-xs leading-relaxed text-text-mid">
-            <h2 className="font-display text-base text-choc">About these numbers</h2>
+          <section className="calm-ops-card font-sans text-xs leading-relaxed text-text-mid">
+            <h2 className="calm-ops-h2 !text-lg">About these numbers</h2>
             <ul className="mt-2 list-disc space-y-1 pl-4">
               <li>
                 Only visitors who chose <strong>Accept all</strong> on the cookie banner are counted. Everyone else is

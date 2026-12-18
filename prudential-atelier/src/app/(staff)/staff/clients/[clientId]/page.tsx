@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { ClientFileClient } from "@/components/admin/ClientFileClient";
+import { StaffBackLink } from "@/components/staff/StaffPageHeader";
 
 type Props = { params: Promise<{ clientId: string }> };
 
@@ -13,9 +12,7 @@ export default async function StaffClientFilePage({ params }: Props) {
   const { clientId } = await params;
   return (
     <div className="space-y-6">
-      <Link href="/staff" className="inline-flex items-center gap-1 font-sans text-xs text-text-mid">
-        <ArrowLeft className="h-4 w-4" /> Back
-      </Link>
+      <StaffBackLink href="/staff">Back</StaffBackLink>
       <ClientFileClient clientId={clientId} portal="staff" />
     </div>
   );

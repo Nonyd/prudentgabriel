@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { avatarTone, getInitials } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/Button";
@@ -62,26 +64,34 @@ export function StoreRequisitionsClient() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-light">Store</p>
-        <h1 className="font-display text-2xl text-ink">{fundOnly ? "Awaiting funds" : "Requisitions"}</h1>
-        <p className="mt-1 max-w-2xl font-sans text-sm text-text-mid">
+        <p className="calm-ops-label">Store</p>
+        <h1 className="font-display text-ink">{fundOnly ? "Awaiting funds" : "Requisitions"}</h1>
+        <p className="calm-ops-sub max-w-2xl">
           {fundOnly
             ? "Money to release — open a row to see every line before you fund."
             : "Stock check, accounts, funding, buy, receive. Each step is a record, not an email."}
         </p>
       </div>
       <StoreSubnav />
-      <div className="flex flex-wrap gap-3 font-sans text-xs">
-        <Link href="/admin/store/requisitions" className={!fundOnly ? "text-choc underline" : "text-text-mid"}>
+      <div className="calm-ops-chips">
+        <Link
+          href="/admin/store/requisitions"
+          aria-current={!fundOnly ? "true" : undefined}
+          className="calm-ops-chip"
+        >
           All
         </Link>
-        <Link href="/admin/store/requisitions?fund=1" className={fundOnly ? "text-choc underline" : "text-text-mid"}>
+        <Link
+          href="/admin/store/requisitions?fund=1"
+          aria-current={fundOnly ? "true" : undefined}
+          className="calm-ops-chip"
+        >
           Awaiting funds
         </Link>
       </div>
 
       {fromCost ? (
-        <div className="border border-sand bg-bg-card p-4">
+        <div className="calm-ops-card">
           <p className="font-sans text-sm text-text-mid">Raise a requisition from the approved cost of production.</p>
           <Button type="button" className="mt-3" disabled={raising} onClick={() => void raiseFromCost()}>
             {raising ? "Raising…" : "Raise requisition"}
@@ -91,34 +101,58 @@ export function StoreRequisitionsClient() {
 
       {error ? <p className="font-sans text-sm text-danger">{error}</p> : null}
 
-      <section className="border border-sand bg-bg-card p-6">
-        {rows.length === 0 ? (
-          <p className="font-sans text-sm text-text-mid">No requisitions here.</p>
-        ) : (
-          <ul className="divide-y divide-sand font-sans text-sm">
-            {rows.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div>
-                  <Link href={`/admin/store/requisitions/${r.id}`} className="font-medium text-choc underline">
-                    {r.ref}
-                  </Link>
-                  <p className="text-xs text-text-light">
-                    {r.status} · {r.client ?? "—"} {r.orderRef ? `· ${r.orderRef}` : ""} · ₦
-                    {r.totalNGN.toLocaleString("en-NG")}
-                    {r.sameActorShortCircuit ? " · same person on consecutive steps" : ""}
-                  </p>
-                </div>
-                <Link
-                  href={`/admin/store/requisitions/${r.id}/print`}
-                  className="text-11px uppercase tracking-wide text-text-mid underline"
-                >
-                  Print
+      {rows.length === 0 ? (
+        <p className="calm-ops-empty">No requisitions here.</p>
+      ) : (
+        <ul className="calm-ops-list">
+          {rows.map((r) => (
+            <li key={r.id} className="calm-ops-row" data-clickable="">
+              <span className="calm-avatar" data-tone={avatarTone(r.client ?? r.ref)} aria-hidden>
+                {r.client ? getInitials(r.client) : "—"}
+              </span>
+              <div className="min-w-[180px] flex-1 font-sans">
+                <Link href={`/admin/store/requisitions/${r.id}`} className="calm-ops-stretch text-base font-medium text-ink">
+                  {r.ref}
+                  {r.client ? <span className="font-normal text-text-mid"> · {r.client}</span> : null}
                 </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                <p className="text-xs text-text-light">
+                  {r.orderRef ? `${r.orderRef} · ` : ""}
+                  {r.sameActorShortCircuit ? "same person on consecutive steps" : ""}
+                </p>
+              </div>
+              <span className="calm-chip" data-tone={reqTone(r.status)}>
+                {humanStatus(r.status)}
+              </span>
+              <span className="min-w-[110px] text-right font-sans text-sm font-medium tabular-nums text-ink">
+                ₦{r.totalNGN.toLocaleString("en-NG")}
+              </span>
+              <Link
+                href={`/admin/store/requisitions/${r.id}/print`}
+                className="calm-ops-btn calm-ops-above"
+                data-variant="ghost"
+                data-size="sm"
+              >
+                Print
+              </Link>
+              <span className="pill-chevron" aria-hidden>
+                <ChevronRight className="h-4 w-4" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
+}
+
+function humanStatus(v: string): string {
+  const t = v.replace(/_/g, " ").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function reqTone(status: string): "done" | "needs" | "wine" | "neutral" {
+  const u = status.toUpperCase();
+  if (u.includes("DECLIN") || u.includes("REJECT") || u.includes("CANCEL")) return "wine";
+  if (u.includes("RECEIVED") || u.includes("CLOSED") || u.includes("DONE") || u.includes("COMPLETE")) return "done";
+  return "needs";
 }

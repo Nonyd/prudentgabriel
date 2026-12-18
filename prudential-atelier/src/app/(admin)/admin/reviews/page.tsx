@@ -32,7 +32,7 @@ export default async function AdminReviewsPage() {
     testimonials.filter((t) => !t.isApproved).length;
 
   return (
-    <Suspense fallback={<div className="font-body text-sm text-charcoal-mid">Loading…</div>}>
+    <Suspense fallback={<div className="font-sans text-sm text-text-mid">Loading…</div>}>
       <AdminReviewsHub
         productReviews={productReviews}
         consultationReviews={consultationReviews}

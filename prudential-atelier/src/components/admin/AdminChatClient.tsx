@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { FileText, Paperclip } from "lucide-react";
 import { AdminChatSettings } from "@/components/admin/AdminChatSettings";
 import { CHAT_ATTACHMENT_ACCEPT } from "@/lib/chat-shared";
+import { avatarTone, getInitials } from "@/lib/utils";
 import { UploadProgressBar } from "@/components/admin/UploadProgressBar";
 import { xhrPostFormData } from "@/lib/admin-upload-xhr";
 
@@ -105,7 +106,7 @@ function EraseControl({ id, contact, onDone }: { id: string; contact: string; on
     );
   }
   return (
-    <div className="mt-2 space-y-2 border border-error/30 p-3 text-xs">
+    <div className="mt-2 space-y-2 rounded-xl border border-error/30 p-3 text-xs">
       <p className="text-error">
         Erase permanently, with every file sent in it. This cannot be undone; the activity log keeps who and how many, not the
         words.
@@ -114,10 +115,10 @@ function EraseControl({ id, contact, onDone }: { id: string; contact: string; on
         <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
         Every conversation with {contact}
       </label>
-      <input className="w-full border border-sand px-2 py-1" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason" />
-      <input className="w-full border border-sand px-2 py-1" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Type DELETE" aria-label="Type DELETE" />
+      <input className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-1.5" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason" />
+      <input className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-1.5" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Type DELETE" aria-label="Type DELETE" />
       <div className="flex gap-2">
-        <button type="button" disabled={busy || confirm !== "DELETE"} onClick={() => void erase()} className="bg-red-800 px-3 py-1.5 uppercase text-white disabled:opacity-50">
+        <button type="button" disabled={busy || confirm !== "DELETE"} onClick={() => void erase()} className="inline-flex min-h-[36px] items-center rounded-full bg-wine px-4 text-ivory disabled:opacity-50">
           Erase
         </button>
         <button type="button" onClick={() => setOpen(false)} className="underline">
@@ -438,9 +439,9 @@ export function AdminChatClient({ openId }: { openId: string | null }) {
   return (
     <div data-chat-mode={mode ?? undefined}>
       <AdminChatSettings />
-      <div className="mt-4 flex flex-wrap items-center gap-2 font-body text-11px">
+      <div className="mt-4 flex flex-wrap items-center gap-2 font-sans text-sm">
         <input
-          className="min-w-[220px] flex-1 border border-sand px-3 py-1.5 text-sm"
+          className="h-11 min-w-[220px] flex-1 rounded-full border border-sand/70 bg-bg-card px-4 text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -458,28 +459,40 @@ export function AdminChatClient({ openId }: { openId: string | null }) {
               setStatus(s);
               setPage(1);
             }}
-            className={clsx("admin-chip glass-1 glass-pill uppercase tracking-[0.08em]", status === s ? "border-[var(--glass-edge-bright)] text-choc" : "text-ink")}
+            aria-pressed={status === s}
+            className={clsx(
+              "inline-flex min-h-[40px] items-center rounded-full border px-4 transition-colors disabled:opacity-50",
+              status === s ? "border-choc bg-choc text-ivory" : "border-sand/70 bg-bg-card text-choc hover:border-lightbr",
+            )}
           >
             {s === "OPEN" ? "Open" : "Closed"}
           </button>
         ))}
-        <span className="text-10px text-text-mid">{mode === "stream" ? "Live" : mode === "poll" ? "Refreshing every few seconds" : ""}</span>
+        <span className="text-xs text-text-mid">{mode === "stream" ? "Live" : mode === "poll" ? "Refreshing every few seconds" : ""}</span>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[320px_1fr]">
-        <ul className="max-h-[70vh] space-y-2 overflow-y-auto">
-          {items.length === 0 ? <li className="font-body text-sm text-text-mid">No conversations.</li> : null}
+      <div className="mt-4 grid gap-4 lg:grid-cols-[340px_1fr]">
+        <ul className="card-surface max-h-[70vh] divide-y divide-sand/50 overflow-y-auto rounded-2xl">
+          {items.length === 0 ? <li className="p-4 font-sans text-sm text-text-mid">No conversations.</li> : null}
           {items.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
                 onClick={() => setSelected(c.id)}
-                className={clsx("w-full rounded-none border p-3 text-left font-body text-sm", selected === c.id ? "border-ink" : "border-sand", c.unread && "bg-warning-soft")}
+                aria-current={selected === c.id ? "true" : undefined}
+                className={clsx(
+                  "flex w-full gap-3 px-4 py-3 text-left font-sans text-sm transition-colors duration-200 hover:bg-sand/20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold",
+                  selected === c.id ? "bg-sand/30" : c.unread ? "bg-warning-soft" : "",
+                )}
               >
+                <span className="calm-avatar shrink-0" data-tone={avatarTone(c.visitorName)} aria-hidden>
+                  {getInitials(c.visitorName)}
+                </span>
+                <span className="block min-w-0 flex-1">
                 <span className="flex justify-between gap-2">
                   <strong className="text-ink">{c.visitorName}</strong>
                   <span className="text-10px text-text-mid">{new Date(c.lastMessageAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
                 </span>
-                <span className="block text-11px uppercase tracking-[0.06em] text-text-mid">
+                <span className="block truncate text-xs text-nut">
                   {c.contextKind === "ATELIER" ? "Atelier" : c.contextLabel ?? c.contextPath}
                 </span>
                 {c.last ? <span className="mt-1 block truncate text-xs text-text-mid">{c.last.body}</span> : null}
@@ -492,23 +505,24 @@ export function AdminChatClient({ openId }: { openId: string | null }) {
                     </span>
                   ) : null}
                 </span>
+                </span>
               </button>
             </li>
           ))}
           {hasMore ? (
             <li>
-              <button type="button" onClick={() => setPage((p) => p + 1)} className="w-full border border-sand py-2 text-xs uppercase">
+              <button type="button" onClick={() => setPage((p) => p + 1)} className="min-h-[44px] w-full font-sans text-sm text-choc hover:bg-sand/20">
                 Load more
               </button>
             </li>
           ) : null}
         </ul>
-        <div className="glass-1 min-h-[50vh] p-4">
+        <div className="card-surface min-h-[50vh] rounded-2xl p-4 sm:p-5">
           {!thread ? (
-            <p className="font-body text-sm text-text-mid">Choose a conversation.</p>
+            <p className="font-sans text-sm text-text-mid">Choose a conversation.</p>
           ) : (
             <div className="flex h-full flex-col">
-              <div className="border-b border-sand pb-3 font-body text-sm">
+              <div className="border-b border-sand/50 pb-3 font-sans text-sm">
                 <p className="text-ink">
                   <strong>{thread.visitorName}</strong>
                   {thread.visitorEmail ? ` · ${thread.visitorEmail}` : ""}
@@ -532,12 +546,12 @@ export function AdminChatClient({ openId }: { openId: string | null }) {
                     <span className="text-text-mid">Nobody is handling it. Starting a reply claims it.</span>
                   )}
                   {heldByOther ? (
-                    <button type="button" onClick={() => void claim(true)} className="rounded-sm border border-sand px-2 py-1 uppercase text-ink">
+                    <button type="button" onClick={() => void claim(true)} className="inline-flex min-h-[32px] items-center rounded-full border border-sand/70 bg-bg-card px-3 text-ink hover:border-lightbr">
                       Take over
                     </button>
                   ) : null}
                   {iHold ? (
-                    <button type="button" onClick={() => void release()} className="rounded-sm border border-sand px-2 py-1 uppercase text-ink">
+                    <button type="button" onClick={() => void release()} className="inline-flex min-h-[32px] items-center rounded-full border border-sand/70 bg-bg-card px-3 text-ink hover:border-lightbr">
                       Release
                     </button>
                   ) : null}
@@ -577,12 +591,12 @@ export function AdminChatClient({ openId }: { openId: string | null }) {
                   >
                     <div
                       className={clsx(
-                        "whitespace-pre-line rounded-sm px-3 py-2 font-body text-sm",
+                        "whitespace-pre-line rounded-2xl px-4 py-2.5 font-sans text-sm leading-relaxed",
                         m.author === "STAFF"
-                          ? "bg-[#37392d] text-white"
+                          ? "rounded-br-md bg-choc text-ivory"
                           : m.author === "SYSTEM"
                             ? clsx("bg-transparent text-xs italic text-text-mid", m.internal && "border border-dashed border-sand")
-                            : "bg-sand/40 text-ink",
+                            : "rounded-bl-md border border-sand/60 bg-bg-card text-ink",
                       )}
                     >
                       {m.author === "STAFF" && m.staffName ? <span className="mb-0.5 block text-10px uppercase opacity-70">{m.staffName}</span> : null}
@@ -609,23 +623,23 @@ export function AdminChatClient({ openId }: { openId: string | null }) {
                     ) : null}
                   </div>
                 ))}
-                {visitorTyping ? <p className="font-body text-xs italic text-text-mid" data-chat-typing>{thread.visitorName.split(/\s+/)[0]} is typing…</p> : null}
-                {colleagueTyping ? <p className="font-body text-xs italic text-text-mid">{colleagueTyping} is typing…</p> : null}
+                {visitorTyping ? <p className="font-sans text-xs italic text-text-mid" data-chat-typing>{thread.visitorName.split(/\s+/)[0]} is typing…</p> : null}
+                {colleagueTyping ? <p className="font-sans text-xs italic text-text-mid">{colleagueTyping} is typing…</p> : null}
               </div>
               {editing ? (
-                <form onSubmit={saveEdit} className="flex gap-2 border-t border-sand pt-3">
+                <form onSubmit={saveEdit} className="flex gap-2 border-t border-sand/50 pt-3">
                   <textarea className="input-field min-h-[60px] flex-1 text-sm" value={editing.text} onChange={(e) => setEditing({ ...editing, text: e.target.value })} aria-label="Edit message" />
                   <div className="flex flex-col gap-2">
-                    <button type="submit" disabled={busy} className="rounded-sm bg-[#37392d] px-4 py-2 text-xs uppercase text-white disabled:opacity-50">
+                    <button type="submit" disabled={busy} className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut disabled:opacity-50">
                       Save edit
                     </button>
-                    <button type="button" onClick={() => setEditing(null)} className="rounded-sm border border-sand px-4 py-2 text-xs uppercase text-ink">
+                    <button type="button" onClick={() => setEditing(null)} className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-lightbr">
                       Cancel
                     </button>
                   </div>
                 </form>
               ) : (
-                <form onSubmit={send} className="flex gap-2 border-t border-sand pt-3">
+                <form onSubmit={send} className="flex gap-2 border-t border-sand/50 pt-3">
                   <input
                     ref={fileRef}
                     type="file"
@@ -649,21 +663,21 @@ export function AdminChatClient({ openId }: { openId: string | null }) {
                     aria-label="Reply"
                   />
                   <div className="flex flex-col gap-2">
-                    <button type="submit" disabled={busy || !reply.trim() || heldByOther} className="rounded-sm bg-[#37392d] px-4 py-2 text-xs uppercase text-white disabled:opacity-50">
+                    <button type="submit" disabled={busy || !reply.trim() || heldByOther} className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut disabled:opacity-50">
                       Send
                     </button>
                     <button
                       type="button"
                       disabled={busy || heldByOther}
                       onClick={() => fileRef.current?.click()}
-                      className="flex items-center justify-center gap-1 rounded-sm border border-sand px-4 py-2 text-xs uppercase text-ink disabled:opacity-50"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-lightbr disabled:opacity-50"
                     >
                       <Paperclip className="h-3.5 w-3.5" /> File
                     </button>
                     <button
                       type="button"
                       onClick={() => void setThreadStatus(thread.status === "OPEN" ? "CLOSED" : "OPEN")}
-                      className="rounded-sm border border-sand px-4 py-2 text-xs uppercase text-ink"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-lightbr"
                     >
                       {thread.status === "OPEN" ? "Close" : "Reopen"}
                     </button>

@@ -41,13 +41,39 @@ export default async function AdminAbandonedCheckoutsPage() {
     };
   });
 
+  const open = valued.filter(({ s }) => !s.recoveredAt);
+  const leftBehind = open.reduce((sum, v) => sum + v.value, 0);
+  const recoveredCount = valued.length - open.length;
+  const naira = (n: number) =>
+    n >= 1_000_000 ? `₦${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}m` : `₦${Math.round(n).toLocaleString("en-NG")}`;
+
   return (
-    <div>
-      <h1 className="font-display text-2xl text-charcoal">Abandoned checkouts</h1>
-      <p className="mt-1 max-w-2xl font-body text-13px text-text-mid">
-        Email captured at checkout step 1. High value first. Two automatic reminders, then stop.
-        No discount codes.
-      </p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-ink">Abandoned checkouts</h1>
+        <p className="calm-ops-sub max-w-2xl">
+          People who reached checkout but did not pay. Email captured at step 1, high value first. Two automatic
+          reminders, then stop. No discount codes.
+        </p>
+      </div>
+      <div className="calm-ops-kpis" style={{ ["--calm-ops-cols" as string]: 3 }}>
+        <div className="calm-ops-kpi">
+          <span className="calm-ops-kpi-label">Still waiting</span>
+          <span className="calm-ops-kpi-value">{open.length}</span>
+        </div>
+        <div className="calm-ops-kpi">
+          <span className="calm-ops-kpi-label">Value left behind</span>
+          <span className="calm-ops-kpi-value" data-tone={leftBehind > 0 ? "wine" : undefined}>
+            {naira(leftBehind)}
+          </span>
+        </div>
+        <div className="calm-ops-kpi">
+          <span className="calm-ops-kpi-label">Recovered</span>
+          <span className="calm-ops-kpi-value" data-tone={recoveredCount > 0 ? "done" : undefined}>
+            {recoveredCount}
+          </span>
+        </div>
+      </div>
       <AbandonedCheckoutsClient rows={rows} />
     </div>
   );

@@ -5,7 +5,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { DEPARTMENT_GROUPS, departmentLabel } from "@/lib/staff-departments";
 import toast from "react-hot-toast";
-import { Button } from "@/components/ui/Button";
+import {
+  CalmPageHeader,
+  calmBtnPrimary,
+  calmBtnSecondary,
+  calmCard,
+  calmInput,
+  calmLabel,
+} from "@/components/admin/calm/CalmKit";
 
 const EMPTY_FORM = {
   name: "",
@@ -71,28 +78,24 @@ export function StaffFormClient() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <div>
-        <Link
-          href="/admin/staff"
-          className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light hover:text-nut"
-        >
-          ← Staff directory
-        </Link>
-        <h1 className="mt-2 font-display text-2xl text-ink">Invite a staff member</h1>
-        <p className="mt-1 font-sans text-sm text-text-mid">
-          Creates a staff account and emails them a link to choose their password. Admins are added by the
-          Super Admin in Users &amp; Roles.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/staff", label: "Staff" }}
+        title="Invite staff"
+        sub="They get an email with a link to set their password."
+      />
 
       {invited ? (
-        <p className="card-surface p-4 font-sans text-sm text-choc" role="status">
+        <p className={`${calmCard} calm-now p-4 font-sans text-sm text-ink`} role="status">
           Invitation sent to {invited}. The link works once, for seven days.
         </p>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="card-surface space-y-4 p-6">
+      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
+        <section className={`${calmCard} p-5 sm:p-6`}>
+        <h2 className={`${calmLabel} mb-4`}>Who</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
         {(
           [
             ["name", "Full name", "text", true],
@@ -100,24 +103,29 @@ export function StaffFormClient() {
             ["phone", "Phone", "tel", false],
           ] as const
         ).map(([key, label, type, required]) => (
-          <label key={key} className="block">
+          <label key={key} className={key === "name" ? "block sm:col-span-2" : "block"}>
             <span className="mb-1 block font-sans text-xs font-medium text-text-mid">{label}</span>
             <input
               type={type}
               required={required}
               value={form[key]}
               onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
           </label>
         ))}
+        </div>
+        </section>
 
+        <section className={`${calmCard} p-5 sm:p-6`}>
+        <h2 className={`${calmLabel} mb-4`}>Their role</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block font-sans text-xs font-medium text-text-mid">Department</span>
           <select
             value={form.department}
             onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))}
-            className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+            className={calmInput}
           >
             {DEPARTMENT_GROUPS.map((g) => (
               <optgroup key={g.label} label={g.label}>
@@ -138,14 +146,14 @@ export function StaffFormClient() {
           <select
             value={form.employmentType}
             onChange={(e) => setForm((f) => ({ ...f, employmentType: e.target.value }))}
-            className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+            className={calmInput}
           >
             <option value="EMPLOYEE">Employee</option>
             <option value="FREELANCER">Freelancer</option>
           </select>
         </label>
 
-        <label className="block">
+        <label className="block sm:col-span-2">
           <span className="mb-1 block font-sans text-xs font-medium text-text-mid">
             Skill tags (comma-separated)
           </span>
@@ -154,11 +162,11 @@ export function StaffFormClient() {
             value={form.skillTags}
             onChange={(e) => setForm((f) => ({ ...f, skillTags: e.target.value }))}
             placeholder="beading, bridal, menswear"
-            className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+            className={calmInput}
           />
         </label>
 
-        <label className="flex items-center gap-2 font-sans text-sm text-text-mid">
+        <label className="flex items-center gap-2 font-sans text-sm text-text-mid sm:col-span-2">
           <input
             type="checkbox"
             checked={form.isActive}
@@ -166,17 +174,28 @@ export function StaffFormClient() {
           />
           Active staff member
         </label>
-
-        <div className="flex justify-end gap-2 pt-4">
-          <Link href="/admin/staff">
-            <Button type="button" variant="ghost">
-              Cancel
-            </Button>
-          </Link>
-          <Button type="submit" loading={saving}>
-            Send invitation
-          </Button>
         </div>
+        </section>
+        </div>
+
+        <aside className="h-fit lg:sticky lg:top-24">
+          <section className={`${calmCard} p-5`}>
+            <h2 className="font-display text-[22px] font-semibold text-ink">What happens next</h2>
+            <ul className="mt-3 space-y-2 font-sans text-sm text-text-mid">
+              <li>They get a staff account, never an admin one.</li>
+              <li>The email link works once, for seven days.</li>
+              <li>Admins are added by the Super Admin in Users and Roles.</li>
+            </ul>
+            <div className="mt-5 flex flex-col gap-2">
+              <button type="submit" className={calmBtnPrimary} disabled={saving} aria-busy={saving || undefined}>
+                {saving ? "Sending…" : "Send invitation"}
+              </button>
+              <Link href="/admin/staff" className={calmBtnSecondary}>
+                Cancel
+              </Link>
+            </div>
+          </section>
+        </aside>
       </form>
     </div>
   );

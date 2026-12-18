@@ -248,18 +248,19 @@ export function AdminSendEmailClient({
   }
 
   return (
-    <div className="mx-auto mt-8 max-w-[720px]">
-      <div className="space-y-6 rounded-sm border border-sand bg-bg-page p-6">
+    <div className="max-w-[760px]">
+      <div className="card-surface space-y-6 rounded-2xl p-5 sm:p-6">
         <div>
-          <p className="font-label text-xs uppercase tracking-widest text-gold">To</p>
-          <p className="mt-1 font-body text-12px text-text-mid">
+          <h2 className="font-display text-2xl font-semibold leading-tight text-choc">To</h2>
+          <p className="mt-1 font-sans text-13px text-text-mid">
             Combine lists — duplicates and unsubscribed or bounced addresses are removed. Marketing goes
             only to clients who opted in.
           </p>
           <div className="mt-3 space-y-2">
             {SOURCE_OPTIONS.map((opt) => (
-              <label key={opt.id} className="flex items-center gap-2 text-sm text-ink">
+              <label key={opt.id} className="flex min-h-[36px] items-center gap-3 font-sans text-sm text-ink">
                 <input
+                  className="h-4 w-4 accent-[#442913]"
                   type="checkbox"
                   checked={sources.has(opt.id)}
                   onChange={() => toggleSource(opt.id)}
@@ -268,7 +269,7 @@ export function AdminSendEmailClient({
               </label>
             ))}
           </div>
-          <p className="mt-3 font-body text-sm text-ink">
+          <p className="mt-3 font-sans text-sm text-ink">
             Send to <strong>{recipientCount}</strong> recipients
             {suppressed > 0 ? (
               <span className="text-text-mid"> ({suppressed} suppressed)</span>
@@ -285,10 +286,10 @@ export function AdminSendEmailClient({
               value={clientQuery}
               onChange={(e) => setClientQuery(e.target.value)}
               placeholder="Search client by name or email"
-              className="w-full rounded-sm border border-sand px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
             />
             {clientResults.length > 0 ? (
-              <ul className="mt-2 border border-sand bg-white">
+              <ul className="mt-2 overflow-hidden rounded-xl border border-sand/70 bg-bg-card">
                 {clientResults.map((c) => (
                   <li key={c.id}>
                     <button
@@ -298,7 +299,7 @@ export function AdminSendEmailClient({
                         setClientQuery(c.name);
                         setClientResults([]);
                       }}
-                      className="w-full px-3 py-2 text-left text-sm hover:bg-sand/40"
+                      className="w-full px-3 py-2 text-left font-sans text-sm hover:bg-sand/30"
                     >
                       <span className="font-medium">{c.name}</span>
                       <span className="ml-2 text-text-mid">{c.email}</span>
@@ -315,17 +316,17 @@ export function AdminSendEmailClient({
             value={customEmail}
             onChange={(e) => setCustomEmail(e.target.value)}
             placeholder="email@example.com"
-            className="w-full rounded-sm border border-sand px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
           />
         ) : null}
 
         <div>
-          <label className="block text-xs text-text-mid">
+          <label className="block font-sans text-sm text-text-mid">
             Collection
             <select
               value={collectionId}
               onChange={(e) => setCollectionId(e.target.value)}
-              className="mt-1 w-full rounded-sm border border-sand bg-white px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
             >
               <option value="">Select…</option>
               {collections.map((c) => (
@@ -341,12 +342,12 @@ export function AdminSendEmailClient({
         </div>
 
         <div>
-          <label className="block text-xs text-text-mid">
+          <label className="block font-sans text-sm text-text-mid">
             Template (optional)
             <select
               value={templateKey}
               onChange={(e) => applyTemplate(e.target.value)}
-              className="mt-1 w-full rounded-sm border border-sand bg-white px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
             >
               <option value="">Write a custom message…</option>
               {templateList.map((t) => (
@@ -364,29 +365,29 @@ export function AdminSendEmailClient({
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Subject"
-              className="w-full rounded-sm border border-sand px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
             />
             <EmailRichTextEditor value={body} onChange={setBody} />
           </>
         ) : (
-          <p className="font-body text-13px text-text-mid">
+          <p className="font-sans text-13px text-text-mid">
             Collection launch copy is edited under Content → Email Templates. This send uses that
             template with the selected collection’s cover and products.
           </p>
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="sticky bottom-0 z-[2] -mx-5 -mb-5 flex flex-wrap items-center gap-2 rounded-b-2xl border-t border-sand/50 bg-bg-card px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
           <button
             type="button"
             onClick={() => void preview()}
-            className="border border-sand px-4 py-2 font-body text-12px uppercase tracking-wide"
+            className="inline-flex min-h-[40px] items-center rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-lightbr"
           >
             Preview
           </button>
           <button
             type="button"
             onClick={() => void testSend()}
-            className="border border-sand px-4 py-2 font-body text-12px uppercase tracking-wide"
+            className="inline-flex min-h-[40px] items-center rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-lightbr"
           >
             Send test to myself
           </button>
@@ -394,17 +395,17 @@ export function AdminSendEmailClient({
             type="button"
             disabled={sending || recipientCount < 1}
             onClick={() => setConfirmOpen(true)}
-            className="bg-[#37392d] px-4 py-2 font-body text-12px uppercase tracking-wide text-white disabled:opacity-40"
+            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut disabled:opacity-40"
           >
             {sending ? "Queueing…" : `Send to ${recipientCount} recipients`}
           </button>
         </div>
 
         {jobId ? (
-          <p className="font-body text-13px text-text-mid">
+          <p className="font-sans text-13px text-text-mid">
             Queued. Drain sends in the background
             {progress ? ` — ${progress.sent} of ${progress.total} delivered` : null}.{" "}
-            <Link href={`/admin/system/emails?relatedId=${jobId}`} className="text-olive underline">
+            <Link href={`/admin/system/emails?relatedId=${jobId}`} className="text-choc underline">
               Watch in Emails
             </Link>
           </p>
@@ -412,10 +413,10 @@ export function AdminSendEmailClient({
       </div>
 
       {previewHtml ? (
-        <div className="mt-6 border border-sand bg-white">
-          <div className="flex justify-between border-b border-sand px-3 py-2">
-            <p className="font-body text-12px uppercase text-text-mid">Preview</p>
-            <button type="button" className="text-12px text-olive" onClick={() => setPreviewHtml(null)}>
+        <div className="card-surface mt-6 overflow-hidden rounded-2xl">
+          <div className="flex items-center justify-between border-b border-sand/50 px-4 py-2">
+            <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">Preview</p>
+            <button type="button" className="inline-flex min-h-[40px] items-center rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-lightbr" onClick={() => setPreviewHtml(null)}>
               Close
             </button>
           </div>

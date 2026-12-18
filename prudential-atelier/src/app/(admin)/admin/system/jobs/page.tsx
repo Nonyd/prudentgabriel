@@ -1,13 +1,13 @@
 import { CronJobsClient } from "@/components/admin/CronJobsClient";
+import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
 
 export default function AdminSystemJobsPage() {
   return (
-    <div>
-      <h1 className="admin-heading-pill glass-1 glass-pill font-display text-2xl text-ink">Scheduled jobs</h1>
-      <p className="mt-1 max-w-2xl font-body text-13px text-text-mid">
-        The work the site does on its own: sending queued emails, reminders, clearing old data and backups. Each job
-        runs on its schedule (Lagos time); a failed or overdue job shows here first. Run now starts it immediately.
-      </p>
+    <div className="space-y-6">
+      <CalmPageHeader
+        title="Jobs"
+        subtitle="Work the site does on its own, on a schedule (Lagos time): queued emails, reminders, clearing old data and backups. A failed or overdue job shows first; Run now starts it immediately."
+      />
       <CronJobsClient />
     </div>
   );

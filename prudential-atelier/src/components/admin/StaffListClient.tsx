@@ -2,11 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { DEPARTMENT_GROUPS, departmentLabel } from "@/lib/staff-departments";
 import toast from "react-hot-toast";
 import { BulkSelectTable, type BulkColumn } from "@/components/ui/BulkSelectTable";
-import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { avatarTone, getInitials } from "@/lib/utils";
+import {
+  CalmChip,
+  CalmEmpty,
+  CalmFilters,
+  CalmPageHeader,
+  CalmSearch,
+  calmBtnPrimary,
+} from "@/components/admin/calm/CalmKit";
 
 type StaffRow = {
   id: string;
@@ -18,6 +26,7 @@ type StaffRow = {
 };
 
 export function StaffListClient() {
+  const router = useRouter();
   const [items, setItems] = useState<StaffRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -61,54 +70,58 @@ export function StaffListClient() {
       {
         key: "name",
         header: "Name",
-        cell: (row) => (
-          <Link
-            href={`/admin/staff/${row.id}`}
-            className="font-sans text-sm font-medium text-nut hover:underline"
-          >
-            {row.user.name ?? row.user.email}
-          </Link>
-        ),
-      },
-      {
-        key: "email",
-        header: "Email",
-        cell: (row) => (
-          <span className="font-sans text-xs text-text-mid">{row.user.email}</span>
-        ),
+        cell: (row) => {
+          const name = row.user.name ?? row.user.email;
+          return (
+            <div className="flex items-center gap-3">
+              <span className="calm-avatar" data-tone={avatarTone(name)} aria-hidden>
+                {getInitials(name)}
+              </span>
+              <div className="min-w-0">
+                <Link
+                  href={`/admin/staff/${row.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-sans text-sm text-ink hover:underline"
+                >
+                  {name}
+                </Link>
+                <p className="truncate font-sans text-xs text-text-light">{row.user.email}</p>
+              </div>
+            </div>
+          );
+        },
       },
       {
         key: "department",
-        header: "Department",
+        header: "Role",
         cell: (row) => (
-          <span className="font-sans text-xs uppercase text-text-mid">
-            {departmentLabel(row.department)}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-sans text-sm text-ink">{departmentLabel(row.department)}</span>
+            {row.employmentType === "FREELANCER" ? <span className="calm-tag">Freelancer</span> : null}
+          </div>
         ),
       },
       {
         key: "type",
         header: "Type",
         cell: (row) => (
-          <Badge variant={row.employmentType === "FREELANCER" ? "gold" : "grey"} size="sm">
-            {row.employmentType}
-          </Badge>
+          <span className="font-sans text-xs text-text-mid">
+            {row.employmentType.replace(/_/g, " ").toLowerCase()}
+          </span>
         ),
       },
       {
         key: "assignments",
-        header: "Active Orders",
+        header: "Pieces now",
         cell: (row) => (
-          <span className="font-sans text-xs text-text-mid">{row.assignments.length}</span>
+          <span className="font-sans text-sm tabular-nums text-ink">{row.assignments.length}</span>
         ),
       },
       {
         key: "status",
         header: "Status",
         cell: (row) => (
-          <Badge variant={row.isActive ? "success" : "wine"} size="sm">
-            {row.isActive ? "Active" : "Inactive"}
-          </Badge>
+          <CalmChip tone={row.isActive ? "done" : "wine"}>{row.isActive ? "Active" : "Inactive"}</CalmChip>
         ),
       },
     ],
@@ -117,31 +130,26 @@ export function StaffListClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow">People</p>
-          <h1 className="font-display text-2xl text-ink">Staff Directory</h1>
-          <p className="mt-1 font-sans text-sm text-text-mid">
-            Manage atelier team members and assignments
-          </p>
-        </div>
-        <Link href="/admin/staff/new">
-          <Button>Add Staff Member</Button>
-        </Link>
-      </div>
+      <CalmPageHeader
+        title="Staff"
+        sub="The team, their roles and what they are working on"
+        actions={
+          <Link href="/admin/staff/new" className={calmBtnPrimary}>
+            Add staff member
+          </Link>
+        }
+      />
 
-      <div className="flex flex-wrap gap-3">
-        <input
-          type="search"
-          placeholder="Search name or email…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="min-w-[200px] flex-1 rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <CalmSearch value={search} onChange={setSearch} placeholder="Name or email" />
+        <label className="sr-only" htmlFor="staff-department">
+          Department
+        </label>
         <select
+          id="staff-department"
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
-          className="rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
+          className="min-h-[42px] rounded-full border border-sand bg-bg-card px-4 font-sans text-sm text-ink"
         >
           <option value="all">All departments</option>
           <option value="creative_team">Whole Creative Team</option>
@@ -155,31 +163,37 @@ export function StaffListClient() {
             </optgroup>
           ))}
         </select>
-        <select
+        <CalmFilters
+          label="Show staff"
+          options={[
+            { id: "all", label: "All" },
+            { id: "true", label: "Active" },
+            { id: "false", label: "Inactive" },
+          ]}
           value={active}
-          onChange={(e) => setActive(e.target.value)}
-          className="rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
-        >
-          <option value="all">All statuses</option>
-          <option value="true">Active</option>
-          <option value="false">Inactive</option>
-        </select>
+          onChange={setActive}
+        />
       </div>
 
       {loading ? (
         <p className="font-sans text-sm text-text-mid">Loading staff…</p>
       ) : items.length === 0 ? (
-        <div className="card-surface flex flex-col items-center justify-center px-6 py-16 text-center">
-          <p className="font-display text-xl text-ink">No staff members yet</p>
-          <Link href="/admin/staff/new" className="mt-6">
-            <Button>Add Staff Member</Button>
-          </Link>
-        </div>
+        <CalmEmpty
+          action={
+            <Link href="/admin/staff/new" className={calmBtnPrimary}>
+              Add staff member
+            </Link>
+          }
+        >
+          No staff members here yet.
+        </CalmEmpty>
       ) : (
         <BulkSelectTable
           columns={columns}
           data={items}
           onBulkDelete={handleBulkDelete}
+          onRowClick={(row) => router.push(`/admin/staff/${row.id}`)}
+          rowLabel={(row) => `Open ${row.user.name ?? row.user.email}`}
           emptyMessage="No staff match your filters."
         />
       )}

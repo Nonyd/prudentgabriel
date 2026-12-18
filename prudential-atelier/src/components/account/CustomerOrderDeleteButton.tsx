@@ -49,7 +49,11 @@ export function CustomerOrderDeleteButton({
         onConfirm={runDelete}
         loading={busy}
       />
-      <button type="button" className="mt-6 text-sm text-error underline hover:no-underline" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="calm-account-btn-ghost w-full text-[14px] text-[#6b1c2a] dark:text-error"
+        onClick={() => setOpen(true)}
+      >
         Remove unpaid order from my account
       </button>
     </>

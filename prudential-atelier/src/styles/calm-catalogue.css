@@ -1,0 +1,106 @@
+/*
+ * Direction A polish for Atelier (intake, quotations, invoices, alterations,
+ * measurement fields), People (customers, referrals, staff, attendance,
+ * performance), Catalogue (products, collections, media) and Commerce setup
+ * (sales, coupons, shipping, sizing). Layout and colour live in Tailwind on the
+ * pages; this file adds press, lift and entrance motion only, plus a few
+ * light-theme tints. Everything stops under prefers-reduced-motion.
+ */
+
+/* Buttons and filter pills press in a touch. */
+.calm-catalogue-btn:active:not(:disabled),
+.calm-catalogue-filter:active {
+  transform: scale(0.97);
+}
+.calm-catalogue-filter {
+  transition:
+    background-color 180ms var(--ease-glass),
+    border-color 180ms var(--ease-glass),
+    color 180ms var(--ease-glass),
+    transform 120ms var(--ease-glass);
+}
+
+/* Figure cards settle in one after another. */
+.calm-catalogue-kpi {
+  animation: calm-rise 0.42s var(--ease-out) backwards;
+}
+.calm-catalogue-kpi:nth-child(2) { animation-delay: 0.04s; }
+.calm-catalogue-kpi:nth-child(3) { animation-delay: 0.08s; }
+.calm-catalogue-kpi:nth-child(n + 4) { animation-delay: 0.12s; }
+
+/* Gallery tiles (products, collections, media, team): picture on top, lift on hover. */
+.calm-catalogue-tile {
+  transition:
+    transform 220ms var(--ease-glass),
+    box-shadow 220ms var(--ease-glass),
+    border-color 220ms var(--ease-glass);
+  animation: calm-rise 0.42s var(--ease-out) backwards;
+}
+.calm-catalogue-tile:nth-child(2) { animation-delay: 0.03s; }
+.calm-catalogue-tile:nth-child(3) { animation-delay: 0.06s; }
+.calm-catalogue-tile:nth-child(4) { animation-delay: 0.09s; }
+.calm-catalogue-tile:nth-child(5) { animation-delay: 0.12s; }
+.calm-catalogue-tile:nth-child(n + 6) { animation-delay: 0.15s; }
+.calm-catalogue-tile img {
+  transition: transform 450ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .calm-catalogue-tile:hover {
+    transform: translateY(-2px);
+  }
+  .calm-catalogue-tile:hover img {
+    transform: scale(1.03);
+  }
+  :root:not([data-theme="dark"]) .admin-area .calm-catalogue-tile:hover {
+    border-color: #d9c3ad;
+    box-shadow: 0 12px 28px rgb(68 41 19 / 0.09);
+  }
+}
+.calm-catalogue-tile:has(a:focus-visible) {
+  outline: 2px solid var(--choc);
+  outline-offset: 2px;
+}
+
+/* Settings rows (measurement fields, shipping zones): a soft pill per row. */
+:root:not([data-theme="dark"]) .admin-area .calm-catalogue-row {
+  background: #fffdfa;
+  border-color: #efe3d6;
+}
+:root:not([data-theme="dark"]) .admin-area .calm-catalogue-row:hover {
+  border-color: #d9c3ad;
+}
+
+/* Attendance week grid: one rounded block per day. */
+.calm-catalogue-day {
+  animation: calm-rise 0.32s var(--ease-out) backwards;
+}
+.calm-catalogue-day[data-status="on_time"] { background: #2f5e3d; color: #f7f2ec; }
+.calm-catalogue-day[data-status="late"] { background: #c9a84c; color: #2a1a0e; }
+.calm-catalogue-day[data-status="absent"] { background: #8b3040; color: #f7f2ec; }
+.calm-catalogue-day[data-status="leave"] { background: #98755b; color: #f7f2ec; }
+.calm-catalogue-day[data-status="none"] { background: rgb(212 187 172 / 0.25); color: var(--text-light); }
+
+/* The printed-looking paper on quotation and invoice pages. */
+:root:not([data-theme="dark"]) .admin-area .calm-catalogue-paper {
+  background: #fffdfa;
+}
+
+/* Guide steps: the numbered circle. */
+:root:not([data-theme="dark"]) .calm-catalogue-step-no {
+  background: #efe5da;
+  color: #442913;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-catalogue-kpi,
+  .calm-catalogue-tile,
+  .calm-catalogue-day {
+    animation: none;
+  }
+  .calm-catalogue-tile:hover,
+  .calm-catalogue-tile:hover img,
+  .calm-catalogue-btn:active:not(:disabled),
+  .calm-catalogue-filter:active {
+    transform: none;
+  }
+}

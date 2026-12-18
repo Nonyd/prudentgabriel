@@ -23,7 +23,7 @@ export function InvoicesQuotationsNav() {
 
   return (
     <nav
-      className="mt-4 inline-flex glass-1 glass-pill p-1"
+      className="calm-tabs mt-4 inline-flex gap-1 rounded-full border border-sand bg-bg-card p-1"
       aria-label="Invoices and quotations"
     >
       {TABS.map((tab) => {
@@ -34,11 +34,9 @@ export function InvoicesQuotationsNav() {
           <Link
             key={tab.href}
             href={tab.href}
+            aria-current={active ? "true" : undefined}
             className={cn(
-              "rounded-full px-4 py-2 font-sans text-11px font-semibold uppercase tracking-[0.12em] transition-colors",
-              active
-                ? "bg-[var(--choc-deep)] text-[var(--ivory-deep)]"
-                : "text-text-mid hover:text-text-primary",
+              "calm-tab inline-flex min-h-[36px] items-center rounded-full px-4 font-sans text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lightbr",
             )}
           >
             {tab.label}

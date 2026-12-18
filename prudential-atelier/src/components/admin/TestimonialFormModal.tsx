@@ -207,16 +207,16 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
             <Dialog.Title className="font-display text-22px text-ink">
               {isEdit ? "Update Testimonial" : "Add Testimonial"}
             </Dialog.Title>
-            <Dialog.Close className="text-charcoal" aria-label="Close">
+            <Dialog.Close className="text-ink" aria-label="Close">
               <X size={20} />
             </Dialog.Close>
           </div>
 
           <div className="mt-6 space-y-6">
             <fieldset>
-              <legend className="font-label text-10px uppercase tracking-wide text-text-light">Client</legend>
+              <legend className="font-sans text-10px uppercase tracking-wide text-text-light">Client</legend>
               <div className="mt-2 flex flex-wrap gap-4">
-                <label className="flex cursor-pointer items-center gap-2 font-body text-sm text-charcoal">
+                <label className="flex cursor-pointer items-center gap-2 font-sans text-sm text-ink">
                   <input
                     type="radio"
                     name="client-mode"
@@ -229,7 +229,7 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
                   />
                   Existing client
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 font-body text-sm text-charcoal">
+                <label className="flex cursor-pointer items-center gap-2 font-sans text-sm text-ink">
                   <input
                     type="radio"
                     name="client-mode"
@@ -254,10 +254,10 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
                       setClientQuery(e.target.value);
                     }}
                     placeholder="Search by name or email…"
-                    className="w-full rounded-sm border border-sand bg-bg-card px-3 py-2 font-body text-sm outline-none focus:border-olive"
+                    className="w-full rounded-sm border border-sand bg-bg-card px-3 py-2 font-sans text-sm outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
                   />
                   {searching ? (
-                    <p className="mt-1 font-body text-xs text-charcoal-mid">Searching…</p>
+                    <p className="mt-1 font-sans text-xs text-text-mid">Searching…</p>
                   ) : null}
                   {!selectedClient && clientResults.length > 0 ? (
                     <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-sm border border-sand bg-bg-card shadow-md">
@@ -272,12 +272,12 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
                             }}
                             className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-bg-page"
                           >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lightbr font-label text-xs text-choc">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lightbr font-sans text-xs text-choc">
                               {getInitials(c.name ?? c.email ?? "?")}
                             </span>
                             <span>
-                              <span className="block font-body text-sm text-charcoal">{c.name ?? "—"}</span>
-                              <span className="block font-body text-xs text-charcoal-mid">
+                              <span className="block font-sans text-sm text-ink">{c.name ?? "—"}</span>
+                              <span className="block font-sans text-xs text-text-mid">
                                 {c.email ?? "—"}
                                 {c.clientProfile?.loyaltyTier
                                   ? ` · ${TIER_LABELS[c.clientProfile.loyaltyTier].toUpperCase()} tier`
@@ -293,21 +293,21 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
               ) : (
                 <div className="mt-3 space-y-3">
                   <div>
-                    <label className="font-body text-xs text-charcoal-mid">Display name</label>
+                    <label className="font-sans text-xs text-text-mid">Display name</label>
                     <input
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder='e.g. "Chidinma E."'
-                      className="mt-1 w-full rounded-sm border border-sand px-3 py-2 font-body text-sm outline-none focus:border-olive"
+                      className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
                     />
                   </div>
                   <div>
-                    <label className="font-body text-xs text-charcoal-mid">Location (optional)</label>
+                    <label className="font-sans text-xs text-text-mid">Location (optional)</label>
                     <input
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
                       placeholder='e.g. "Lagos, Nigeria"'
-                      className="mt-1 w-full rounded-sm border border-sand px-3 py-2 font-body text-sm outline-none focus:border-olive"
+                      className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
                     />
                   </div>
                 </div>
@@ -315,7 +315,7 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
             </fieldset>
 
             <div>
-              <p className="font-label text-10px uppercase tracking-wide text-text-light">Rating</p>
+              <p className="font-sans text-10px uppercase tracking-wide text-text-light">Rating</p>
               <StarRating
                 rating={rating}
                 size="lg"
@@ -327,44 +327,44 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
             </div>
 
             <div>
-              <label className="font-label text-10px uppercase tracking-wide text-text-light">Testimonial</label>
+              <label className="font-sans text-10px uppercase tracking-wide text-text-light">Testimonial</label>
               <textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={5}
                 maxLength={600}
-                className="mt-2 w-full resize-y rounded-sm border border-sand px-3 py-2 font-body text-sm outline-none focus:border-olive"
+                className="mt-2 w-full resize-y rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
               />
-              <p className="mt-1 text-right font-body text-xs text-charcoal-mid">
+              <p className="mt-1 text-right font-sans text-xs text-text-mid">
                 {body.length}/600 · min 30
               </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="font-body text-xs text-charcoal-mid">Product / piece</label>
+                <label className="font-sans text-xs text-text-mid">Product / piece</label>
                 <input
                   value={productContext}
                   onChange={(e) => setProductContext(e.target.value)}
                   placeholder='e.g. "Custom Asoebi Gown"'
-                  className="mt-1 w-full rounded-sm border border-sand px-3 py-2 font-body text-sm outline-none focus:border-olive"
+                  className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
                 />
               </div>
               <div>
-                <label className="font-body text-xs text-charcoal-mid">Order type</label>
+                <label className="font-sans text-xs text-text-mid">Order type</label>
                 <input
                   value={orderContext}
                   onChange={(e) => setOrderContext(e.target.value)}
                   placeholder='e.g. "Atelier Commission"'
-                  className="mt-1 w-full rounded-sm border border-sand px-3 py-2 font-body text-sm outline-none focus:border-olive"
+                  className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
                 />
               </div>
             </div>
 
             <div>
-              <p className="font-label text-10px uppercase tracking-wide text-text-light">Photo (optional)</p>
+              <p className="font-sans text-10px uppercase tracking-wide text-text-light">Photo (optional)</p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <label className="cursor-pointer border border-sand px-3 py-2 font-body text-xs text-charcoal hover:bg-bg-page">
+                <label className="cursor-pointer border border-sand px-3 py-2 font-sans text-xs text-ink hover:bg-bg-page">
                   {uploading ? "Uploading…" : "Upload photo"}
                   <input
                     type="file"
@@ -378,7 +378,7 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
                     }}
                   />
                 </label>
-                <span className="font-body text-xs text-charcoal-mid">JPG, PNG · Max 5MB</span>
+                <span className="font-sans text-xs text-text-mid">JPG, PNG · Max 5MB</span>
               </div>
               <UploadProgressBar value={uploadProgress} tone="admin" className="mt-2" />
               {adminImage ? (
@@ -389,13 +389,13 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
             </div>
 
             <div className="space-y-3 border-t border-sand pt-4">
-              <p className="font-label text-10px uppercase tracking-wide text-text-light">Status</p>
+              <p className="font-sans text-10px uppercase tracking-wide text-text-light">Status</p>
               <div className="flex items-center justify-between gap-4">
-                <span className="font-body text-sm text-charcoal">Approved</span>
+                <span className="font-sans text-sm text-ink">Approved</span>
                 <Toggle checked={isApproved} srLabel="Approved" onChange={setIsApproved} />
               </div>
               <div className="flex items-center justify-between gap-4">
-                <span className="font-body text-sm text-charcoal">Show on homepage</span>
+                <span className="font-sans text-sm text-ink">Show on homepage</span>
                 <Toggle
                   checked={showOnHomepage}
                   disabled={!isApproved}
@@ -407,14 +407,14 @@ export function TestimonialFormModal({ open, onOpenChange, testimonial }: Testim
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-sand pt-4">
-            <Dialog.Close className="px-4 py-2 font-body text-sm text-charcoal-mid hover:text-charcoal">
+            <Dialog.Close className="px-4 py-2 font-sans text-sm text-text-mid hover:text-ink">
               Cancel
             </Dialog.Close>
             <button
               type="button"
               disabled={saving}
               onClick={() => void submit()}
-              className="rounded-[3px] bg-choc px-5 py-2.5 font-label text-11px font-semibold uppercase tracking-wide text-cream disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut disabled:opacity-50"
             >
               {saving ? "Saving…" : isEdit ? "Update Testimonial" : "Save Testimonial"}
             </button>

@@ -149,17 +149,17 @@ export function StoreBookClient() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-light">Store</p>
-        <h1 className="font-display text-2xl text-ink">Issue book</h1>
-        <p className="mt-1 max-w-2xl font-sans text-sm text-text-mid">
+        <p className="calm-ops-label">Store</p>
+        <h1 className="font-display text-ink">Issue book</h1>
+        <p className="calm-ops-sub max-w-2xl">
           The booklet: item, quantity, who is taking it, which client order, and the supervisor who approved. Offcuts
           come back against the same issue.
         </p>
       </div>
       <StoreSubnav />
 
-      <section className="border border-sand bg-bg-card p-6">
-        <h2 className="font-display text-lg text-ink">Issue</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">Issue</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           <label className="block font-sans text-xs text-text-mid">
             Who is taking it
@@ -241,7 +241,7 @@ export function StoreBookClient() {
           ))}
           <button
             type="button"
-            className="font-sans text-xs text-choc underline"
+            className="calm-ops-btn" data-variant="ghost" data-size="sm"
             onClick={() => setLines((rows) => [...rows, { itemId: "", quantity: "" }])}
           >
             Add line
@@ -260,8 +260,8 @@ export function StoreBookClient() {
         </div>
       </section>
 
-      <section className="border border-sand bg-bg-card p-6">
-        <h2 className="font-display text-lg text-ink">Open issues — returns</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">Open issues — returns</h2>
         <label className="mt-3 block max-w-sm font-sans text-xs text-text-mid">
           Receiver
           <select
@@ -316,8 +316,8 @@ export function StoreBookClient() {
         )}
       </section>
 
-      <section className="border border-sand bg-bg-card p-6">
-        <h2 className="font-display text-lg text-ink">Receipt</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">Receipt</h2>
         <p className="mt-1 font-sans text-sm text-text-mid">Supervisor has counted an arrival. Log it onto the shelf.</p>
         <div className="mt-3 grid gap-2 md:grid-cols-[1fr_8rem]">
           <select
@@ -352,8 +352,8 @@ export function StoreBookClient() {
         </div>
       </section>
 
-      <section className="border border-sand bg-bg-card p-6">
-        <h2 className="font-display text-lg text-ink">Recent movements</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">Recent movements</h2>
         <ul className="mt-3 divide-y divide-sand font-sans text-sm">
           {recent.map((m) => (
             <li key={m.id} className="py-2">

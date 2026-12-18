@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
 import toast from "react-hot-toast";
 import { ExternalLink, GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -41,7 +42,7 @@ function FieldInput({
   onChange: (v: string) => void;
 }) {
   const base =
-    "w-full rounded-[3px] border border-sand px-3 py-2 font-sans text-sm text-ink focus:border-choc focus:outline-none";
+    "w-full rounded-xl border border-sand/70 px-3 py-2 font-sans text-sm text-ink focus:border-choc focus:outline-none";
 
   if (field.type === "toggle") {
     const on = value === "true" || value === "1";
@@ -294,7 +295,7 @@ function PageEditor({ page }: { page: CmsPageDef }) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl text-ink">{page.label}</h2>
+          <h2 className="font-display text-32px leading-tight text-choc">{page.label}</h2>
           <p className="mt-1 font-sans text-xs text-text-light">Last edited: {formatLastEdited(lastEdited)}</p>
         {page.id === "legal" ? (
           <p className="mt-2 max-w-xl font-sans text-xs leading-relaxed text-text-mid">
@@ -307,7 +308,7 @@ function PageEditor({ page }: { page: CmsPageDef }) {
           <Link
             href={page.previewPath}
             target="_blank"
-            className="inline-flex items-center gap-1.5 font-sans text-xs text-choc hover:underline"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand bg-bg-card px-4 font-sans text-sm text-ink transition-colors hover:border-lightbr"
           >
             Live preview <ExternalLink className="h-3.5 w-3.5" />
           </Link>
@@ -315,13 +316,13 @@ function PageEditor({ page }: { page: CmsPageDef }) {
       </div>
 
       {page.sections.map((section) => (
-        <div key={section.id} className="rounded-lg border border-sand bg-bg-card p-5">
-          <h3 className="mb-4 font-sans text-sm font-semibold text-ink">{section.label}</h3>
+        <section key={section.id} className="card-surface rounded-2xl p-5 sm:p-6">
+          <h3 className="mb-4 font-display text-2xl font-semibold leading-tight text-choc">{section.label}</h3>
           <div className="space-y-4">
             {section.fields.map((field) => (
               <div key={field.key}>
                 {field.type !== "carousel" ? (
-                  <label className="mb-1.5 block font-sans text-xs font-medium text-text-mid">{field.label}</label>
+                  <label className="mb-1.5 block font-sans text-sm text-text-mid">{field.label}</label>
                 ) : null}
                 <FieldInput
                   field={field}
@@ -331,10 +332,12 @@ function PageEditor({ page }: { page: CmsPageDef }) {
               </div>
             ))}
           </div>
-          <Button className="mt-5" onClick={() => void saveSection(section.id)} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : `Save ${section.label}`}
-          </Button>
-        </div>
+          <div className="mt-5 flex justify-end border-t border-sand/50 pt-4">
+            <Button onClick={() => void saveSection(section.id)} disabled={saving}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : `Save ${section.label}`}
+            </Button>
+          </div>
+        </section>
       ))}
     </div>
   );
@@ -348,21 +351,13 @@ export function PagesContentClient() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/admin/content"
-          className="mb-4 inline-block font-sans text-11px font-medium uppercase tracking-[0.12em] text-text-light hover:text-choc"
-        >
-          ← Content
-        </Link>
-        <p className="eyebrow">Content</p>
-        <h1 className="font-display text-2xl text-ink">Page content</h1>
-        <p className="mt-1 font-sans text-sm text-text-mid">
-          Edit live copy and images section by section. Changes save per section.
-        </p>
-      </div>
+      <CalmPageHeader
+        back={{ href: "/admin/content", label: "Content" }}
+        title="Pages"
+        subtitle="The fixed pages of the website. Edit copy and images section by section; each section saves on its own."
+      />
 
-      <div className="rounded-lg border border-sand/80 bg-bg-card px-4 py-3">
+      <div className="rounded-2xl border border-sand/60 bg-bg-card px-5 py-3">
         <p className="font-sans text-13px leading-relaxed text-text-mid">
           Page-specific images are edited here. Global logos and fallback hero images are in{" "}
           <Link href="/admin/settings/appearance" className="text-choc hover:underline">
@@ -377,7 +372,7 @@ export function PagesContentClient() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <nav className="space-y-5" aria-label="Pages">
+        <nav className="card-surface h-fit space-y-5 rounded-2xl p-3 lg:sticky lg:top-24" aria-label="Pages">
           {CMS_PAGE_GROUPS.map((group) => (
             <div key={group.id}>
               <p className="mb-1.5 px-3 font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light">
@@ -392,10 +387,9 @@ export function PagesContentClient() {
                       <button
                         type="button"
                         onClick={() => setSelectedId(p.id)}
-                        className={`w-full rounded-sm px-3 py-2 text-left font-sans text-sm transition-colors ${
-                          selectedId === p.id
-                            ? "bg-choc/10 font-medium text-choc"
-                            : "text-text-mid hover:bg-sand/30"
+                        aria-current={selectedId === p.id ? "true" : undefined}
+                        className={`flex min-h-[38px] w-full items-center rounded-full px-3 text-left font-sans text-sm transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${
+                          selectedId === p.id ? "bg-choc text-ivory" : "text-text-mid hover:bg-sand/30 hover:text-ink"
                         }`}
                       >
                         {p.label}

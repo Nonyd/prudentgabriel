@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
-import { Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+import { differenceInCalendarDays, format } from "date-fns";
+import { ChevronRight, Loader2, Search } from "lucide-react";
+import { StaffPageHeader } from "@/components/staff/StaffPageHeader";
 
 type Row = {
   id: string;
@@ -20,6 +20,22 @@ type Row = {
 };
 
 const FINISHED = new Set(["DELIVERED", "COLLECTED", "CANCELLED", "REFUNDED"]);
+
+function humanStatus(s: string) {
+  const t = s.replace(/_/g, " ").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Where the order stands on time: closed, late, due soon, or on time. */
+function timing(o: Row): { tone: "done" | "needs" | "wine" | "neutral"; text: string } {
+  if (o.archived) return { tone: "neutral", text: "Archived" };
+  if (FINISHED.has(o.status)) return { tone: "neutral", text: humanStatus(o.status) };
+  if (!o.deliveryDate) return { tone: "neutral", text: "No date" };
+  const days = differenceInCalendarDays(new Date(o.deliveryDate), new Date());
+  if (days < 0) return { tone: "wine", text: `Late · ${Math.abs(days)} day${days === -1 ? "" : "s"}` };
+  if (days <= 7) return { tone: "needs", text: days === 0 ? "Due today" : `${days} day${days === 1 ? "" : "s"} left` };
+  return { tone: "done", text: "On time" };
+}
 
 /** The Creative Team: every client order, to read. The API refuses anyone else. */
 export default function StaffAllOrdersPage() {
@@ -52,70 +68,110 @@ export default function StaffAllOrdersPage() {
     });
   }, [rows, search, showFinished]);
 
-  if (error) return <p className="staff-card p-4 font-sans text-sm text-text-mid">{error}</p>;
+  if (error) return <p className="staff-card p-5 font-sans text-sm text-text-mid">{error}</p>;
   if (!rows) {
     return (
       <div className="flex justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-choc" />
+        <Loader2 className="h-6 w-6 animate-spin text-choc" aria-label="Loading" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl text-choc md:text-3xl">All orders</h1>
-        <p className="font-sans text-sm text-text-mid">
-          Every client order, to view. {illustrator ? "You can add sketches from each client file." : "Nothing here can be changed."}
-        </p>
-      </div>
+    <div className="space-y-5">
+      <StaffPageHeader
+        title="All orders"
+        subtitle={`Every client order, to view. ${illustrator ? "You can add sketches from each client file." : "Nothing here can be changed."}`}
+      />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by order number or client"
-          aria-label="Search orders"
-          className="min-w-0 flex-1 rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
-        />
-        <label className="flex items-center gap-2 font-sans text-xs text-text-mid">
-          <input type="checkbox" checked={showFinished} onChange={(e) => setShowFinished(e.target.checked)} />
-          Show delivered and closed
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="calm-staff-search w-full sm:w-[300px]">
+          <Search className="h-4 w-4 shrink-0 text-text-light" strokeWidth={1.75} aria-hidden />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Order number, client or piece"
+            aria-label="Search orders"
+          />
         </label>
+        <button
+          type="button"
+          aria-pressed={showFinished}
+          onClick={() => setShowFinished((v) => !v)}
+          className="calm-staff-chip"
+        >
+          Show delivered and closed
+        </button>
       </div>
 
       {shown.length === 0 ? (
-        <p className="staff-card p-4 font-sans text-sm text-text-mid">No orders match.</p>
+        <p className="py-10 text-center font-display text-24px text-text-mid">No orders match.</p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {shown.map((o) => (
-            <div key={o.id} className="staff-card p-4 md:p-5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-sans text-xs font-semibold uppercase tracking-wide text-text-light">{o.orderRef}</p>
-                  <p className="mt-1 break-words font-display text-lg text-choc">{o.title}</p>
-                  <p className="mt-1 font-sans text-xs text-text-mid">Client: {o.clientName}</p>
-                  {o.deliveryDate ? (
-                    <p className="mt-1 font-sans text-xs text-text-mid">
-                      Delivery: {format(new Date(o.deliveryDate), "d MMM yyyy")}
-                    </p>
-                  ) : null}
-                </div>
-                {o.stageLabel ? <Badge variant="gold">{o.stageLabel}</Badge> : null}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-4 font-sans text-xs">
-                {o.clientProfileId ? (
-                  <Link href={`/staff/clients/${o.clientProfileId}`} className="font-semibold text-choc underline">
-                    Open client file
+        <section>
+          <div
+            aria-hidden
+            className="hidden grid-cols-[1.3fr_1.5fr_1.1fr_0.9fr_0.9fr_32px] gap-4 px-6 pb-2 font-sans text-13px text-text-light md:grid"
+          >
+            <span>Client</span>
+            <span>Piece</span>
+            <span>Stage</span>
+            <span>Delivery</span>
+            <span>Status</span>
+            <span />
+          </div>
+          <ul className="calm-staff-pills space-y-2.5">
+            {shown.map((o) => {
+              const t = timing(o);
+              return (
+                <li
+                  key={o.id}
+                  className="calm-staff-pill relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 md:min-h-[68px] md:grid-cols-[1.3fr_1.5fr_1.1fr_0.9fr_0.9fr_32px] md:px-6"
+                >
+                  <div className="min-w-0">
+                    {o.clientProfileId ? (
+                      <Link
+                        href={`/staff/clients/${o.clientProfileId}`}
+                        className="relative z-[1] block truncate font-sans text-15px font-medium text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c9a84c]"
+                        title="Open client file"
+                      >
+                        {o.clientName}
+                      </Link>
+                    ) : (
+                      <p className="truncate font-sans text-15px font-medium text-ink">{o.clientName}</p>
+                    )}
+                    <p className="truncate font-sans text-13px text-text-light">{o.orderRef}</p>
+                  </div>
+                  <Link
+                    href={`/staff/orders/${o.id}`}
+                    className="calm-staff-pill-link col-start-1 min-w-0 truncate font-sans text-14px text-text-mid after:absolute after:inset-0 after:content-[''] md:col-start-auto"
+                    aria-label={`Order summary: ${o.title}, ${o.clientName}`}
+                  >
+                    {o.title}
                   </Link>
-                ) : null}
-                <Link href={`/staff/orders/${o.id}`} className="text-text-mid underline">
-                  Order summary
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
+                  <span className="col-start-1 min-w-0 md:col-start-auto">
+                    {o.stageLabel ? (
+                      <span className="calm-tag max-w-full truncate">{o.stageLabel}</span>
+                    ) : (
+                      <span className="font-sans text-14px text-text-light">—</span>
+                    )}
+                  </span>
+                  <p className="col-start-1 font-sans text-14px text-text-mid md:col-start-auto">
+                    {o.deliveryDate ? format(new Date(o.deliveryDate), "d MMM yyyy") : "—"}
+                  </p>
+                  <span
+                    className="calm-chip col-start-2 row-start-1 justify-self-end whitespace-nowrap md:col-start-auto md:row-start-auto md:justify-self-start"
+                    data-tone={t.tone}
+                  >
+                    {t.text}
+                  </span>
+                  <span className="pill-chevron hidden md:inline-flex" aria-hidden>
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
     </div>
   );

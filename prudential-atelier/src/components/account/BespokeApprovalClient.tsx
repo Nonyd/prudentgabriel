@@ -40,7 +40,7 @@ export function BespokeApprovalClient({
 
   if (!pending) {
     return (
-      <p className="mt-6 font-sans text-sm text-text-mid">
+      <p className="calm-account-inset px-4 py-3 font-sans text-[14px] text-text-mid">
         No approval is waiting on this commission right now.
       </p>
     );
@@ -72,24 +72,27 @@ export function BespokeApprovalClient({
   };
 
   return (
-    <section className="mt-8 rounded-sm border border-sand bg-ivory p-6">
-      <p className="font-sans text-[10px] uppercase tracking-wider text-text-light">{orderRef}</p>
-      <h2 className="mt-1 font-display text-2xl text-choc">
-        Review {stageLabel}
-      </h2>
+    <section className="calm-account-card border-l-[3px] border-l-gold p-5 sm:px-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="calm-chip" data-tone="needs">
+          Needs you
+        </span>
+        <span className="calm-account-label">{orderRef}</span>
+      </div>
+      <h2 className="calm-account-h2 mt-2">Review {stageLabel}</h2>
       {notes ? (
-        <p className="mt-4 whitespace-pre-wrap font-sans text-sm text-text-mid">{notes}</p>
+        <p className="mt-3 whitespace-pre-wrap font-sans text-[15px] leading-relaxed text-text-mid">{notes}</p>
       ) : null}
       {media.length > 0 ? (
         <div className="mt-4 flex flex-wrap gap-3">
           {media.map((m) =>
             m.kind === "IMAGE" ? (
-              <div key={m.id} className="relative h-32 w-32 overflow-hidden border border-sand">
+              <div key={m.id} className="relative h-36 w-32 overflow-hidden rounded-[10px] border border-sand">
                 <Image src={m.url} alt="" fill className="object-cover" unoptimized />
               </div>
             ) : (
-              <a key={m.id} href={m.url} target="_blank" rel="noreferrer" className="font-sans text-xs text-nut underline">
-                Video
+              <a key={m.id} href={m.url} target="_blank" rel="noreferrer" className="calm-account-btn-ghost">
+                Watch the video
               </a>
             ),
           )}
@@ -100,7 +103,8 @@ export function BespokeApprovalClient({
         onChange={(e) => setComment(e.target.value)}
         placeholder="Optional comment — required if you request changes"
         rows={3}
-        className="mt-6 w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+        aria-label="Your comment"
+        className="mt-5 w-full border border-sand bg-transparent px-3 py-2.5 font-sans text-[15px] text-ink"
       />
       <div className="mt-4 flex flex-wrap gap-2">
         <Button loading={submitting === "APPROVED"} onClick={() => void respond("APPROVED")}>

@@ -5,6 +5,20 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Pencil, Play, Square, Trash2, X } from "lucide-react";
 import { AlertDialog as ConfirmDialog } from "@/components/ui/AlertDialog";
+import {
+  CalmChip,
+  CalmKpis,
+  CalmPageHeader,
+  calmBtnPrimary,
+  calmBtnSecondary,
+  calmBtnSmall,
+  calmCard,
+  calmInput,
+  calmLabel,
+} from "@/components/admin/calm/CalmKit";
+
+const SALES_SUB =
+  "Choose pieces and how much comes off each. Sale prices go live on their own at the start time and the old prices come back at the end. Times are Lagos time.";
 
 export type SaleRow = {
   id: string;
@@ -66,12 +80,12 @@ const salePrice = (price: number, pct: number) => Math.round((price * (100 - pct
 
 function StatusBadge({ status }: { status: SaleRow["status"] }) {
   const map = {
-    SCHEDULED: ["Scheduled", "bg-amber-50 text-amber-800 border-amber-200"],
-    LIVE: ["Live now", "bg-emerald-50 text-emerald-800 border-emerald-200"],
-    ENDED: ["Ended", "bg-bg-page text-text-mid border-sand"],
+    SCHEDULED: ["Starts later", "needs"],
+    LIVE: ["Live now", "done"],
+    ENDED: ["Ended", "neutral"],
   } as const;
-  const [label, cls] = map[status];
-  return <span className={`border px-2 py-0.5 font-body text-10px uppercase tracking-wide ${cls}`}>{label}</span>;
+  const [label, tone] = map[status];
+  return <CalmChip tone={tone}>{label}</CalmChip>;
 }
 
 type Draft = {
@@ -154,23 +168,26 @@ export function SalesClient({ sales, catalog }: { sales: SaleRow[]; catalog: Sal
   }
 
   return (
-    <div className="mt-8 space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <p className="font-body text-13px text-text-mid">
-          {sales.filter((s) => s.status === "LIVE").length} live · {sales.filter((s) => s.status === "SCHEDULED").length}{" "}
-          scheduled
-        </p>
-        <button
-          type="button"
-          onClick={() => setDraft(emptyDraft())}
-          className="bg-[#37392d] px-5 py-2 font-body text-xs uppercase text-white"
-        >
-          New sale
-        </button>
-      </div>
+    <div className="space-y-6">
+      <CalmPageHeader
+        title="Sales"
+        sub={SALES_SUB}
+        actions={
+          <button type="button" onClick={() => setDraft(emptyDraft())} className={calmBtnPrimary}>
+            New sale
+          </button>
+        }
+      />
+      <CalmKpis
+        items={[
+          { label: "Live now", value: String(sales.filter((s) => s.status === "LIVE").length), tone: "done" },
+          { label: "Starts later", value: String(sales.filter((s) => s.status === "SCHEDULED").length), tone: "needs" },
+          { label: "Ended", value: String(sales.filter((s) => s.status === "ENDED").length) },
+        ]}
+      />
 
       {sales.length === 0 ? (
-        <div className="border border-dashed border-sand p-10 text-center font-body text-sm text-text-mid">
+        <div className={`${calmCard} p-10 text-center font-sans text-sm text-text-mid`}>
           No sales yet. Create one, choose the products, and set when it starts and ends.
         </div>
       ) : (
@@ -180,21 +197,24 @@ export function SalesClient({ sales, catalog }: { sales: SaleRow[]; catalog: Sal
             const max = pcts.length ? Math.max(...pcts) : s.percentOff;
             const min = pcts.length ? Math.min(...pcts) : s.percentOff;
             return (
-              <li key={s.id} className="border border-sand bg-white p-4">
+              <li
+                key={s.id}
+                className={`${calmCard} p-5 ${s.status === "LIVE" ? "calm-now" : ""} ${s.status === "ENDED" ? "opacity-80" : ""}`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-display text-lg text-ink">{s.name}</h2>
+                      <h2 className="font-display text-[24px] font-semibold text-ink">{s.name}</h2>
                       <StatusBadge status={s.status} />
                     </div>
-                    <p className="mt-1 font-body text-13px text-text-mid">
-                      {fmtLagos(s.startsAt)} → {fmtLagos(s.endsAt)}
+                    <p className="mt-1 font-sans text-13px text-text-mid">
+                      {fmtLagos(s.startsAt)} to {fmtLagos(s.endsAt)}
                     </p>
-                    <p className="mt-1 font-body text-13px text-ink">
+                    <p className="mt-1 font-sans text-13px text-ink">
                       {s.products.length} product{s.products.length === 1 ? "" : "s"} ·{" "}
                       {min === max ? `${max}% off` : `${min}–${max}% off`}
                     </p>
-                    <p className="mt-1 line-clamp-1 font-body text-xs text-text-light">
+                    <p className="mt-1 line-clamp-1 font-sans text-xs text-text-light">
                       {s.products.map((p) => p.name).join(", ")}
                     </p>
                   </div>
@@ -214,7 +234,7 @@ export function SalesClient({ sales, catalog }: { sales: SaleRow[]; catalog: Sal
                             picked: new Map(s.products.map((p) => [p.productId, p.percentOff])),
                           })
                         }
-                        className="inline-flex items-center gap-1 border border-sand px-3 py-1.5 font-body text-11px uppercase"
+                        className={`${calmBtnSmall} gap-1.5`}
                       >
                         <Pencil size={12} /> Edit
                       </button>
@@ -224,7 +244,7 @@ export function SalesClient({ sales, catalog }: { sales: SaleRow[]; catalog: Sal
                         type="button"
                         disabled={busy}
                         onClick={() => void act(s, "start")}
-                        className="inline-flex items-center gap-1 border border-sand px-3 py-1.5 font-body text-11px uppercase"
+                        className={`${calmBtnSmall} gap-1.5`}
                       >
                         <Play size={12} /> Start now
                       </button>
@@ -234,7 +254,7 @@ export function SalesClient({ sales, catalog }: { sales: SaleRow[]; catalog: Sal
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirm({ kind: "end", sale: s })}
-                        className="inline-flex items-center gap-1 border border-sand px-3 py-1.5 font-body text-11px uppercase"
+                        className={`${calmBtnSmall} gap-1.5`}
                       >
                         <Square size={12} /> End now
                       </button>
@@ -244,10 +264,10 @@ export function SalesClient({ sales, catalog }: { sales: SaleRow[]; catalog: Sal
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirm({ kind: "delete", sale: s })}
-                        className="inline-flex items-center gap-1 border border-sand px-3 py-1.5 font-body text-11px uppercase text-error"
+                        className={`${calmBtnSmall} text-wine`}
                         aria-label={`Delete ${s.name}`}
                       >
-                        <Trash2 size={12} />
+                        <Trash2 size={13} aria-hidden /> Delete
                       </button>
                     ) : null}
                   </div>
@@ -360,23 +380,28 @@ function SaleEditor({
   }
 
   return (
-    <div className="mt-8 space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl text-ink">{d.id ? "Edit sale" : "New sale"}</h2>
-        <button type="button" onClick={onCancel} className="text-charcoal hover:text-ink" aria-label="Close">
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-3">
+        <CalmPageHeader title={d.id ? "Edit sale" : "New sale"} sub={SALES_SUB} />
+        <button
+          type="button"
+          onClick={onCancel}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text-mid hover:bg-sand/30 hover:text-ink"
+          aria-label="Close"
+        >
           <X size={20} />
         </button>
       </div>
 
       {live ? (
-        <p className="border border-emerald-200 bg-emerald-50 p-3 font-body text-13px text-emerald-900">
+        <p className="rounded-2xl border border-success/30 bg-success/10 p-3 font-sans text-13px text-ink">
           This sale is live. Changes apply to the shop as soon as you save. The start time can no longer change.
         </p>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={`${calmCard} grid gap-4 p-5 md:grid-cols-2`}>
         <div className="md:col-span-2">
-          <label className="font-body text-11px uppercase text-text-mid" htmlFor="sale-name">
+          <label className={calmLabel} htmlFor="sale-name">
             Name
           </label>
           <input
@@ -384,11 +409,11 @@ function SaleEditor({
             value={d.name}
             onChange={(e) => setD({ ...d, name: e.target.value })}
             placeholder="End-of-Year Sale"
-            className="mt-1 w-full border border-sand px-3 py-2 text-sm"
+            className={`${calmInput} mt-1 w-full`}
           />
         </div>
         <div>
-          <label className="font-body text-11px uppercase text-text-mid" htmlFor="sale-start">
+          <label className={calmLabel} htmlFor="sale-start">
             Starts (Lagos time)
           </label>
           <input
@@ -397,11 +422,11 @@ function SaleEditor({
             value={d.startsAt}
             disabled={live}
             onChange={(e) => setD({ ...d, startsAt: e.target.value })}
-            className="mt-1 w-full border border-sand px-3 py-2 text-sm disabled:bg-bg-page"
+            className={`${calmInput} mt-1 w-full disabled:opacity-60`}
           />
         </div>
         <div>
-          <label className="font-body text-11px uppercase text-text-mid" htmlFor="sale-end">
+          <label className={calmLabel} htmlFor="sale-end">
             Ends (Lagos time)
           </label>
           <input
@@ -409,11 +434,11 @@ function SaleEditor({
             type="datetime-local"
             value={d.endsAt}
             onChange={(e) => setD({ ...d, endsAt: e.target.value })}
-            className="mt-1 w-full border border-sand px-3 py-2 text-sm"
+            className={`${calmInput} mt-1 w-full`}
           />
         </div>
         <div>
-          <label className="font-body text-11px uppercase text-text-mid" htmlFor="sale-pct">
+          <label className={calmLabel} htmlFor="sale-pct">
             % off for products you pick
           </label>
           <div className="mt-1 flex gap-2">
@@ -424,7 +449,7 @@ function SaleEditor({
               max={90}
               value={d.percentOff}
               onChange={(e) => setD({ ...d, percentOff: Number(e.target.value) })}
-              className="w-28 border border-sand px-3 py-2 text-sm"
+              className={`${calmInput} w-28`}
             />
             <button
               type="button"
@@ -434,7 +459,7 @@ function SaleEditor({
                   for (const k of Array.from(m.keys())) m.set(k, d.percentOff);
                 })
               }
-              className="border border-sand px-3 py-2 font-body text-11px uppercase disabled:opacity-40"
+              className={`${calmBtnSecondary} disabled:opacity-40`}
             >
               Apply to all chosen
             </button>
@@ -442,18 +467,18 @@ function SaleEditor({
         </div>
       </div>
 
-      <div className="border border-sand bg-white">
-        <div className="flex flex-wrap items-center gap-3 border-b border-sand p-3">
+      <div className={`${calmCard} overflow-hidden`}>
+        <div className="flex flex-wrap items-center gap-3 border-b border-sand/70 p-4">
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search products"
-            className="min-w-[180px] flex-1 border border-sand px-3 py-2 text-sm"
+            className={`${calmInput} min-w-[180px] flex-1`}
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="border border-sand px-3 py-2 text-sm"
+            className={calmInput}
             aria-label="Category"
           >
             <option value="">All categories</option>
@@ -463,15 +488,15 @@ function SaleEditor({
               </option>
             ))}
           </select>
-          <label className="flex items-center gap-2 font-body text-13px">
+          <label className="flex items-center gap-2 font-sans text-13px">
             <input type="checkbox" checked={onlyPicked} onChange={(e) => setOnlyPicked(e.target.checked)} />
             Chosen only
           </label>
-          <span className="ml-auto font-body text-13px text-ink">{d.picked.size} chosen</span>
+          <span className="ml-auto font-sans text-13px text-ink">{d.picked.size} chosen</span>
         </div>
 
-        <div className="flex items-center gap-3 border-b border-sand px-3 py-2">
-          <label className="flex items-center gap-2 font-body text-11px uppercase text-text-mid">
+        <div className="flex items-center gap-3 border-b border-sand/70 px-4 py-2">
+          <label className="flex items-center gap-2 font-sans text-xs text-text-mid">
             <input
               type="checkbox"
               checked={allVisiblePicked}
@@ -486,12 +511,12 @@ function SaleEditor({
           </label>
         </div>
 
-        <ul className="max-h-[60vh] divide-y divide-sand overflow-y-auto">
+        <ul className="max-h-[60vh] divide-y divide-sand/60 overflow-y-auto">
           {visible.map((p) => {
             const pct = d.picked.get(p.id);
             const picked = pct !== undefined;
             return (
-              <li key={p.id} className={`flex items-center gap-3 px-3 py-2 ${picked ? "bg-[#f7f5ef]" : ""}`}>
+              <li key={p.id} className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${picked ? "bg-gold/10" : ""}`}>
                 <input
                   type="checkbox"
                   checked={picked}
@@ -505,19 +530,19 @@ function SaleEditor({
                 />
                 {p.image ? (
                   // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail
-                  <img src={p.image} alt="" className="h-12 w-10 shrink-0 object-cover" />
+                  <img src={p.image} alt="" className="h-12 w-10 shrink-0 rounded-lg object-cover" />
                 ) : (
-                  <div className="h-12 w-10 shrink-0 bg-bg-page" />
+                  <div className="h-12 w-10 shrink-0 rounded-lg bg-ivory" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-body text-sm text-ink">{p.name}</p>
-                  <p className="font-body text-xs text-text-light">
+                  <p className="truncate font-sans text-sm text-ink">{p.name}</p>
+                  <p className="font-sans text-xs text-text-light">
                     {p.category}
                     {!p.isPublished ? " · hidden from shop" : ""}
                     {p.isOnSale && !picked ? " · already marked on sale" : ""}
                   </p>
                 </div>
-                <div className="text-right font-body text-13px">
+                <div className="text-right font-sans text-13px">
                   {picked ? (
                     <>
                       <span className="text-text-light line-through">{naira(p.minPriceNGN)}</span>{" "}
@@ -540,9 +565,9 @@ function SaleEditor({
                           const v = Number(e.target.value);
                           setPicked((m) => m.set(p.id, v));
                         }}
-                        className="w-16 border border-sand px-2 py-1 text-right text-sm"
+                        className="w-16 rounded-full border border-sand bg-bg-card px-2 py-1 text-right text-sm text-ink"
                       />
-                      <span className="font-body text-xs text-text-mid">%</span>
+                      <span className="font-sans text-xs text-text-mid">%</span>
                     </>
                   ) : null}
                 </div>
@@ -550,25 +575,25 @@ function SaleEditor({
             );
           })}
           {visible.length === 0 ? (
-            <li className="p-6 text-center font-body text-sm text-text-mid">No products match.</li>
+            <li className="p-6 text-center font-sans text-sm text-text-mid">No products match.</li>
           ) : null}
         </ul>
       </div>
 
-      <p className="font-body text-xs text-text-light">
+      <p className="font-sans text-xs text-text-light">
         Prices shown are each product&apos;s lowest size. Every size gets the same % off. While a product is in a
         sale, its sale prices in the product form belong to the sale and are put back when it ends.
       </p>
 
-      <div className="flex justify-end gap-2 border-t border-sand pt-4">
-        <button type="button" onClick={onCancel} className="border border-sand px-6 py-2 text-xs uppercase">
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className={calmBtnSecondary}>
           Cancel
         </button>
         <button
           type="button"
           disabled={saving}
           onClick={() => void save()}
-          className="bg-[#37392d] px-6 py-2 text-xs uppercase text-white disabled:opacity-50"
+          className={`${calmBtnPrimary} disabled:opacity-50`}
         >
           {saving ? "Saving…" : "Save sale"}
         </button>

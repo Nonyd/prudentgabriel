@@ -2,15 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import Image from "next/image";
 import toast from "react-hot-toast";
-import { Button } from "@/components/ui/Button";
 import { InvoicesQuotationsNav } from "@/components/admin/InvoicesQuotationsNav";
 import { formatInvoiceCurrency } from "@/lib/invoice";
 import { formatDepositLabel, depositAmountFromPercent, clampDepositPercent } from "@/lib/invoice-deposit";
 import { adminReceiptSrc } from "@/lib/media/admin-receipt-src";
 import type { InvoiceCurrency } from "@/types/invoice";
+import {
+  CalmPageHeader,
+  calmBtnPrimary,
+  calmBtnSecondary,
+  calmBtnSmall,
+  calmCard,
+  calmInput,
+  calmLabel,
+} from "@/components/admin/calm/CalmKit";
 
 type LineItem = {
   description: string;
@@ -388,32 +395,24 @@ export function QuotationFormClient({
     : null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link
-          href="/admin/quotations"
-          className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light hover:text-nut"
-        >
-          ← Back to quotations
-        </Link>
-        <InvoicesQuotationsNav />
-        <h1 className="mt-2 font-display text-2xl text-ink">
-          {editing ? `Edit ${editing.quoteRef}` : editQuotationId ? "Edit quotation" : "New Quotation"}
-        </h1>
-        {editing ? (
-          <p className="mt-1 font-sans text-sm text-text-mid">
-            {editing.version > 1
+    <div className="space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/quotations", label: "Quotations" }}
+        title={editing ? `Edit ${editing.quoteRef}` : editQuotationId ? "Edit quotation" : "New quotation"}
+        sub={
+          editing
+            ? editing.version > 1
               ? "A new version. When you send it, it replaces the earlier one and the client approves this one."
-              : "An unsent draft."}
-          </p>
-        ) : quoteTitle ? (
-          <p className="mt-1 font-sans text-sm text-text-mid">{quoteTitle}</p>
-        ) : null}
-      </div>
+              : "An unsent draft. Totals update as you type."
+            : (quoteTitle ?? "Totals update as you type.")
+        }
+      >
+        <InvoicesQuotationsNav />
+      </CalmPageHeader>
 
       {editing && editing.changeRequests.length > 0 ? (
-        <section className="card-surface p-5">
-          <h2 className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light">
+        <section className={`${calmCard} calm-now p-5`}>
+          <h2 className={calmLabel}>
             What the client asked to change
           </h2>
           <ul className="mt-3 space-y-3">
@@ -430,11 +429,12 @@ export function QuotationFormClient({
         </section>
       ) : null}
 
-      <div className="card-surface space-y-6 p-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-5">
         {!initialConsultationId && !editQuotationId ? (
-          <section className="border-b border-sand pb-6">
-            <h2 className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light">
-              Link consultation (optional)
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>
+              Link a consultation (optional)
             </h2>
             <div className="mt-3 flex flex-wrap gap-2">
               <input
@@ -444,25 +444,25 @@ export function QuotationFormClient({
                   setSearchNotFound(false);
                 }}
                 placeholder="e.g. DEMO-CB-004"
-                className="min-w-[12rem] flex-1 rounded border border-sand px-3 py-2 font-sans text-sm"
+                className={`${calmInput} min-w-[12rem] flex-1`}
               />
-              <Button
+              <button
                 type="button"
-                variant="secondary"
-                size="sm"
-                loading={searchingConsultation}
+                className={calmBtnSecondary}
+                disabled={searchingConsultation}
+                aria-busy={searchingConsultation || undefined}
                 onClick={() => void searchConsultation()}
               >
-                Search
-              </Button>
+                {searchingConsultation ? "Searching…" : "Search"}
+              </button>
             </div>
             {searchNotFound ? (
               <p className="mt-2 font-sans text-sm text-danger">No consultation found with that reference.</p>
             ) : null}
             {searchResult ? (
-              <div className="mt-3 rounded border border-sand/80 bg-ivory p-4">
+              <div className="mt-3 rounded-2xl border border-sand/80 bg-ivory p-4">
                 <p className="font-sans text-sm text-ink">
-                  ✓ Found: {searchResult.clientName} — {searchResult.sessionType}
+                  Found: {searchResult.clientName} · {searchResult.sessionType}
                 </p>
                 {searchResult.completedAt ? (
                   <p className="mt-1 font-sans text-xs text-text-mid">
@@ -482,7 +482,7 @@ export function QuotationFormClient({
                 <button
                   type="button"
                   onClick={linkSearchedConsultation}
-                  className="mt-3 font-sans text-xs font-semibold uppercase tracking-wide text-nut underline-offset-2 hover:underline"
+                  className={`${calmBtnSmall} mt-3`}
                 >
                   Link this consultation
                 </button>
@@ -492,18 +492,20 @@ export function QuotationFormClient({
         ) : null}
 
         {linkedConsultation ? (
-          <div className="inline-flex items-center gap-2 rounded-full bg-lightbr/15 px-3 py-1 font-sans text-10px font-semibold uppercase tracking-wide text-text-light">
+          <div className="calm-tag">
             Linked to consultation {linkedConsultation.bookingNumber}
           </div>
         ) : null}
 
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className={`${calmCard} p-5 sm:p-6`}>
+          <h2 className={`${calmLabel} mb-4`}>Client</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
           <label className="block sm:col-span-2">
             <span className="mb-1 block font-sans text-xs font-medium text-text-mid">Client name</span>
             <input
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
           </label>
           <label className="block">
@@ -512,7 +514,7 @@ export function QuotationFormClient({
               type="email"
               value={clientEmail}
               onChange={(e) => setClientEmail(e.target.value)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
           </label>
           <label className="block">
@@ -520,42 +522,42 @@ export function QuotationFormClient({
             <input
               value={clientPhone}
               onChange={(e) => setClientPhone(e.target.value)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
           </label>
-        </section>
+          </div>
 
-        <section>
-          <p className="mb-2 font-sans text-xs font-medium text-text-mid">Currency</p>
+          <p className="mb-2 mt-5 font-sans text-xs font-medium text-text-mid">Currency</p>
           <div className="flex flex-wrap gap-2">
             {(["NGN", "USD", "GBP", "EUR"] as const).map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setCurrency(c)}
-                className={`border px-4 py-2 font-body text-xs ${currency === c ? "border-[#37392d] ring-1 ring-[#37392d]" : "border-sand"}`}
+                aria-pressed={currency === c}
+                className={`calm-catalogue-filter inline-flex min-h-[40px] items-center rounded-full border px-4 font-sans text-sm ${currency === c ? "border-choc bg-choc text-cream" : "border-sand bg-bg-card text-ink hover:border-nut"}`}
               >
                 {c}
               </button>
             ))}
           </div>
           {currency === "EUR" ? (
-            <p className="mt-2 font-body text-xs text-text-mid">
+            <p className="mt-2 font-sans text-xs text-text-mid">
               Euro quotations aren&apos;t supported yet; use GBP, USD or naira. There is no locked euro rate, so a euro figure would be booked as naira.
             </p>
           ) : null}
         </section>
 
         {linkedConsultation && linkedConsultation.moodboardImages.length > 0 ? (
-          <section>
-            <h2 className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light">
-              Reference images
+          <section className={`${calmCard} p-5 sm:p-6`}>
+            <h2 className={calmLabel}>
+              Reference pictures
             </h2>
             <div className="mt-3 flex flex-wrap gap-2">
               {linkedConsultation.moodboardImages.map((url) => (
                 <div
                   key={url}
-                  className="relative h-20 w-20 overflow-hidden rounded border border-sand"
+                  className="relative h-20 w-20 overflow-hidden rounded-xl border border-sand"
                 >
                   <Image src={adminReceiptSrc(url)} alt="" fill className="object-cover" sizes="80px" unoptimized />
                 </div>
@@ -564,15 +566,14 @@ export function QuotationFormClient({
           </section>
         ) : null}
 
-        <section>
+        <section className={`${calmCard} p-5 sm:p-6`}>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light">
+            <h2 className={calmLabel}>
               Line items
             </h2>
-            <Button
+            <button
               type="button"
-              size="sm"
-              variant="secondary"
+              className={calmBtnSmall}
               onClick={() =>
                 setLineItems((rows) => [
                   ...rows,
@@ -580,31 +581,34 @@ export function QuotationFormClient({
                 ])
               }
             >
-              Add row
-            </Button>
+              Add a line
+            </button>
           </div>
           <div className="space-y-3">
             {lineItems.map((row, index) => (
-              <div key={index} className="grid gap-2 rounded border border-sand/60 p-3 sm:grid-cols-12">
+              <div key={index} className="calm-catalogue-row grid gap-2 rounded-2xl border border-sand/60 p-3 sm:grid-cols-12">
                 <input
-                  placeholder="Description"
+                  aria-label="Item"
+                  placeholder="Item"
                   value={row.description}
                   onChange={(e) => updateLine(index, { description: e.target.value })}
-                  className="sm:col-span-5 rounded border border-sand px-2 py-2 font-sans text-sm"
+                  className="sm:col-span-5 rounded-xl border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
                 />
                 <input
                   type="number"
                   min={1}
+                  aria-label="Quantity"
                   value={row.quantity}
                   onChange={(e) => updateLine(index, { quantity: Number(e.target.value) || 0 })}
-                  className="sm:col-span-2 rounded border border-sand px-2 py-2 font-sans text-sm"
+                  className="sm:col-span-2 rounded-xl border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
                 />
                 <input
                   type="number"
                   min={0}
+                  aria-label="Price"
                   value={row.unitPrice}
                   onChange={(e) => updateLine(index, { unitPrice: Number(e.target.value) || 0 })}
-                  className="sm:col-span-2 rounded border border-sand px-2 py-2 font-sans text-sm"
+                  className="sm:col-span-2 rounded-xl border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
                 />
                 <div className="sm:col-span-2 flex items-center font-sans text-sm text-text-mid">
                   {formatInvoiceCurrency(row.total, currency)}
@@ -612,7 +616,7 @@ export function QuotationFormClient({
                 <button
                   type="button"
                   onClick={() => setLineItems((rows) => rows.filter((_, i) => i !== index))}
-                  className="sm:col-span-1 font-sans text-xs text-danger"
+                  className="sm:col-span-1 rounded-full font-sans text-xs text-wine hover:underline disabled:opacity-40"
                   disabled={lineItems.length === 1}
                 >
                   Remove
@@ -622,7 +626,9 @@ export function QuotationFormClient({
           </div>
         </section>
 
-        <section className="grid gap-4 sm:grid-cols-3">
+        <section className={`${calmCard} p-5 sm:p-6`}>
+          <h2 className={`${calmLabel} mb-4`}>Terms</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
           <label className="block">
             <span className="mb-1 block font-sans text-xs font-medium text-text-mid">Tax ({currency})</span>
             <input
@@ -630,7 +636,7 @@ export function QuotationFormClient({
               min={0}
               value={tax}
               onChange={(e) => setTax(Number(e.target.value) || 0)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
           </label>
           <label className="block">
@@ -640,7 +646,7 @@ export function QuotationFormClient({
               min={0}
               value={discount}
               onChange={(e) => setDiscount(Number(e.target.value) || 0)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
           </label>
           <label className="block">
@@ -649,7 +655,7 @@ export function QuotationFormClient({
               type="date"
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
           </label>
           <label className="block">
@@ -658,7 +664,7 @@ export function QuotationFormClient({
               type="date"
               value={expectedDeliveryDate}
               onChange={(e) => setExpectedDeliveryDate(e.target.value)}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
           </label>
           <label className="block">
@@ -669,7 +675,7 @@ export function QuotationFormClient({
               max={100}
               value={depositPercent}
               onChange={(e) => setDepositPercent(clampDepositPercent(Number(e.target.value)))}
-              className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+              className={calmInput}
             />
             <span className="mt-1 block font-sans text-xs text-olive">
               {formatDepositLabel(
@@ -679,39 +685,78 @@ export function QuotationFormClient({
               {` · default ${defaultDepositPercent}%`}
             </span>
           </label>
-        </section>
+          </div>
 
-        <label className="block">
+        <label className="mt-4 block">
           <span className="mb-1 block font-sans text-xs font-medium text-text-mid">Notes to client</span>
           <textarea
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+            className={calmInput}
           />
         </label>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-sand pt-4">
-          <div className="font-sans text-sm text-text-mid">
-            Subtotal {formatInvoiceCurrency(subtotal, currency)} · Total{" "}
-            <span className="font-semibold text-choc">{formatInvoiceCurrency(total, currency)}</span>
-            <span className="block text-xs">
-              Deposit{" "}
-              {formatDepositLabel(
-                depositPercent,
-                formatInvoiceCurrency(depositAmountFromPercent(total, depositPercent), currency),
-              )}
-            </span>
+        </section>
+      </div>
+
+      <aside className="lg:sticky lg:top-24 lg:self-start">
+        <section className={`${calmCard} p-5`}>
+          <h2 className="font-display text-[22px] font-semibold text-ink">Total</h2>
+          <dl className="mt-3 space-y-2 font-sans text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-text-mid">Subtotal</dt>
+              <dd className="tabular-nums text-ink">{formatInvoiceCurrency(subtotal, currency)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-text-mid">Discount</dt>
+              <dd className="tabular-nums text-ink">{discount ? `−${formatInvoiceCurrency(discount, currency)}` : "—"}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-text-mid">Tax</dt>
+              <dd className="tabular-nums text-ink">{tax ? formatInvoiceCurrency(tax, currency) : "—"}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-t border-sand pt-3">
+              <dt className="font-semibold text-ink">Total</dt>
+              <dd className="font-display text-[26px] font-semibold leading-none tabular-nums text-ink">
+                {formatInvoiceCurrency(total, currency)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-text-mid">Deposit</dt>
+              <dd className="text-right text-ink">
+                {formatDepositLabel(
+                  depositPercent,
+                  formatInvoiceCurrency(depositAmountFromPercent(total, depositPercent), currency),
+                )}
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              className={calmBtnPrimary}
+              disabled={saving}
+              aria-busy={saving || undefined}
+              onClick={() => void handleSubmit(true)}
+            >
+              {editing && editing.version > 1 ? "Send new version to client" : "Send to client"}
+            </button>
+            <button
+              type="button"
+              className={calmBtnSecondary}
+              disabled={saving}
+              aria-busy={saving || undefined}
+              onClick={() => void handleSubmit(false)}
+            >
+              {editing ? "Save changes" : "Save draft"}
+            </button>
           </div>
-          <div className="flex gap-2">
-            <Button variant="ghost" loading={saving} onClick={() => void handleSubmit(false)}>
-              {editing ? "Save changes" : "Save Draft"}
-            </Button>
-            <Button loading={saving} onClick={() => void handleSubmit(true)}>
-              {editing && editing.version > 1 ? "Send new version to client" : "Send to Client"}
-            </Button>
-          </div>
-        </div>
+          <p className="mt-4 rounded-xl bg-ivory px-3 py-2.5 font-sans text-xs text-text-mid">
+            She can approve it from the link in her email.
+          </p>
+        </section>
+      </aside>
       </div>
     </div>
   );

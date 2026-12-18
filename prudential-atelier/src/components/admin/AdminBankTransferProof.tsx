@@ -93,37 +93,37 @@ export function AdminBankTransferProof({
   }
 
   return (
-    <section className="rounded-sm border-2 border-[#C45E0A]/40 bg-warning-soft p-6">
-      <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-warning">
+    <section className="calm-ops-card calm-now" data-accent="gold">
+      <p className="calm-ops-label">
         Bank transfer
       </p>
-      <h2 className="mt-1 font-display text-2xl text-choc">Proof of payment</h2>
+      <h2 className="calm-ops-h2 mt-1">Proof of payment</h2>
       <p className="mt-2 font-body text-base leading-6 text-charcoal">
         Expected {amountLabel} for {orderNumber}. Open the receipt, check it against the bank, then approve or
         reject.
       </p>
 
       {pending && !receiptUrl ? (
-        <p className="mt-4 border border-border bg-white px-4 py-3 font-body text-base text-warning">
+        <p className="mt-4 rounded-2xl border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-warning">
           The customer has not uploaded a receipt yet. This order stays unpaid until they do.
         </p>
       ) : null}
 
       {failed ? (
-        <p className="mt-4 border border-error/30 bg-white px-4 py-3 font-body text-base text-error">
+        <p className="mt-4 rounded-2xl border border-error/30 bg-bg-card px-4 py-3 font-sans text-sm text-error">
           This receipt was rejected. The customer needs to pay again or upload a new proof.
         </p>
       ) : null}
 
       {paid ? (
-        <p className="mt-4 border border-[#1B5E20]/20 bg-white px-4 py-3 font-body text-base text-success">
+        <p className="mt-4 rounded-2xl border border-success/20 bg-bg-card px-4 py-3 font-sans text-sm text-success">
           Payment is approved. Keep the receipt on file below.
         </p>
       ) : null}
 
       {receiptUrl ? (
         <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_240px]">
-          <div className="overflow-hidden rounded-sm border border-sand bg-white">
+          <div className="overflow-hidden rounded-2xl border border-sand bg-white">
             {isPdfUrl(proofSrc) ? (
               <iframe title="Payment receipt" src={proofSrc} className="h-[420px] w-full" />
             ) : (
@@ -149,7 +149,8 @@ export function AdminBankTransferProof({
               href={proofSrc}
               target="_blank"
               rel="noreferrer"
-              className="inline-block font-sans text-sm uppercase tracking-wider text-choc underline underline-offset-4"
+              className="calm-ops-btn w-full"
+              data-variant="ghost"
             >
               Open receipt in a new tab
             </a>
@@ -163,7 +164,7 @@ export function AdminBankTransferProof({
                     value={arrived}
                     onChange={(e) => setArrived(e.target.value)}
                     placeholder={String(Math.round(amountNGN))}
-                    className="mt-1 w-full border border-sand bg-white px-3 py-2.5 font-body text-base text-choc"
+                    className="calm-ops-field mt-1 w-full"
                   />
                 </label>
                 <p className="font-body text-sm text-charcoal-mid">
@@ -173,7 +174,8 @@ export function AdminBankTransferProof({
                   type="button"
                   disabled={busy}
                   onClick={() => void confirm()}
-                  className="w-full bg-[#1B5E20] px-4 py-3 font-sans text-sm uppercase tracking-wider text-white disabled:opacity-50"
+                  className="calm-ops-btn w-full"
+                  data-variant="ok"
                 >
                   {busy ? "Saving…" : "Approve payment"}
                 </button>
@@ -181,7 +183,8 @@ export function AdminBankTransferProof({
                   type="button"
                   disabled={busy}
                   onClick={() => setRejectOpen(true)}
-                  className="w-full border border-error/30 px-4 py-3 font-sans text-sm uppercase tracking-wider text-error disabled:opacity-50"
+                  className="calm-ops-btn w-full"
+                  data-variant="danger"
                 >
                   Reject receipt
                 </button>
@@ -198,7 +201,7 @@ export function AdminBankTransferProof({
           role="dialog"
           aria-modal
         >
-          <div className="relative max-h-[90vh] max-w-4xl glass-opaque p-3" onClick={(e) => e.stopPropagation()}>
+          <div className="relative max-h-[90vh] max-w-4xl rounded-2xl bg-white p-3" onClick={(e) => e.stopPropagation()}>
             <Image
               src={proofSrc}
               alt="Payment receipt"
@@ -209,7 +212,9 @@ export function AdminBankTransferProof({
             />
             <button
               type="button"
-              className="absolute right-2 top-2 bg-white px-3 py-2 text-sm uppercase"
+              className="calm-ops-btn absolute right-3 top-3"
+              data-variant="ghost"
+              data-size="sm"
               onClick={() => setLightbox(false)}
             >
               Close
@@ -220,9 +225,9 @@ export function AdminBankTransferProof({
 
       {rejectOpen ? (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md bg-white p-6">
-            <p className="font-display text-xl text-choc">Reject this receipt</p>
-            <p className="mt-2 font-body text-base text-charcoal-mid">
+          <div className="w-full max-w-md rounded-3xl border border-sand bg-bg-card p-6 shadow-xl">
+            <p className="calm-ops-h2">Reject this receipt</p>
+            <p className="mt-2 font-sans text-sm text-text-mid">
               The customer will be emailed this reason.
             </p>
             <textarea
@@ -230,16 +235,16 @@ export function AdminBankTransferProof({
               onChange={(e) => setReason(e.target.value)}
               rows={4}
               placeholder="Blurry image, wrong amount, name does not match…"
-              className="mt-4 w-full border border-sand p-3 font-body text-base"
+              className="mt-4 w-full rounded-2xl border border-sand bg-bg-card p-3 font-sans text-sm text-ink"
             />
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" className="px-4 py-2 text-sm uppercase" onClick={() => setRejectOpen(false)}>
+              <button type="button" className="calm-ops-btn" data-variant="ghost" onClick={() => setRejectOpen(false)}>
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={busy}
-                className="bg-red-700 px-4 py-2 text-sm uppercase text-white disabled:opacity-50"
+                className="calm-ops-btn !border-wine !bg-wine !text-white"
                 onClick={() => void reject()}
               >
                 Reject receipt

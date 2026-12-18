@@ -149,7 +149,7 @@ function InviteUserModal({
           <select
             value={jobRoleId}
             onChange={(e) => setJobRoleId(e.target.value)}
-            className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
           >
             {jobRoles.map((r) => (
               <option key={r.id} value={r.id}>
@@ -170,7 +170,7 @@ function InviteUserModal({
           <input
             value={jobTitle}
             onChange={(e) => setJobTitle(e.target.value)}
-            className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
             placeholder="e.g. Head Beader"
           />
         </div>
@@ -181,7 +181,7 @@ function InviteUserModal({
           <input
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
-            className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
             placeholder="e.g. Production"
           />
         </div>
@@ -192,7 +192,7 @@ function InviteUserModal({
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
             placeholder="Full name"
           />
         </div>
@@ -204,7 +204,7 @@ function InviteUserModal({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
             placeholder="email@example.com"
           />
         </div>
@@ -216,7 +216,7 @@ function InviteUserModal({
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+            className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
             placeholder="+234 801 234 5678"
           />
           <p className="mt-1 font-sans text-xs text-text-light">Optional. Include the country code when you can.</p>
@@ -313,7 +313,7 @@ function EditUserModal({
           </p>
           <a
             href="/admin/account-settings"
-            className="mt-3 inline-block bg-choc px-4 py-2 font-sans text-xs uppercase tracking-[0.12em] text-cream"
+            className="mt-3 inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut"
           >
             Open Account settings
           </a>
@@ -337,7 +337,7 @@ function EditUserModal({
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
             />
           </div>
           <div>
@@ -348,7 +348,7 @@ function EditUserModal({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
             />
             <p className="mt-1 font-sans text-xs text-text-light">
               Changing their email signs them out of every device.
@@ -362,7 +362,7 @@ function EditUserModal({
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
               placeholder="+234 801 234 5678"
             />
           </div>
@@ -374,7 +374,7 @@ function EditUserModal({
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as Role)}
-                className="w-full rounded-[3px] border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-nut"
+                className="w-full rounded-xl border border-sand/70 bg-bg-card px-4 py-3 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
               >
                 {INVITE_ROLES.map((r) => (
                   <option key={r} value={r}>
@@ -765,12 +765,12 @@ export function UserManagementClient({ embedded = false }: { embedded?: boolean 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search name, email, or phone…"
-          className="min-w-[220px] flex-1 rounded-[3px] border border-sand bg-bg-card px-4 py-2.5 font-sans text-sm text-text-dark outline-none focus:border-nut"
+          className="min-w-[220px] flex-1 rounded-xl border border-sand/70 bg-bg-card px-4 py-2.5 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
         />
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          className="rounded-[3px] border border-sand bg-bg-card px-4 py-2.5 font-sans text-sm text-text-dark outline-none focus:border-nut"
+          className="rounded-xl border border-sand/70 bg-bg-card px-4 py-2.5 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
         >
           <option value="all">All roles</option>
           {MANAGED_STAFF_ROLES.map((r) => (
@@ -782,7 +782,7 @@ export function UserManagementClient({ embedded = false }: { embedded?: boolean 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-[3px] border border-sand bg-bg-card px-4 py-2.5 font-sans text-sm text-text-dark outline-none focus:border-nut"
+          className="rounded-xl border border-sand/70 bg-bg-card px-4 py-2.5 font-sans text-sm text-text-dark outline-none focus:border-lightbr focus-visible:ring-2 focus-visible:ring-gold/40"
         >
           <option value="all">All statuses</option>
           <option value="active">Active</option>

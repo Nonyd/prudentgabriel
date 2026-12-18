@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
+import { avatarTone, getInitials } from "@/lib/utils";
 import { getFabricPromiseHours } from "@/lib/fabric-promise";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -85,8 +87,8 @@ function ItemChoices({
     <dl className="space-y-1 text-sm">
       {rows.map((r) => (
         <div key={r.label} className="flex gap-2">
-          <dt className="w-14 shrink-0 text-11px uppercase tracking-wide text-text-light">{r.label}</dt>
-          <dd className="font-medium text-charcoal">{r.value}</dd>
+          <dt className="w-14 shrink-0 text-12px text-text-light">{r.label}</dt>
+          <dd className="font-medium text-ink">{r.value}</dd>
         </div>
       ))}
     </dl>
@@ -117,237 +119,299 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
   const shippingReceipt =
     order.shippingQuoteStatus === ShippingQuoteStatus.QUOTED ? await findPendingShippingReceipt(order.id) : null;
 
+  const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
+  const customerName = order.user?.name ?? order.guestName ?? "Guest";
+  const paid = order.paymentStatus === "PAID";
+  const refundDue = paid && order.status === "CANCELLED";
+  const statusTone =
+    refundDue ? "wine" : order.status === "DELIVERED" ? "done" : order.status === "CANCELLED" || order.status === "ABANDONED" ? "neutral" : "needs";
+  const payTone = paid ? "done" : order.paymentStatus === "FAILED" ? "wine" : "needs";
+  const human = (v: string) => {
+    const t = v.replace(/_/g, " ").toLowerCase();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
-      <Link href="/admin/orders" className="text-sm text-text-light hover:text-gold">
-        ← Orders
+    <div className="mx-auto max-w-6xl space-y-6">
+      <Link
+        href="/admin/orders"
+        className="inline-flex min-h-[40px] items-center gap-1 rounded-full font-sans text-sm text-text-mid hover:text-ink"
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden />
+        Orders
       </Link>
-      <div className="glass-1 glass-panel px-5 py-4">
-        <h1 className="font-display text-3xl text-wine">{order.orderNumber}</h1>
-        <p className="mt-1 text-sm text-text-light">
-          {order.paymentStatus} · {order.status} · {order.paymentGateway ?? "—"}
-          {order.fulfilmentKind !== "STOCK" ? " · Made to order" : ""}
-        </p>
-        {order.guestCustom ? (
-          <p className="mt-3 border border-border bg-warning-soft px-3 py-2 text-sm text-warning">
-            Guest custom order — call before cutting. No account, no measurement history.
+
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-display text-ink">Order {order.orderNumber}</h1>
+          <p className="calm-ops-sub">
+            {customerName} · placed{" "}
+            {order.createdAt.toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+            {order.paymentGateway ? ` · ${human(order.paymentGateway)}` : ""}
+            {order.fulfilmentKind !== "STOCK" ? " · Made to order" : ""}
           </p>
-        ) : null}
-        {order.refundRecordedAt ? (
-          <p className="mt-3 border border-olive/30 bg-olive/5 px-3 py-2 text-sm text-olive">
-            Refund recorded {order.refundRecordedAt.toLocaleString("en-GB")}
-            {order.refundRecordedByName ? ` by ${order.refundRecordedByName}` : ""}
-            {order.refundRecordedAmountNGN != null
-              ? ` — ₦${Math.round(order.refundRecordedAmountNGN).toLocaleString("en-NG")}`
-              : ""}
-            . PSP refund is still issued in the gateway dashboard.
-          </p>
-        ) : null}
-        <div className="mt-3 print:hidden">
+          <div className="mt-3 flex flex-wrap gap-2">
+            <span className="calm-chip" data-tone={statusTone}>
+              {refundDue ? "Refund required" : human(order.status)}
+            </span>
+            <span className="calm-chip" data-tone={payTone}>
+              {human(order.paymentStatus)}
+            </span>
+          </div>
+        </div>
+        <div className="print:hidden">
           <PrintGuideButton />
         </div>
-      </div>
+      </header>
 
-      <AdminBankTransferProof
-        orderId={order.id}
-        orderNumber={order.orderNumber}
-        paymentStatus={order.paymentStatus}
-        paymentGateway={order.paymentGateway}
-        receiptUrl={order.paymentReceiptUrl}
-        amountNGN={order.total}
-        currency={String(order.currency)}
-      />
-
-      <AdminOrderToolbar
-        fabricPromiseHours={await getFabricPromiseHours()}
-        order={{
-          id: order.id,
-          orderNumber: order.orderNumber,
-          status: order.status,
-          paymentStatus: order.paymentStatus,
-          adminNotes: order.adminNotes,
-          totalNGN: order.total,
-          paymentGateway: order.paymentGateway,
-          shippingMethodKind: order.shippingMethodKind,
-          fulfilmentKind: order.fulfilmentKind,
-          carrier: order.carrier,
-          balance: order.balance,
-          collectionCode: order.collectionCode,
-          fabricUnavailableAt: order.fabricUnavailableAt,
-          fabricUnavailableChoice: order.fabricUnavailableChoice,
-          fabricUnavailableByName: order.fabricUnavailableByName,
-          fabricUnavailableNote: order.fabricUnavailableNote,
-        }}
-      />
-
-      <div className="rounded-sm border border-sand bg-canvas p-6">
-        <OrderTimeline
-          status={order.status}
-          pickup={order.shippingMethodKind === "PICKUP"}
-          madeToOrder={order.fulfilmentKind === "MADE_TO_ORDER" || order.fulfilmentKind === "MIXED"}
-        />
-      </div>
-
-      {shippingReceipt?.receiptUrl ? (
-        <AdminShippingReceipt
-          paymentId={shippingReceipt.id}
-          orderNumber={order.orderNumber}
-          amountNGN={Number(shippingReceipt.amount)}
-          receiptSrc={adminReceiptSrc(shippingReceipt.receiptUrl)}
-          submittedAt={shippingReceipt.createdAt.toISOString()}
-        />
+      {order.guestCustom ? (
+        <p className="calm-ops-card font-sans text-sm text-warning" data-accent="gold">
+          Guest custom order — call before cutting. No account, no measurement history.
+        </p>
+      ) : null}
+      {order.refundRecordedAt ? (
+        <p className="calm-ops-card font-sans text-sm text-success">
+          Refund recorded {order.refundRecordedAt.toLocaleString("en-GB")}
+          {order.refundRecordedByName ? ` by ${order.refundRecordedByName}` : ""}
+          {order.refundRecordedAmountNGN != null ? ` — ${naira(order.refundRecordedAmountNGN)}` : ""}
+          . PSP refund is still issued in the gateway dashboard.
+        </p>
       ) : null}
 
-      {order.shippingQuoteStatus === ShippingQuoteStatus.QUOTE_PENDING ||
-      order.shippingQuoteStatus === ShippingQuoteStatus.QUOTED ||
-      // A ₦0 quote was closed as paid with nothing collected: let the house quote it properly.
-      (order.shippingQuoteStatus === ShippingQuoteStatus.PAID && order.shippingAmount <= 0.01) ? (
-        <ShippingQuotePanel
-          orderId={order.id}
-          currentShipping={order.shippingAmount}
-          currentCarrier={order.carrier}
-          currentNote={order.shippingQuoteNote}
-          orderStatus={order.status}
-          preferredContact={order.preferredContactMethod}
-          whatsappUrl={wa}
-          payUrl={order.shippingQuoteStatus === ShippingQuoteStatus.QUOTED ? shippingPayUrl(order.id) : null}
-          reminderCount={
-            Number((order.shippingQuoteLocked as { reminderCount?: number } | null)?.reminderCount ?? 0) || 0
-          }
-        />
-      ) : order.shippingQuoteStatus === ShippingQuoteStatus.PAID ? (
-        <div className="glass-opaque p-6">
-          <p className="font-label text-xs uppercase text-text-light">Shipping</p>
-          <p className="mt-1 font-body text-sm text-ink">
-            Paid · ₦{Math.round(order.shippingAmount).toLocaleString("en-NG")}
-            {order.carrier ? ` · ${order.carrier}` : ""}
-          </p>
-        </div>
-      ) : null}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          <AdminBankTransferProof
+            orderId={order.id}
+            orderNumber={order.orderNumber}
+            paymentStatus={order.paymentStatus}
+            paymentGateway={order.paymentGateway}
+            receiptUrl={order.paymentReceiptUrl}
+            amountNGN={order.total}
+            currency={String(order.currency)}
+          />
 
-      <OrderMeasurementsBlock items={order.items} />
+          <AdminOrderToolbar
+            fabricPromiseHours={await getFabricPromiseHours()}
+            order={{
+              id: order.id,
+              orderNumber: order.orderNumber,
+              status: order.status,
+              paymentStatus: order.paymentStatus,
+              adminNotes: order.adminNotes,
+              totalNGN: order.total,
+              paymentGateway: order.paymentGateway,
+              shippingMethodKind: order.shippingMethodKind,
+              fulfilmentKind: order.fulfilmentKind,
+              carrier: order.carrier,
+              balance: order.balance,
+              collectionCode: order.collectionCode,
+              fabricUnavailableAt: order.fabricUnavailableAt,
+              fabricUnavailableChoice: order.fabricUnavailableChoice,
+              fabricUnavailableByName: order.fabricUnavailableByName,
+              fabricUnavailableNote: order.fabricUnavailableNote,
+            }}
+          />
 
-      <div className="overflow-x-auto glass-opaque p-6">
-        <table className="w-full text-left text-sm">
-          <thead className="text-text-light">
-            <tr>
-              <th className="pb-2">Item</th>
-              <th className="pb-2">What she chose</th>
-              <th className="pb-2">Qty</th>
-              <th className="pb-2 text-right">Line</th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.items.map((it) => {
-              const img = it.product.images.find((i) => i.isPrimary) ?? it.product.images[0];
-              return (
-                <tr key={it.id} className="border-t border-sand">
-                  <td className="flex items-center gap-3 py-3">
+          <section className="calm-ops-card" aria-labelledby="order-items">
+            <h2 id="order-items" className="calm-ops-h2">
+              Items
+            </h2>
+            <ul className="mt-4 space-y-3">
+              {order.items.map((it) => {
+                const img = it.product.images.find((i) => i.isPrimary) ?? it.product.images[0];
+                return (
+                  <li
+                    key={it.id}
+                    className="flex flex-wrap items-start gap-4 rounded-2xl border border-sand/70 p-3 font-sans text-sm"
+                  >
                     {img?.url ? (
-                      <Image src={img.url} alt="" width={48} height={60} className="rounded-sm object-cover" />
+                      <Image src={img.url} alt="" width={56} height={70} className="rounded-lg object-cover" />
                     ) : null}
-                    <span className="text-charcoal">{it.product.name}</span>
-                  </td>
-                  <td className="py-3 align-top">
-                    <ItemChoices item={it} />
-                    {it.variant?.sku ? (
-                      <span className="mt-1 block text-10px uppercase tracking-wide">
-                        {buildWorkroomSku({
-                          variantSku: it.variant.sku,
-                          includeInSku: it.option?.group.includeInSku ?? Boolean(it.optionLabel),
-                          optionLabel: it.optionLabel,
-                          skuPart: it.option?.skuPart,
-                        })}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="py-3">{it.quantity}</td>
-                  <td className="py-3 text-right">₦{Math.round(it.lineTotal).toLocaleString("en-NG")}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    <div className="min-w-[180px] flex-1 space-y-2">
+                      <p className="text-base font-medium text-ink">{it.product.name}</p>
+                      <ItemChoices item={it} />
+                      {it.variant?.sku ? (
+                        <span className="calm-tag">
+                          {buildWorkroomSku({
+                            variantSku: it.variant.sku,
+                            includeInSku: it.option?.group.includeInSku ?? Boolean(it.optionLabel),
+                            optionLabel: it.optionLabel,
+                            skuPart: it.option?.skuPart,
+                          })}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="text-right">
+                      <p className="text-text-mid">
+                        Qty {it.quantity}
+                      </p>
+                      <p className="font-medium tabular-nums text-ink">{naira(it.lineTotal)}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-sm border border-sand bg-canvas p-6 text-sm text-charcoal">
-          <h2 className="font-display text-lg text-gold">Pricing</h2>
-          <p className="mt-2">Subtotal: ₦{Math.round(order.subtotal).toLocaleString("en-NG")}</p>
-          <p>Shipping: ₦{Math.round(order.shippingAmount).toLocaleString("en-NG")}</p>
-          <p>Discount: ₦{Math.round(order.discount).toLocaleString("en-NG")}</p>
-          <p>Points: ₦{Math.round(order.pointsDiscountNGN).toLocaleString("en-NG")}
-            {order.pointsUsed > 0 ? ` (${order.pointsUsed.toLocaleString()} pts` : ""}
-            {order.pointsRateLocked != null ? ` at ₦${order.pointsRateLocked}/pt)` : order.pointsUsed > 0 ? ")" : ""}
-          </p>
-          <p className="mt-2 font-display text-xl text-gold">₦{Math.round(order.total).toLocaleString("en-NG")}</p>
-          {earned && earned.amount > 0 ? (
-            <p className="mt-2 text-sm text-choc">This purchase earned {earned.amount.toLocaleString()} Prudent Points.</p>
-          ) : order.pointsUsed > 0 ? (
-            <p className="mt-2 text-sm text-choc">Paid with Prudent Points — no points earned on this order.</p>
+          <section className="calm-ops-card" aria-label="Order progress">
+            <OrderTimeline
+              status={order.status}
+              pickup={order.shippingMethodKind === "PICKUP"}
+              madeToOrder={order.fulfilmentKind === "MADE_TO_ORDER" || order.fulfilmentKind === "MIXED"}
+            />
+          </section>
+
+          {shippingReceipt?.receiptUrl ? (
+            <AdminShippingReceipt
+              paymentId={shippingReceipt.id}
+              orderNumber={order.orderNumber}
+              amountNGN={Number(shippingReceipt.amount)}
+              receiptSrc={adminReceiptSrc(shippingReceipt.receiptUrl)}
+              submittedAt={shippingReceipt.createdAt.toISOString()}
+            />
           ) : null}
-          {order.paymentRef ? <p className="mt-3 text-xs text-text-mid">Payment ref: {order.paymentRef}</p> : null}
-          {order.fxRateLocked != null ? (
-            <p className="mt-1 text-xs text-text-mid">
-              FX locked: ₦1 = ${order.fxRateLocked.toFixed(6)}
-              {order.fxRateStale ? " (stale — feed unavailable at checkout)" : ""}
-              {order.fxRateSource ? ` · ${order.fxRateSource}` : ""}
-            </p>
+
+          {order.shippingQuoteStatus === ShippingQuoteStatus.QUOTE_PENDING ||
+          order.shippingQuoteStatus === ShippingQuoteStatus.QUOTED ||
+          // A ₦0 quote was closed as paid with nothing collected: let the house quote it properly.
+          (order.shippingQuoteStatus === ShippingQuoteStatus.PAID && order.shippingAmount <= 0.01) ? (
+            <ShippingQuotePanel
+              orderId={order.id}
+              currentShipping={order.shippingAmount}
+              currentCarrier={order.carrier}
+              currentNote={order.shippingQuoteNote}
+              orderStatus={order.status}
+              preferredContact={order.preferredContactMethod}
+              whatsappUrl={wa}
+              payUrl={order.shippingQuoteStatus === ShippingQuoteStatus.QUOTED ? shippingPayUrl(order.id) : null}
+              reminderCount={
+                Number((order.shippingQuoteLocked as { reminderCount?: number } | null)?.reminderCount ?? 0) || 0
+              }
+            />
           ) : null}
-          {order.collectionCode ? <p className="mt-1 text-xs text-text-mid">Collection code: {order.collectionCode}</p> : null}
-          {order.balance > 0.01 ? (
-            <p className="mt-2 text-xs text-warning">Balance owing ₦{Math.round(order.balance).toLocaleString("en-NG")}</p>
-          ) : null}
+
+          <OrderMeasurementsBlock items={order.items} />
         </div>
-        <div className="rounded-sm border border-sand bg-canvas p-6 text-sm text-charcoal">
-          <h2 className="font-display text-lg text-gold">Customer</h2>
-          {order.user ? (
-            <>
-              <p className="mt-2">{order.user.name}</p>
-              <p>{order.user.email}</p>
-              <p>{order.user.phone}</p>
-              {order.preferredContactMethod ? (
-                <p className="mt-1 text-xs text-text-mid">Reach via {order.preferredContactMethod.toLowerCase()}</p>
+
+        <aside className="min-w-0 space-y-6">
+          <section className="calm-ops-card font-sans text-sm text-ink" aria-labelledby="order-payment">
+            <h2 id="order-payment" className="calm-ops-h2">
+              Payment
+            </h2>
+            <dl className="mt-4 space-y-2">
+              <div className="flex justify-between gap-3">
+                <dt className="text-text-mid">Subtotal</dt>
+                <dd className="tabular-nums">{naira(order.subtotal)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-text-mid">Shipping</dt>
+                <dd className="tabular-nums">
+                  {naira(order.shippingAmount)}
+                  {order.shippingQuoteStatus === ShippingQuoteStatus.PAID ? " · paid" : ""}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-text-mid">Discount</dt>
+                <dd className="tabular-nums">{naira(order.discount)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-text-mid">Points</dt>
+                <dd className="text-right tabular-nums">
+                  {naira(order.pointsDiscountNGN)}
+                  {order.pointsUsed > 0 ? ` (${order.pointsUsed.toLocaleString()} pts` : ""}
+                  {order.pointsRateLocked != null ? ` at ₦${order.pointsRateLocked}/pt)` : order.pointsUsed > 0 ? ")" : ""}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-sand/70 pt-3">
+                <dt className="font-medium">Total</dt>
+                <dd className="font-display text-28px font-semibold tabular-nums text-ink">{naira(order.total)}</dd>
+              </div>
+            </dl>
+            {order.balance > 0.01 ? (
+              <p className="mt-3">
+                <span className="calm-chip" data-tone="wine">
+                  Balance owing {naira(order.balance)}
+                </span>
+              </p>
+            ) : null}
+            {earned && earned.amount > 0 ? (
+              <p className="mt-3 text-text-mid">This purchase earned {earned.amount.toLocaleString()} Prudent Points.</p>
+            ) : order.pointsUsed > 0 ? (
+              <p className="mt-3 text-text-mid">Paid with Prudent Points — no points earned on this order.</p>
+            ) : null}
+            <div className="mt-3 space-y-1 text-xs text-text-light">
+              {order.paymentRef ? <p className="break-all">Payment ref: {order.paymentRef}</p> : null}
+              {order.fxRateLocked != null ? (
+                <p>
+                  FX locked: ₦1 = ${order.fxRateLocked.toFixed(6)}
+                  {order.fxRateStale ? " (stale — feed unavailable at checkout)" : ""}
+                  {order.fxRateSource ? ` · ${order.fxRateSource}` : ""}
+                </p>
               ) : null}
+              {order.collectionCode ? <p>Collection code: {order.collectionCode}</p> : null}
+              {order.shippingQuoteStatus === ShippingQuoteStatus.PAID && order.carrier ? (
+                <p>Carrier: {order.carrier}</p>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="calm-ops-card font-sans text-sm text-ink" aria-labelledby="order-customer">
+            <h2 id="order-customer" className="calm-ops-h2">
+              Client
+            </h2>
+            <div className="mt-4 flex items-center gap-3">
+              <span className="calm-avatar" data-tone={avatarTone(customerName)} aria-hidden>
+                {getInitials(customerName) || "G"}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-base font-medium">{order.user ? order.user.name : "Guest"}</p>
+                <p className="truncate text-text-mid">{order.user ? order.user.email : order.guestEmail}</p>
+                {order.user?.phone || order.guestPhone ? (
+                  <p className="text-text-mid">{order.user ? order.user.phone : order.guestPhone}</p>
+                ) : null}
+              </div>
+            </div>
+            {order.preferredContactMethod ? (
+              <p className="mt-3 text-xs text-text-light">Reach via {order.preferredContactMethod.toLowerCase()}</p>
+            ) : null}
+            <div className="mt-4 flex flex-wrap gap-2">
               {wa ? (
-                <a href={wa} target="_blank" rel="noreferrer" className="mt-2 inline-block text-gold hover:underline">
+                <a href={wa} target="_blank" rel="noreferrer" className="calm-ops-btn" data-variant="ghost" data-size="sm">
                   WhatsApp about this order
                 </a>
               ) : null}
-              <Link href={`/admin/customers/${order.user.id}`} className="mt-2 block text-gold hover:underline">
-                View customer
-              </Link>
-            </>
-          ) : (
-            <>
-              <p className="mt-2">Guest · {order.guestEmail}</p>
-              {order.guestPhone ? <p>{order.guestPhone}</p> : null}
-              {order.preferredContactMethod ? (
-                <p className="mt-1 text-xs text-text-mid">Reach via {order.preferredContactMethod.toLowerCase()}</p>
+              {order.user ? (
+                <Link
+                  href={`/admin/customers/${order.user.id}`}
+                  className="calm-ops-btn"
+                  data-variant="ghost"
+                  data-size="sm"
+                >
+                  View customer
+                </Link>
               ) : null}
-              {wa ? (
-                <a href={wa} target="_blank" rel="noreferrer" className="mt-2 inline-block text-gold hover:underline">
-                  WhatsApp about this order
-                </a>
-              ) : null}
-            </>
-          )}
-        </div>
+            </div>
+          </section>
+
+          {snap ? (
+            <section className="calm-ops-card font-sans text-sm text-ink" aria-labelledby="order-address">
+              <h2 id="order-address" className="calm-ops-h2">
+                Deliver to
+              </h2>
+              <pre className="mt-3 whitespace-pre-wrap font-sans text-sm leading-6 text-ink">{formatAddress(snap)}</pre>
+            </section>
+          ) : null}
+
+          {order.isGift ? (
+            <section className="calm-ops-card font-sans text-sm text-ink" data-accent="gold" aria-labelledby="order-gift">
+              <h2 id="order-gift" className="calm-ops-h2">
+                Gift
+              </h2>
+              <p className="mt-2">{order.giftMessage?.trim() || "This order is marked as a gift."}</p>
+            </section>
+          ) : null}
+        </aside>
       </div>
-
-      {order.isGift ? (
-        <div className="rounded-sm border border-sand bg-canvas p-6 text-sm text-charcoal">
-          <h2 className="font-display text-lg text-gold">Gift</h2>
-          <p className="mt-2">{order.giftMessage?.trim() || "This order is marked as a gift."}</p>
-        </div>
-      ) : null}
-
-      {snap && (
-        <div className="rounded-sm border border-sand bg-canvas p-6 text-sm text-charcoal">
-          <h2 className="font-display text-lg text-gold">Address</h2>
-          <pre className="mt-2 whitespace-pre-wrap font-body text-base leading-7 text-charcoal">{formatAddress(snap)}</pre>
-        </div>
-      )}
     </div>
   );
 }

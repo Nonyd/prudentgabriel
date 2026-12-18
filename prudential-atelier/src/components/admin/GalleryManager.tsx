@@ -152,7 +152,7 @@ function PieceStatus({
   const flag = "inline-block border px-1.5 py-0.5 text-10px uppercase tracking-[0.08em]";
   const needs = "border-warning/40 bg-warning-soft text-warning";
   return (
-    <div className="flex flex-wrap gap-1 font-body" data-piece-status>
+    <div className="flex flex-wrap gap-1 font-sans" data-piece-status>
       <span className={cn(flag, "border-sand text-text-mid")}>#{position}</span>
       {frameOf ? (
         <span className={cn(flag, "border-sand normal-case tracking-normal text-text-mid")}>Photo of {frameOf}</span>
@@ -198,13 +198,13 @@ function PriceGuideFields({
   const preview = priceGuideText({ priceFloorNGN: nairaOrNull(floor), priceCeilingNGN: nairaOrNull(ceiling) });
   return (
     <>
-      <p className="mt-6 font-body text-11px uppercase text-text-mid">Price guide (display only)</p>
-      <p className="mt-1 font-body text-xs text-text-mid">
+      <p className="mt-6 font-sans text-11px uppercase text-text-mid">Price guide (display only)</p>
+      <p className="mt-1 font-sans text-xs text-text-mid">
         Shown beside the photograph as a reference, never charged. A floor alone is recommended; add a ceiling only if
         you want a range.
       </p>
       <div className="mt-2 grid grid-cols-2 gap-3">
-        <label className="font-body text-11px uppercase text-text-mid">
+        <label className="font-sans text-11px uppercase text-text-mid">
           From (₦)
           <input
             inputMode="numeric"
@@ -214,7 +214,7 @@ function PriceGuideFields({
             placeholder="3,000,000"
           />
         </label>
-        <label className="font-body text-11px uppercase text-text-mid">
+        <label className="font-sans text-11px uppercase text-text-mid">
           Up to (₦, optional)
           <input
             inputMode="numeric"
@@ -224,7 +224,7 @@ function PriceGuideFields({
           />
         </label>
       </div>
-      {preview ? <p className="mt-2 font-body text-xs italic text-text-mid">Shows as: {preview}</p> : null}
+      {preview ? <p className="mt-2 font-sans text-xs italic text-text-mid">Shows as: {preview}</p> : null}
     </>
   );
 }
@@ -511,17 +511,20 @@ export function GalleryManager() {
   const truncated = total > items.length;
 
   return (
-    <div className="mt-8 space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex gap-1 border-b border-sand">
+        <div className="calm-tabs flex gap-1 overflow-x-auto" role="tablist" aria-label="Gallery">
           {(["ATELIER", "BRIDAL", "KIDS"] as const).map((c) => (
             <button
               key={c}
               type="button"
+              role="tab"
+              aria-selected={tab === c}
+              aria-current={tab === c ? "true" : undefined}
               onClick={() => setTab(c)}
               className={cn(
-                "px-4 py-2 font-body text-xs font-medium uppercase tracking-wide",
-                tab === c ? "border-b-2 border-[#37392d] text-ink" : "text-charcoal-mid",
+                "calm-tab inline-flex min-h-[40px] items-center rounded-full px-4 font-sans text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+                tab === c ? "bg-choc text-ivory" : "text-text-mid",
               )}
             >
               {CATEGORY_LABEL[c]}
@@ -529,7 +532,7 @@ export function GalleryManager() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-body text-xs text-text-mid">
+          <span className="font-sans text-xs text-text-mid">
             {photoCount} {photoCount === 1 ? "look" : "looks"}
             {videoCount > 0 ? ` · ${videoCount} ${videoCount === 1 ? "film" : "films"}` : ""}
             {hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ""}
@@ -551,8 +554,8 @@ export function GalleryManager() {
               });
             }}
             className={cn(
-              "border px-3 py-2 font-body text-11px uppercase tracking-wide",
-              reorder ? "border-[#37392d] bg-[#37392d] text-white" : "border-sand text-charcoal",
+"inline-flex min-h-[40px] items-center rounded-full border px-4 font-sans text-sm transition-colors duration-200",
+              reorder ? "border-choc bg-choc text-ivory" : "border-sand/70 bg-bg-card text-choc hover:border-lightbr",
             )}
           >
             {savingOrder ? "Saving…" : "Reorder"}
@@ -568,8 +571,8 @@ export function GalleryManager() {
               });
             }}
             className={cn(
-              "border px-3 py-2 font-body text-11px uppercase tracking-wide",
-              selectMode ? "border-[#37392d] bg-[#37392d] text-white" : "border-sand text-charcoal",
+"inline-flex min-h-[40px] items-center rounded-full border px-4 font-sans text-sm transition-colors duration-200",
+              selectMode ? "border-choc bg-choc text-ivory" : "border-sand/70 bg-bg-card text-choc hover:border-lightbr",
             )}
           >
             Select
@@ -581,7 +584,7 @@ export function GalleryManager() {
                 if (allVisibleSelected) setSelectedIds([]);
                 else setSelectedIds(visible.map((item) => item.id));
               }}
-              className="border border-sand px-3 py-2 font-body text-11px uppercase tracking-wide text-charcoal"
+              className="inline-flex min-h-[40px] items-center rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink hover:border-lightbr"
             >
               {allVisibleSelected ? "Deselect all" : "Select all"}
             </button>
@@ -592,28 +595,28 @@ export function GalleryManager() {
                 <button
                   type="button"
                   disabled={bulkDeleting}
-                  className="border border-red-800 bg-red-800 px-3 py-2 font-body text-11px uppercase tracking-wide text-white disabled:opacity-50"
+                  className="inline-flex min-h-[40px] items-center rounded-full bg-wine px-4 font-sans text-sm text-ivory disabled:opacity-50"
                 >
                   {bulkDeleting ? "Deleting…" : `Delete (${selectedIds.length})`}
                 </button>
               </AlertDialog.Trigger>
               <AlertDialog.Portal>
                 <AlertDialog.Overlay className="fixed inset-0 z-[100] bg-black/40" />
-                <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[101] w-[min(90vw,400px)] -translate-x-1/2 -translate-y-1/2 glass-3 glass-panel p-6">
-                  <AlertDialog.Title className="font-body text-sm font-medium">
+                <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[101] w-[min(90vw,400px)] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-bg-card p-6 shadow-xl">
+                  <AlertDialog.Title className="font-display text-2xl font-semibold text-choc">
                     Delete {selectedIds.length} {selectedIds.length === 1 ? "item" : "items"}?
                   </AlertDialog.Title>
-                  <p className="mt-2 font-body text-xs text-text-mid">This cannot be undone.</p>
+                  <p className="mt-2 font-sans text-xs text-text-mid">This cannot be undone.</p>
                   <div className="mt-6 flex justify-end gap-2">
                     <AlertDialog.Cancel asChild>
-                      <button type="button" className="border border-sand px-4 py-2 text-xs uppercase">
+                      <button type="button" className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink">
                         Cancel
                       </button>
                     </AlertDialog.Cancel>
                     <AlertDialog.Action asChild>
                       <button
                         type="button"
-                        className="bg-red-700 px-4 py-2 text-xs uppercase text-white"
+                        className="inline-flex min-h-[40px] items-center rounded-full bg-wine px-4 font-sans text-sm text-ivory"
                         onClick={() => void removeSelected()}
                       >
                         Delete all
@@ -627,7 +630,7 @@ export function GalleryManager() {
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="bg-[#37392d] px-4 py-2 font-body text-11px font-medium uppercase tracking-wide text-white"
+            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut"
           >
             + Upload
           </button>
@@ -658,8 +661,8 @@ export function GalleryManager() {
               if (id !== "all") setReorder(false);
             }}
             className={cn(
-              "border px-3 py-1.5 font-body text-11px uppercase tracking-wide",
-              filter === id ? "border-[#37392d] bg-[#37392d] text-white" : "border-sand text-charcoal",
+"inline-flex min-h-[40px] items-center rounded-full border px-4 font-sans text-sm transition-colors duration-200",
+              filter === id ? "border-choc bg-choc text-ivory" : "border-sand/70 bg-bg-card text-choc hover:border-lightbr",
             )}
           >
             {label}
@@ -673,24 +676,24 @@ export function GalleryManager() {
       </div>
 
       {reorder ? (
-        <p className="font-body text-xs text-text-mid">
+        <p className="font-sans text-xs text-text-mid">
           Drag a tile, or use the arrows, to set the public order. Films span two columns so they sit as film, not as
           postage stamps.
         </p>
       ) : filter !== "all" ? (
-        <p className="font-body text-xs text-text-mid">Show all to reorder.</p>
+        <p className="font-sans text-xs text-text-mid">Show all to reorder.</p>
       ) : null}
 
       {truncated ? (
-        <p className="font-body text-xs text-text-mid">
+        <p className="font-sans text-xs text-text-mid">
           Showing the first {items.length} of {total}. Reorder after trimming this gallery.
         </p>
       ) : null}
 
       {loading ? (
-        <p className="font-body text-sm text-text-mid">Loading gallery…</p>
+        <p className="font-sans text-sm text-text-mid">Loading gallery…</p>
       ) : visible.length === 0 ? (
-        <p className="border border-dashed border-sand px-6 py-16 text-center font-body text-sm text-text-mid">
+        <p className="rounded-2xl border border-dashed border-sand px-6 py-16 text-center font-sans text-sm text-text-mid">
           {items.length === 0
             ? "No looks in this gallery yet. Upload photographs or film."
             : "Nothing matches this filter."}
@@ -727,12 +730,12 @@ export function GalleryManager() {
                   setDropId(null);
                 }}
                 className={cn(
-                  "group flex flex-col border bg-bg-card transition-[box-shadow,opacity] duration-150",
+                  "group flex flex-col overflow-hidden rounded-2xl border bg-bg-card transition-[box-shadow,opacity,transform] duration-200 hover:shadow-[0_10px_24px_rgba(68,41,19,0.10)] motion-safe:hover:-translate-y-0.5",
                   video ? "sm:col-span-2" : "",
                   canDrag ? "cursor-grab active:cursor-grabbing" : "",
                   dragId === img.id ? "opacity-50" : "opacity-100",
                   dropId === img.id && dragId && dragId !== img.id
-                    ? "border-[#37392d] shadow-[0_0_0_1px_#37392d]"
+                    ? "border-choc shadow-[0_0_0_2px_#c9a84c]"
                     : img.isPublished
                       ? "border-sand"
                       : "border-sand border-dashed",
@@ -748,7 +751,7 @@ export function GalleryManager() {
                   {video ? (
                     <span
                       className={cn(
-                        "pointer-events-none absolute top-2 inline-flex items-center gap-1 bg-[#37392d] px-2 py-1 font-body text-10px font-medium uppercase tracking-[0.12em] text-white",
+                        "pointer-events-none absolute top-2 inline-flex items-center gap-1 rounded-full bg-choc px-2.5 py-1 font-sans text-10px font-medium uppercase tracking-[0.12em] text-ivory",
                         selectMode && !reorder ? "left-8" : "left-2",
                       )}
                     >
@@ -757,7 +760,7 @@ export function GalleryManager() {
                     </span>
                   ) : null}
                   {!img.isPublished ? (
-                    <span className="pointer-events-none absolute right-2 top-2 bg-canvas/95 px-2 py-1 font-body text-10px uppercase tracking-[0.12em] text-charcoal">
+                    <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-canvas/95 px-2.5 py-1 font-sans text-10px uppercase tracking-[0.12em] text-ink">
                       Hidden
                     </span>
                   ) : null}
@@ -769,7 +772,7 @@ export function GalleryManager() {
                     </span>
                   ) : null}
                   {reorder ? (
-                    <span className="pointer-events-none absolute bottom-2 left-2 bg-canvas/95 px-1.5 py-0.5 font-body text-10px tabular-nums text-charcoal">
+                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-canvas/95 px-2 py-0.5 font-sans text-10px tabular-nums text-ink">
                       {position}
                     </span>
                   ) : null}
@@ -786,7 +789,7 @@ export function GalleryManager() {
                           type="checkbox"
                           checked={selectedIds.includes(img.id)}
                           onChange={() => toggleImageSelected(img.id)}
-                          className="h-4 w-4 border-sand accent-[#37392d]"
+                          className="h-4 w-4 border-sand accent-[#442913]"
                           aria-label={selectedIds.includes(img.id) ? "Deselect" : "Select"}
                         />
                       </label>
@@ -794,9 +797,9 @@ export function GalleryManager() {
                   ) : null}
                 </div>
 
-                <div className="flex flex-1 flex-col gap-2 p-2.5">
+                <div className="flex flex-1 flex-col gap-2 p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 flex-1 font-body text-12px leading-snug text-ink">
+                    <p className="min-w-0 flex-1 font-sans text-12px leading-snug text-ink">
                       {mediaCaption(img)}
                       {!img.caption?.trim() && !img.alt?.trim() && !(pieceMode && img.pieceOfId) ? (
                         <span className="block text-11px text-text-light">Add a caption</span>
@@ -817,7 +820,7 @@ export function GalleryManager() {
                       duplicateOf={duplicates.has(img.id) ? (positionOf.get(duplicates.get(img.id)!) ?? null) : null}
                     />
                   ) : duplicates.has(img.id) ? (
-                    <span className="font-body text-11px text-error">
+                    <span className="font-sans text-11px text-error">
                       Same file as #{positionOf.get(duplicates.get(img.id)!)}
                     </span>
                   ) : null}
@@ -826,7 +829,7 @@ export function GalleryManager() {
                       <div className="flex gap-1">
                         <button
                           type="button"
-                          className="border border-sand p-1 text-charcoal disabled:opacity-30"
+                          className="border border-sand p-1 text-ink disabled:opacity-30"
                           onClick={() => move(img.id, -1)}
                           disabled={idx === 0 || savingOrder}
                           aria-label="Move earlier"
@@ -835,7 +838,7 @@ export function GalleryManager() {
                         </button>
                         <button
                           type="button"
-                          className="border border-sand p-1 text-charcoal disabled:opacity-30"
+                          className="border border-sand p-1 text-ink disabled:opacity-30"
                           onClick={() => move(img.id, 1)}
                           disabled={idx === visible.length - 1 || savingOrder}
                           aria-label="Move later"
@@ -849,7 +852,7 @@ export function GalleryManager() {
                     <div className="flex gap-1">
                       <button
                         type="button"
-                        className="border border-sand p-1 text-charcoal"
+                        className="border border-sand p-1 text-ink"
                         onClick={() => void togglePublished(img)}
                         aria-label={img.isPublished ? "Hide from public gallery" : "Publish"}
                       >
@@ -857,7 +860,7 @@ export function GalleryManager() {
                       </button>
                       <button
                         type="button"
-                        className="border border-sand p-1 text-charcoal"
+                        className="border border-sand p-1 text-ink"
                         onClick={() => openEdit(img)}
                         aria-label="Edit"
                       >
@@ -872,19 +875,19 @@ export function GalleryManager() {
                         <AlertDialog.Portal>
                           <AlertDialog.Overlay className="fixed inset-0 z-[100] bg-black/40" />
                           <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[101] w-[min(90vw,400px)] -translate-x-1/2 -translate-y-1/2 glass-3 glass-panel p-6">
-                            <AlertDialog.Title className="font-body text-sm font-medium">
+                            <AlertDialog.Title className="font-sans text-sm font-medium">
                               Delete {video ? "this film" : "this look"}?
                             </AlertDialog.Title>
                             <div className="mt-6 flex justify-end gap-2">
                               <AlertDialog.Cancel asChild>
-                                <button type="button" className="border border-sand px-4 py-2 text-xs uppercase">
+                                <button type="button" className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink">
                                   Cancel
                                 </button>
                               </AlertDialog.Cancel>
                               <AlertDialog.Action asChild>
                                 <button
                                   type="button"
-                                  className="bg-red-700 px-4 py-2 text-xs uppercase text-white"
+                                  className="inline-flex min-h-[40px] items-center rounded-full bg-wine px-4 font-sans text-sm text-ivory"
                                   onClick={() => void remove(img.id)}
                                 >
                                   Delete
@@ -917,11 +920,11 @@ export function GalleryManager() {
           <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/40" />
           <Dialog.Content className="fixed left-1/2 top-1/2 z-[101] max-h-[min(90vh,640px)] w-[min(90vw,520px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto glass-3 glass-panel p-6">
             <Dialog.Title className="font-display text-xl text-ink">Upload images or video</Dialog.Title>
-            <p className="mt-2 font-body text-xs text-text-mid">
+            <p className="mt-2 font-sans text-xs text-text-mid">
               Uploading to: {CATEGORY_LABEL[tab]}. Photos up to 5MB; MP4 or WebM up to 20MB.
             </p>
             <label
-              className="mt-6 flex cursor-pointer flex-col items-center justify-center border border-dashed border-sand bg-bg-page px-6 py-12 transition-colors hover:border-[#37392d]/40"
+              className="mt-6 flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-sand bg-bg-page px-6 py-12 transition-colors hover:border-choc/40"
               onDragOver={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -945,7 +948,7 @@ export function GalleryManager() {
                   e.target.value = "";
                 }}
               />
-              <span className="font-body text-sm text-charcoal">Drop files or click to select</span>
+              <span className="font-sans text-sm text-ink">Drop files or click to select</span>
             </label>
 
             {uploadInFlight && uploadJobs.length > 1 ? (
@@ -960,9 +963,9 @@ export function GalleryManager() {
             {uploadJobs.length > 0 ? (
               <ul className="mt-6 space-y-3 border-t border-sand pt-4">
                 {uploadJobs.map((job) => (
-                  <li key={job.id} className="font-body text-xs">
+                  <li key={job.id} className="font-sans text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 flex-1 truncate text-charcoal">{job.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-ink">{job.name}</span>
                       {job.status === "uploading" ? (
                         <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-ink" aria-hidden />
                       ) : null}
@@ -982,7 +985,7 @@ export function GalleryManager() {
                       <div
                         className={cn(
                           "h-full transition-[width] duration-150",
-                          job.status === "error" ? "bg-red-400" : "bg-[#37392d]",
+                          job.status === "error" ? "bg-red-400" : "bg-choc",
                         )}
                         style={{ width: `${job.status === "done" ? 100 : job.progress}%` }}
                       />
@@ -1029,7 +1032,7 @@ export function GalleryManager() {
                 )}
               </div>
             ) : null}
-            <label className="mt-4 font-body text-11px uppercase text-text-mid">Gallery</label>
+            <label className="mt-4 font-sans text-11px uppercase text-text-mid">Gallery</label>
             <select
               className="mt-1 border border-sand bg-white px-3 py-2 text-sm"
               value={editCategory}
@@ -1041,13 +1044,13 @@ export function GalleryManager() {
                 </option>
               ))}
             </select>
-            <label className="mt-4 font-body text-11px uppercase text-text-mid">Alt</label>
+            <label className="mt-4 font-sans text-11px uppercase text-text-mid">Alt</label>
             <input
               className="mt-1 border border-sand px-3 py-2 text-sm"
               value={editAlt}
               onChange={(e) => setEditAlt(e.target.value)}
             />
-            <label className="mt-4 font-body text-11px uppercase text-text-mid">
+            <label className="mt-4 font-sans text-11px uppercase text-text-mid">
               {pieceMode && !editIsFrame ? "Title (what the piece is called)" : "Caption"}
             </label>
             <textarea
@@ -1056,7 +1059,7 @@ export function GalleryManager() {
               onChange={(e) => setEditCaption(e.target.value)}
             />
             {editing?.placeholder ? (
-              <div className="mt-4 border border-[#C53030] bg-error-soft p-3 font-body text-xs leading-relaxed text-[#7B1E1E]">
+              <div className="mt-4 border border-[#C53030] bg-error-soft p-3 font-sans text-xs leading-relaxed text-[#7B1E1E]">
                 <p className="font-medium uppercase tracking-[0.08em]">Placeholder: invented for review</p>
                 <p className="mt-1">
                   The title, description and price on this piece were made up so the page could be judged. None of
@@ -1074,7 +1077,7 @@ export function GalleryManager() {
             ) : null}
             {pieceMode && editing && editCategory === "ATELIER" ? (
               <>
-                <label className="mt-4 font-body text-11px uppercase text-text-mid">Piece</label>
+                <label className="mt-4 font-sans text-11px uppercase text-text-mid">Piece</label>
                 <select
                   className="mt-1 border border-sand bg-white px-3 py-2 text-sm"
                   value={editPieceOf}
@@ -1089,14 +1092,14 @@ export function GalleryManager() {
                       </option>
                     ))}
                 </select>
-                <p className="mt-1 font-body text-xs text-text-mid">
+                <p className="mt-1 font-sans text-xs text-text-mid">
                   Several photographs of one gown are one piece. Choose the gown&apos;s main photograph here and they
                   show together on /atelier.
                 </p>
               </>
             ) : null}
             {editIsFrame ? (
-              <p className="mt-6 font-body text-xs text-text-mid">
+              <p className="mt-6 font-sans text-xs text-text-mid">
                 The description and price guide are set on the piece&apos;s main photograph ({headLabel(editPieceOf)}).
                 Anything this photograph had moves there when you save, if the piece has none.
               </p>
@@ -1104,7 +1107,7 @@ export function GalleryManager() {
               <>
                 {pieceMode ? (
                   <>
-                    <label className="mt-4 font-body text-11px uppercase text-text-mid">Description</label>
+                    <label className="mt-4 font-sans text-11px uppercase text-text-mid">Description</label>
                     <textarea
                       className="mt-1 min-h-[110px] resize-y border border-sand px-3 py-2 text-sm"
                       value={editDescription}
@@ -1122,7 +1125,7 @@ export function GalleryManager() {
                 />
               </>
             )}
-            <label className="mt-4 flex items-center gap-2 font-body text-sm">
+            <label className="mt-4 flex items-center gap-2 font-sans text-sm">
               <input type="checkbox" checked={editPublished} onChange={(e) => setEditPublished(e.target.checked)} />
               Published on the public page
             </label>
@@ -1135,7 +1138,7 @@ export function GalleryManager() {
               <button
                 type="button"
                 onClick={() => void saveEdit()}
-                className="flex-1 bg-[#37392d] py-2 text-xs uppercase text-white"
+                className="flex-1 min-h-[40px] rounded-full bg-choc py-2 font-sans text-sm font-medium text-ivory hover:bg-nut"
               >
                 Save
               </button>

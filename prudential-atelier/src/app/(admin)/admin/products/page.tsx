@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ProductsTable, type ProductRow } from "@/components/admin/ProductsTable";
 import { derivedCatalogMinNGN } from "@/lib/pricing";
 import { RTW_EXCLUDED_CATEGORIES } from "@/lib/rtw-aisle";
+import { CalmKpis, CalmPageHeader, calmBtnPrimary, calmBtnSecondary } from "@/components/admin/calm/CalmKit";
 
 const PAGE_SIZE = 20;
 const REORDER_TAKE = 200;
@@ -55,7 +56,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
       ? [{ isFeatured: "desc" }, { displayOrder: "asc" }, { publishedAt: { sort: "desc", nulls: "last" } }]
       : [{ createdAt: "desc" }];
 
-  const [total, rows] = await Promise.all([
+  const [total, rows, liveCount, draftCount, needsPriceCount] = await Promise.all([
     prisma.product.count({ where }),
     prisma.product.findMany({
       where,
@@ -69,6 +70,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         _count: { select: { orderItems: true } },
       },
     }),
+    prisma.product.count({ where: { isPublished: true } }),
+    prisma.product.count({ where: { isPublished: false } }),
+    prisma.product.count({ where: { isPublished: false, basePriceNGN: 0 } }),
   ]);
 
   const items: ProductRow[] = rows.map((p) => {
@@ -95,24 +99,28 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
   });
 
   return (
-    <div>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="admin-heading-pill glass-1 glass-pill font-display text-2xl text-ink">Products</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/admin/products/guide"
-            className="rounded-sm border border-sand px-4 py-2 font-label text-xs uppercase tracking-wide text-gold hover:bg-gold/10"
-          >
-            How to upload
-          </Link>
-          <Link
-            href="/admin/products/new"
-            className="rounded-sm bg-wine px-4 py-2 font-label text-xs uppercase tracking-wide text-gold hover:bg-wine-hover"
-          >
-            + Add product
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <CalmPageHeader
+        title="Products"
+        sub="Pieces in the shop"
+        actions={
+          <>
+            <Link href="/admin/products/guide" className={calmBtnSecondary}>
+              How to upload
+            </Link>
+            <Link href="/admin/products/new" className={calmBtnPrimary}>
+              Add product
+            </Link>
+          </>
+        }
+      />
+      <CalmKpis
+        items={[
+          { label: "Live", value: liveCount.toLocaleString(), tone: "done" },
+          { label: "Drafts", value: draftCount.toLocaleString(), tone: "needs" },
+          { label: "Need a price", value: needsPriceCount.toLocaleString(), tone: needsPriceCount > 0 ? "wine" : "neutral" },
+        ]}
+      />
       <ProductsTable
         items={items}
         page={page}

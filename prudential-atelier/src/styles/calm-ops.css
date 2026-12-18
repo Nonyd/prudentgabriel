@@ -1,0 +1,626 @@
+/*
+ * Direction A · Atelier Calm — operations pages (Executive, Orders, Consultations,
+ * Store, Payments). Builds on atelier-calm.css; every class here is prefixed
+ * calm-ops-. Light-only colours sit behind :root:not([data-theme="dark"]); the
+ * rest uses theme variables so dark mode still reads.
+ */
+
+/* ---------- Page head ---------- */
+
+.calm-ops-sub {
+  margin-top: 0.25rem;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  color: var(--text-mid);
+}
+
+.calm-ops-label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+
+.calm-ops-h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+:root:not([data-theme="dark"]) .calm-ops-h2 {
+  color: #442913;
+}
+
+/* ---------- Pill buttons ---------- */
+
+.calm-ops-btn {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--choc);
+  padding: 0 1.1rem;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--choc);
+  color: var(--ivory);
+  cursor: pointer;
+  transition:
+    background-color 180ms var(--ease-glass),
+    color 180ms var(--ease-glass),
+    border-color 180ms var(--ease-glass),
+    transform 180ms var(--ease-glass);
+}
+.calm-ops-btn:hover:not(:disabled) {
+  background: var(--nut);
+  border-color: var(--nut);
+}
+.calm-ops-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.calm-ops-btn:focus-visible {
+  outline: 2px solid var(--choc);
+  outline-offset: 2px;
+}
+.calm-ops-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.calm-ops-btn[data-variant="ghost"] {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: var(--sand);
+}
+:root:not([data-theme="dark"]) .calm-ops-btn[data-variant="ghost"] {
+  background: #fff;
+  color: #442913;
+  border-color: #d9c3ad;
+}
+.calm-ops-btn[data-variant="ghost"]:hover:not(:disabled) {
+  border-color: var(--choc);
+  background: rgb(212 187 172 / 0.18);
+}
+
+.calm-ops-btn[data-variant="ok"] {
+  background: #2f5e3d;
+  border-color: #2f5e3d;
+  color: #fff;
+}
+.calm-ops-btn[data-variant="ok"]:hover:not(:disabled) {
+  background: #264d32;
+  border-color: #264d32;
+}
+
+.calm-ops-btn[data-variant="danger"] {
+  background: transparent;
+  border-color: rgb(107 28 42 / 0.35);
+  color: var(--wine);
+}
+.calm-ops-btn[data-variant="danger"]:hover:not(:disabled) {
+  background: rgb(107 28 42 / 0.08);
+  border-color: var(--wine);
+}
+
+.calm-ops-btn[data-size="sm"] {
+  min-height: 34px;
+  padding: 0 0.85rem;
+  font-size: 13px;
+}
+
+/* ---------- KPI tiles ---------- */
+
+.calm-ops-kpis {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1024px) {
+  .calm-ops-kpis {
+    grid-template-columns: repeat(var(--calm-ops-cols, 4), minmax(0, 1fr));
+  }
+}
+
+.calm-ops-kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid var(--sand);
+  background: var(--bg-card);
+  padding: 16px 18px;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  animation: calm-rise 0.42s var(--ease-out) backwards;
+  transition:
+    border-color 200ms var(--ease-glass),
+    box-shadow 200ms var(--ease-glass),
+    transform 200ms var(--ease-glass);
+}
+:root:not([data-theme="dark"]) .calm-ops-kpi {
+  background: #fff;
+  border-color: #eadccf;
+}
+.calm-ops-kpi:nth-child(2) { animation-delay: 0.04s; }
+.calm-ops-kpi:nth-child(3) { animation-delay: 0.08s; }
+.calm-ops-kpi:nth-child(n + 4) { animation-delay: 0.12s; }
+
+.calm-ops-kpi-label {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-mid);
+}
+.calm-ops-kpi-value {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+:root:not([data-theme="dark"]) .calm-ops-kpi-value {
+  color: #442913;
+}
+:root .calm-ops-kpi-value[data-tone="wine"] { color: var(--wine); }
+:root .calm-ops-kpi-value[data-tone="done"] { color: #2f5e3d; }
+.calm-ops-kpi-note {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+/* A tile that filters or opens something. */
+a.calm-ops-kpi,
+button.calm-ops-kpi {
+  cursor: pointer;
+}
+a.calm-ops-kpi:focus-visible,
+button.calm-ops-kpi:focus-visible {
+  outline: 2px solid var(--choc);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.calm-ops-kpi:hover,
+  button.calm-ops-kpi:hover {
+    transform: translateY(-2px);
+  }
+  :root:not([data-theme="dark"]) a.calm-ops-kpi:hover,
+  :root:not([data-theme="dark"]) button.calm-ops-kpi:hover {
+    border-color: #d9c3ad;
+    box-shadow: 0 10px 24px rgb(68 41 19 / 0.08);
+  }
+}
+.calm-ops-kpi[aria-current="true"],
+:root:not([data-theme="dark"]) .calm-ops-kpi[aria-current="true"] {
+  border-color: var(--choc);
+  box-shadow: inset 0 0 0 1px var(--choc);
+}
+
+/* ---------- Filter chips and search ---------- */
+
+.calm-ops-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calm-ops-chip {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--sand);
+  background: var(--bg-card);
+  padding: 0 0.9rem;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 180ms var(--ease-glass),
+    color 180ms var(--ease-glass),
+    border-color 180ms var(--ease-glass);
+}
+:root:not([data-theme="dark"]) .calm-ops-chip {
+  background: #fff;
+  border-color: #eadccf;
+  color: #442913;
+}
+.calm-ops-chip:hover {
+  border-color: var(--choc);
+}
+.calm-ops-chip:focus-visible {
+  outline: 2px solid var(--choc);
+  outline-offset: 2px;
+}
+.calm-ops-chip[aria-current="true"],
+.calm-ops-chip[aria-pressed="true"],
+:root:not([data-theme="dark"]) .calm-ops-chip[aria-current="true"],
+:root:not([data-theme="dark"]) .calm-ops-chip[aria-pressed="true"] {
+  background: #442913;
+  border-color: #442913;
+  color: #f7f2ec;
+}
+.calm-ops-chip-count {
+  display: inline-flex;
+  min-width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgb(212 187 172 / 0.4);
+}
+.calm-ops-chip[aria-current="true"] .calm-ops-chip-count,
+.calm-ops-chip[aria-pressed="true"] .calm-ops-chip-count {
+  background: #c9a84c;
+  color: #2a1a0e;
+}
+
+.calm-ops-search {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--sand);
+  background: var(--bg-card);
+  padding: 0 1rem;
+  color: var(--text-mid);
+}
+:root:not([data-theme="dark"]) .calm-ops-search {
+  background: #fff;
+  border-color: #eadccf;
+}
+.calm-ops-search:focus-within {
+  border-color: var(--choc);
+  box-shadow: 0 0 0 3px rgb(68 41 19 / 0.08);
+}
+.calm-ops-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text-primary);
+  outline: none;
+}
+
+/* Selects and plain inputs that sit next to the search. */
+.calm-ops-field {
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--sand);
+  background: var(--bg-card);
+  padding: 0 0.9rem;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+:root:not([data-theme="dark"]) .calm-ops-field {
+  background: #fff;
+  border-color: #eadccf;
+}
+.calm-ops-field:focus-visible {
+  outline: none;
+  border-color: var(--choc);
+  box-shadow: 0 0 0 3px rgb(68 41 19 / 0.08);
+}
+
+/* ---------- Pill lists built from divs (not tables) ---------- */
+
+.calm-ops-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.calm-ops-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  min-height: 64px;
+  border-radius: 999px;
+  border: 1px solid var(--sand);
+  background: var(--bg-card);
+  padding: 0.625rem 0.75rem 0.625rem 0.875rem;
+  animation: calm-rise 0.42s var(--ease-out) backwards;
+  transition:
+    transform 200ms var(--ease-glass),
+    border-color 200ms var(--ease-glass),
+    box-shadow 200ms var(--ease-glass),
+    background-color 200ms var(--ease-glass);
+}
+:root:not([data-theme="dark"]) .calm-ops-row {
+  background: #fffdfa;
+  border-color: #efe3d6;
+}
+/* Rows that wrap onto two lines on a phone read better as cards. */
+@media (max-width: 767px) {
+  .calm-ops-row {
+    border-radius: 18px;
+  }
+}
+.calm-ops-row[data-shape="card"] {
+  border-radius: 18px;
+}
+.calm-ops-row:nth-child(2) { animation-delay: 0.03s; }
+.calm-ops-row:nth-child(3) { animation-delay: 0.06s; }
+.calm-ops-row:nth-child(4) { animation-delay: 0.09s; }
+.calm-ops-row:nth-child(5) { animation-delay: 0.12s; }
+.calm-ops-row:nth-child(6) { animation-delay: 0.15s; }
+.calm-ops-row:nth-child(n + 7) { animation-delay: 0.18s; }
+
+@media (hover: hover) and (pointer: fine) {
+  .calm-ops-row[data-clickable]:hover {
+    transform: translateY(-2px);
+  }
+  :root:not([data-theme="dark"]) .calm-ops-row[data-clickable]:hover {
+    background: #fff;
+    border-color: #d9c3ad;
+    box-shadow: 0 10px 24px rgb(68 41 19 / 0.08);
+  }
+}
+.calm-ops-row[data-clickable]:hover .pill-chevron,
+.calm-ops-row:has(.calm-ops-stretch:focus-visible) .pill-chevron {
+  background: #442913;
+  color: #f7f2ec;
+  transform: translateX(2px);
+}
+.calm-ops-row:has(.calm-ops-stretch:focus-visible) {
+  outline: 2px solid var(--choc);
+  outline-offset: 2px;
+}
+.calm-ops-row[data-tone="needs"],
+:root:not([data-theme="dark"]) .calm-ops-row[data-tone="needs"] {
+  border-color: #ead9b4;
+}
+:root:not([data-theme="dark"]) .calm-ops-row[data-tone="needs"] {
+  background: #fffaf0;
+}
+.calm-ops-row[data-tone="wine"],
+:root:not([data-theme="dark"]) .calm-ops-row[data-tone="wine"] {
+  border-color: rgb(107 28 42 / 0.25);
+}
+:root:not([data-theme="dark"]) .calm-ops-row[data-tone="wine"] {
+  background: #fdf6f6;
+}
+.calm-ops-row[data-tone="quiet"] {
+  opacity: 0.72;
+}
+
+/* A link whose hit area covers the whole row. */
+.calm-ops-stretch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.calm-ops-stretch:focus-visible {
+  outline: none;
+}
+.calm-ops-above {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Cards and sections ---------- */
+
+.calm-ops-card {
+  border-radius: 16px;
+  border: 1px solid var(--sand);
+  background: var(--bg-card);
+  padding: 20px 22px;
+}
+:root:not([data-theme="dark"]) .calm-ops-card {
+  background: #fff;
+  border-color: #eadccf;
+  box-shadow: 0 1px 2px rgb(68 41 19 / 0.04);
+}
+/* A card that needs her: a full gold edge and a warm tint, not a bar down one side. */
+.calm-ops-card[data-accent="gold"] {
+  border-color: rgb(201 168 76 / 0.7);
+}
+:root:not([data-theme="dark"]) .calm-ops-card[data-accent="gold"] {
+  border-color: #e6cf8f;
+  background: #fffaf0;
+}
+
+/* Label above a value, used in detail cards. */
+.calm-ops-dl {
+  display: grid;
+  gap: 0.9rem 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+.calm-ops-dl dt {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-light);
+}
+.calm-ops-dl dd {
+  margin-top: 2px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+/* Timeline dots ("What happened"). */
+.calm-ops-timeline > li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+.calm-ops-timeline > li::before {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  top: 0.45rem;
+  height: 9px;
+  width: 9px;
+  border-radius: 999px;
+  background: #c9a84c;
+}
+.calm-ops-timeline > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(0.25rem + 4px);
+  top: 1.1rem;
+  bottom: -0.9rem;
+  width: 1px;
+  background: var(--sand);
+}
+
+/* Horizontal bar used for "running low" and "biggest clients" lists. */
+.calm-ops-meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(212 187 172 / 0.4);
+}
+.calm-ops-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #5c3422;
+  transform-origin: left center;
+  animation: calm-fill 0.7s var(--ease-out) 0.15s backwards;
+}
+.calm-ops-meter[data-tone="wine"] > span { background: var(--wine); }
+.calm-ops-meter[data-tone="gold"] > span { background: #c9a84c; }
+
+/* ---------- Bulk bar (dark, floating) ---------- */
+
+.calm-ops-bulkbar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2rem);
+  transform: translateX(-50%);
+  border-radius: 40px;
+  background: #2a1a0e;
+  color: #f7f2ec;
+  padding: 8px 8px 8px 22px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  box-shadow: 0 14px 34px rgb(42 26 14 / 0.28);
+  animation: calm-bar-in 0.32s var(--ease-out) both;
+}
+.calm-ops-bulkbar button {
+  min-height: 38px;
+  border-radius: 30px;
+  border: 0;
+  padding: 0 14px;
+  background: rgb(247 242 236 / 0.12);
+  color: #f7f2ec;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-glass);
+}
+.calm-ops-bulkbar button:hover:not(:disabled) {
+  background: rgb(247 242 236 / 0.22);
+}
+.calm-ops-bulkbar button[data-variant="gold"] {
+  background: #c9a84c;
+  color: #2a1a0e;
+  font-weight: 600;
+}
+.calm-ops-bulkbar button[data-variant="danger"] {
+  background: rgb(160 40 60 / 0.55);
+}
+.calm-ops-bulkbar button:disabled {
+  opacity: 0.5;
+}
+.calm-ops-bulkbar button:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+/* ---------- Empty state ---------- */
+
+.calm-ops-empty {
+  border-radius: 16px;
+  border: 1px dashed var(--sand);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--text-mid);
+}
+
+/* ---------- Bars (simple column chart) ---------- */
+
+.calm-ops-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  height: 180px;
+}
+.calm-ops-bars > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+.calm-ops-bars .calm-ops-bar {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 8px 8px 3px 3px;
+  background: #5c3422;
+  transform-origin: bottom center;
+  animation: calm-ops-grow 0.6s var(--ease-out) backwards;
+}
+.calm-ops-bars > div:last-child .calm-ops-bar {
+  background: #c9a84c;
+}
+
+@keyframes calm-ops-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-ops-kpi,
+  .calm-ops-row,
+  .calm-ops-bulkbar,
+  .calm-ops-meter > span,
+  .calm-ops-bars .calm-ops-bar {
+    animation: none;
+  }
+  .calm-ops-row[data-clickable]:hover,
+  .calm-ops-row[data-clickable]:hover .pill-chevron,
+  a.calm-ops-kpi:hover,
+  button.calm-ops-kpi:hover,
+  .calm-ops-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

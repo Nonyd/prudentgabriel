@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import toast from "react-hot-toast";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import {
+  CalmPageHeader,
+  calmBtnPrimary,
+  calmBtnSecondary,
+  calmCard,
+  calmInput,
+  calmLabel,
+} from "@/components/admin/calm/CalmKit";
 import {
   isStandardMeasurementColumn,
   STANDARD_MEASUREMENT_LABELS,
@@ -90,37 +96,48 @@ export function AtelierMeasurementFieldsClient() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link
-          href="/admin/bespoke"
-          className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light hover:text-nut"
-        >
-          ← Atelier pipeline
-        </Link>
-        <h1 className="mt-2 font-display text-2xl text-ink">Measurement fields</h1>
-        <p className="mt-1 font-sans text-sm text-text-mid">
-          The atelier&apos;s measurement sheet, in the order it is taken. It appears on every commission&apos;s
-          measurement form and on the client&apos;s saved measurements, in the same unit as the rest of the set.
-          Fields marked <em>standard</em> are measurements every client set already has, so figures taken before keep
-          showing under the name you give them here.
+    <div className="mx-auto max-w-4xl space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/bespoke", label: "Pipeline" }}
+        title="Measurement fields"
+        sub="Which measurements the team takes, and in what order."
+        actions={
+          <>
+            <button
+              type="button"
+              className={calmBtnSecondary}
+              disabled={!rows}
+              onClick={() => setRows((rs) => [...(rs ?? []), { label: "", help: "", text: false, retired: false }])}
+            >
+              Add field
+            </button>
+            <button
+              type="button"
+              className={calmBtnPrimary}
+              disabled={!rows || saving}
+              aria-busy={saving || undefined}
+              onClick={() => void save()}
+            >
+              {saving ? "Saving…" : "Save fields"}
+            </button>
+          </>
+        }
+      >
+        <p className="mt-2 max-w-2xl font-sans text-13px text-text-light">
+          The sheet appears on every commission&apos;s measurement form and on the client&apos;s saved measurements, in
+          the same unit as the rest of the set. Fields marked <em>standard</em> are measurements every client set
+          already has, so figures taken before keep showing under the name you give them here.
         </p>
-      </div>
+      </CalmPageHeader>
 
-      <section className="card-surface space-y-3 p-5">
+      <section className={`${calmCard} space-y-4 p-5 sm:p-6`}>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light">
-            The sheet
-          </h2>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={!rows}
-            onClick={() => setRows((rs) => [...(rs ?? []), { label: "", help: "", text: false, retired: false }])}
-          >
-            Add field
-          </Button>
+          <h2 className={calmLabel}>The sheet, in the order it is taken</h2>
+          {rows ? (
+            <span className="font-sans text-xs text-text-light">
+              {rows.filter((r) => !r.retired).length} in use
+            </span>
+          ) : null}
         </div>
 
         {!rows ? (
@@ -132,9 +149,15 @@ export function AtelierMeasurementFieldsClient() {
             {rows.map((r, i) => (
               <li
                 key={r.key ?? `new-${i}`}
-                className={`rounded border border-sand/70 p-3 ${r.retired ? "opacity-60" : ""}`}
+                className={`calm-catalogue-row rounded-2xl border border-sand/70 p-3 sm:p-4 ${r.retired ? "opacity-60" : ""}`}
               >
-                <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
+                <div className="grid gap-2 sm:grid-cols-[auto_1fr_1.4fr_auto]">
+                  <span
+                    className="calm-catalogue-step-no mt-6 hidden h-8 w-8 items-center justify-center rounded-full bg-sand/40 font-sans text-xs font-medium tabular-nums text-ink sm:inline-flex"
+                    aria-hidden
+                  >
+                    {i + 1}
+                  </span>
                   <label className="block">
                     <span className="mb-1 block font-sans text-xs text-text-mid">Name</span>
                     <input
@@ -142,7 +165,7 @@ export function AtelierMeasurementFieldsClient() {
                       maxLength={60}
                       onChange={(e) => update(i, { label: e.target.value })}
                       placeholder="e.g. Bicep"
-                      className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+                      className={calmInput}
                     />
                   </label>
                   <label className="block">
@@ -152,7 +175,7 @@ export function AtelierMeasurementFieldsClient() {
                       maxLength={200}
                       onChange={(e) => update(i, { help: e.target.value })}
                       placeholder="e.g. Around the fullest part of the upper arm"
-                      className="w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+                      className={calmInput}
                     />
                   </label>
                   <div className="flex items-end gap-1">
@@ -161,7 +184,7 @@ export function AtelierMeasurementFieldsClient() {
                       aria-label={`Move ${r.label || "field"} up`}
                       disabled={i === 0}
                       onClick={() => move(i, -1)}
-                      className="rounded p-2 text-text-mid hover:bg-bg disabled:opacity-30"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand text-text-mid transition-colors hover:border-nut hover:text-ink disabled:opacity-30"
                     >
                       <ArrowUp className="h-4 w-4" />
                     </button>
@@ -170,7 +193,7 @@ export function AtelierMeasurementFieldsClient() {
                       aria-label={`Move ${r.label || "field"} down`}
                       disabled={i === rows.length - 1}
                       onClick={() => move(i, 1)}
-                      className="rounded p-2 text-text-mid hover:bg-bg disabled:opacity-30"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand text-text-mid transition-colors hover:border-nut hover:text-ink disabled:opacity-30"
                     >
                       <ArrowDown className="h-4 w-4" />
                     </button>
@@ -178,7 +201,7 @@ export function AtelierMeasurementFieldsClient() {
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   {r.key && isStandardMeasurementColumn(r.key) ? (
-                    <span className="rounded-full bg-sand/60 px-2 py-0.5 font-sans text-10px font-semibold uppercase tracking-wide text-text-mid">
+                    <span className="calm-tag">
                       Standard · {STANDARD_MEASUREMENT_LABELS[r.key]}
                     </span>
                   ) : (
@@ -196,7 +219,7 @@ export function AtelierMeasurementFieldsClient() {
                     <button
                       type="button"
                       onClick={() => setRows((rs) => (rs ? rs.filter((_, n) => n !== i) : rs))}
-                      className="font-sans text-xs text-danger"
+                      className="rounded-full font-sans text-xs text-wine hover:underline"
                     >
                       Remove
                     </button>
@@ -208,9 +231,15 @@ export function AtelierMeasurementFieldsClient() {
         )}
 
         <div className="flex justify-end border-t border-sand pt-4">
-          <Button type="button" loading={saving} disabled={!rows} onClick={() => void save()}>
-            Save fields
-          </Button>
+          <button
+            type="button"
+            className={calmBtnPrimary}
+            disabled={!rows || saving}
+            aria-busy={saving || undefined}
+            onClick={() => void save()}
+          >
+            {saving ? "Saving…" : "Save fields"}
+          </button>
         </div>
       </section>
     </div>

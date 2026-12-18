@@ -78,18 +78,18 @@ function Field({
   textarea?: boolean;
 }) {
   return (
-    <label className="block font-body text-xs text-text-mid">
+    <label className="block font-sans text-xs text-text-mid">
       {label}
       {textarea ? (
         <textarea
-          className="mt-1 w-full border border-sand bg-bg-card px-3 py-2 font-body text-sm text-ink"
+          className="mt-1 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 font-sans text-sm text-ink"
           rows={3}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (
         <input
-          className="mt-1 w-full border border-sand bg-bg-card px-3 py-2 font-body text-sm text-ink"
+          className="mt-1 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 font-sans text-sm text-ink"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -210,19 +210,18 @@ export function BankAccountsAdminClient({ initialSlots }: { initialSlots: Slot[]
   }
 
   return (
-    <div className="mt-6 space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="font-display text-24px text-ink">Bank accounts</h1>
-        <p className="mt-1 max-w-2xl font-body text-13px text-text-mid">
-          One account per currency and business line. Bank transfer only appears when an active account matches the
+        <p className="calm-ops-sub max-w-2xl">
+          Where money lands. One account per currency and business line. Bank transfer only appears when an active account matches the
           cart. EUR is for quotations and invoices — it is not a storefront checkout currency.
         </p>
       </div>
 
       {BUSINESS_LINES.map((line) => (
-        <section key={line} className="border border-sand bg-bg-card p-6">
-          <h2 className="font-display text-xl text-ink">{line === "RTW" ? "Ready-to-Wear" : "Atelier"}</h2>
-          <p className="mt-1 font-body text-xs text-text-mid">
+        <section key={line} className="calm-ops-card">
+          <h2 className="calm-ops-h2">{line === "RTW" ? "Ready-to-Wear" : "Atelier"}</h2>
+          <p className="mt-1 font-sans text-sm text-text-mid">
             {line === "RTW"
               ? "Checkout and shipping top-ups on shop orders."
               : "Consultations, quotations, invoices, and bespoke deposits. Configurable even while bookings are closed."}
@@ -232,43 +231,40 @@ export function BankAccountsAdminClient({ initialSlots }: { initialSlots: Slot[]
               const slot = slots.find((s) => s.currency === currency && s.businessLine === line);
               const account = slot?.account ?? null;
               return (
-                <div key={`${line}-${currency}`} className="border border-border p-4">
+                <div key={`${line}-${currency}`} className="rounded-2xl border border-sand/70 p-4 font-sans">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-body text-sm text-ink">
+                    <p className="text-base font-medium text-ink">
                       {currency}
                       {currency === "EUR" ? (
-                        <span className="ml-2 font-body text-10px uppercase tracking-wide text-text-light">
+                        <span className="calm-tag ml-2 align-middle">
                           invoices only
                         </span>
                       ) : null}
                     </p>
                     {account ? (
-                      <span
-                        className={`font-body text-10px uppercase tracking-wide ${
-                          account.isActive ? "text-success" : "text-text-light"
-                        }`}
-                      >
+                      <span className="calm-chip" data-tone={account.isActive ? "done" : "neutral"}>
                         {account.isActive ? "Active" : "Retired"}
                       </span>
                     ) : (
-                      <span className="font-body text-10px uppercase tracking-wide text-text-light">Empty</span>
+                      <span className="calm-chip" data-tone="needs">Empty</span>
                     )}
                   </div>
                   {account ? (
                     <>
-                      <p className="mt-2 font-body text-xs text-text-mid">{account.bankName}</p>
-                      <p className="font-body text-sm text-ink">{account.accountNumber}</p>
-                      <p className="font-body text-xs text-text-mid">{account.accountName}</p>
+                      <p className="mt-2 text-sm text-text-mid">{account.bankName}</p>
+                      <p className="text-base tabular-nums tracking-wide text-ink">{account.accountNumber}</p>
+                      <p className="text-sm text-text-mid">{account.accountName}</p>
                     </>
                   ) : (
-                    <p className="mt-2 font-body text-xs text-text-mid">
+                    <p className="mt-2 text-sm text-text-mid">
                       No account. Bank transfer will not be offered.
                     </p>
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className="text-xs uppercase text-ink underline"
+                      className="calm-ops-btn"
+                      data-size="sm"
                       onClick={() => open(slot ?? { currency, businessLine: line, account: null })}
                     >
                       {account ? "Edit" : "Add"}
@@ -277,7 +273,9 @@ export function BankAccountsAdminClient({ initialSlots }: { initialSlots: Slot[]
                       <button
                         type="button"
                         disabled={busy}
-                        className="text-xs uppercase text-error underline disabled:opacity-50"
+                        className="calm-ops-btn"
+                        data-variant="danger"
+                        data-size="sm"
                         onClick={() => void retire(account.id)}
                       >
                         Retire
@@ -287,7 +285,9 @@ export function BankAccountsAdminClient({ initialSlots }: { initialSlots: Slot[]
                       <button
                         type="button"
                         disabled={busy}
-                        className="text-xs uppercase text-ink underline disabled:opacity-50"
+                        className="calm-ops-btn"
+                        data-variant="ghost"
+                        data-size="sm"
                         onClick={() => void activate(account.id)}
                       >
                         Activate
@@ -303,8 +303,8 @@ export function BankAccountsAdminClient({ initialSlots }: { initialSlots: Slot[]
 
       {editing ? (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto bg-bg-card p-6">
-            <p className="font-display text-lg text-ink">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-sand bg-bg-card p-6 shadow-xl">
+            <p className="calm-ops-h2">
               {editing.currency} · {editing.businessLine === "RTW" ? "Ready-to-Wear" : "Atelier"}
             </p>
             <div className="mt-4 grid gap-3">
@@ -343,10 +343,10 @@ export function BankAccountsAdminClient({ initialSlots }: { initialSlots: Slot[]
                 onChange={(v) => setForm((f) => ({ ...f, instructions: v }))}
                 textarea
               />
-              <label className="block font-body text-xs text-text-mid">
+              <label className="block font-sans text-xs text-text-mid">
                 Who bears wire fees
                 <select
-                  className="mt-1 w-full border border-sand bg-bg-card px-3 py-2 font-body text-sm text-ink"
+                  className="mt-1 w-full rounded-xl border border-sand bg-bg-card px-3 py-2 font-sans text-sm text-ink"
                   value={form.feeBearer}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, feeBearer: e.target.value as WireFeeBearerCode | "" }))
@@ -363,7 +363,7 @@ export function BankAccountsAdminClient({ initialSlots }: { initialSlots: Slot[]
                 value={form.feeTolerance}
                 onChange={(v) => setForm((f) => ({ ...f, feeTolerance: v }))}
               />
-              <label className="flex items-center gap-2 font-body text-sm text-ink">
+              <label className="flex items-center gap-2 font-sans text-sm text-ink">
                 <input
                   type="checkbox"
                   checked={form.isActive}
@@ -373,13 +373,13 @@ export function BankAccountsAdminClient({ initialSlots }: { initialSlots: Slot[]
               </label>
             </div>
             <div className="mt-6 flex justify-end gap-2">
-              <button type="button" className="px-4 py-2 text-xs uppercase" onClick={() => setEditing(null)}>
+              <button type="button" className="calm-ops-btn" data-variant="ghost" onClick={() => setEditing(null)}>
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={busy}
-                className="bg-[#37392d] px-4 py-2 text-xs uppercase text-white disabled:opacity-50"
+                className="calm-ops-btn"
                 onClick={() => void save()}
               >
                 Save

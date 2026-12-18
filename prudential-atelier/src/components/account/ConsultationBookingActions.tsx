@@ -45,10 +45,12 @@ export function ConsultationBookingActions({
     }
   }
 
+  if (!(meetingLink && status === ConsultationStatus.CONFIRMED) && !canCancel) return null;
+
   return (
-    <div className="mt-8 flex flex-wrap gap-3">
+    <div className="flex flex-wrap gap-2">
       {meetingLink && status === ConsultationStatus.CONFIRMED ? (
-        <a href={meetingLink} target="_blank" rel="noreferrer" className="btn-primary text-[10px]">
+        <a href={meetingLink} target="_blank" rel="noreferrer" className="calm-account-btn flex-1">
           Join meeting
         </a>
       ) : null}
@@ -57,20 +59,24 @@ export function ConsultationBookingActions({
           <button
             type="button"
             onClick={() => setShowCancel(true)}
-            className="btn-ghost-light text-[10px] text-error"
+            className="calm-account-btn-ghost flex-1 text-[#6b1c2a] dark:text-error"
           >
             Cancel booking
           </button>
         ) : (
-          <div className="w-full rounded-sm border border-sand bg-ivory p-4">
+          <div
+            role="group"
+            aria-label="Cancel this booking?"
+            className="calm-account-inset w-full border border-[#ead9b4] p-4 dark:border-sand/40"
+          >
             <p className="font-sans text-sm text-text-mid">
               Cancel at least 48 hours before your session. Are you sure?
             </p>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setShowCancel(false)}
-                className="btn-ghost-light text-[10px]"
+                className="calm-account-btn-ghost min-h-[40px] text-[14px]"
               >
                 Keep booking
               </button>
@@ -78,7 +84,7 @@ export function ConsultationBookingActions({
                 type="button"
                 disabled={cancelling}
                 onClick={() => void cancelBooking()}
-                className="rounded-sm bg-red-800 px-4 py-2 font-sans text-[10px] uppercase tracking-wider text-white disabled:opacity-50"
+                className="inline-flex min-h-[40px] items-center rounded-full bg-[#6b1c2a] px-4 font-sans text-[14px] font-medium text-white transition-colors hover:bg-[#561522] disabled:opacity-50"
               >
                 {cancelling ? "Cancelling…" : "Confirm cancel"}
               </button>

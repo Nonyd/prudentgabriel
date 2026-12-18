@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ConsultationStatus, PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -125,12 +126,17 @@ export default async function AdminConsultationDetailPage({ params }: { params: 
   };
 
   return (
-    <div className="p-6">
-      <Link href="/admin/consultations" className="text-sm text-gold underline">
-        ← Consultations
+    <div className="space-y-2">
+      <Link
+        href="/admin/consultations"
+        className="inline-flex min-h-[40px] items-center gap-1 rounded-full font-sans text-sm text-text-mid hover:text-ink"
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden />
+        Bookings
       </Link>
-      <div className="glass-1 glass-panel mt-4 px-5 py-4">
-        <h1 className="font-display text-2xl text-gold">{booking.bookingNumber}</h1>
+      <div>
+        <h1 className="font-display text-ink">{payload.clientName} · consultation</h1>
+        <p className="calm-ops-sub">{booking.bookingNumber}</p>
       </div>
       <AdminConsultationDetail
         key={payload.updatedAt}

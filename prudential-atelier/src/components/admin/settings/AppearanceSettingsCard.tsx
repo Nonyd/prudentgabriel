@@ -60,9 +60,9 @@ export function AppearanceSettingsCard({
   };
 
   return (
-    <div className="rounded-sm border border-sand bg-canvas p-6">
-      <h2 className="font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid">Site images</h2>
-      <p className="mt-2 font-body text-xs text-text-mid">
+    <div className="card-surface rounded-2xl p-5 sm:p-6">
+      <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Site images</h2>
+      <p className="mt-2 font-sans text-xs text-text-mid">
         Replace static images across the site. Upload fills the URL automatically; you can still paste a CDN URL manually.
       </p>
       <div className="mt-6 space-y-6">
@@ -77,10 +77,10 @@ export function AppearanceSettingsCard({
             />
           ) : (
             <div key={row.key}>
-              <label className="font-body text-xs text-charcoal">{row.label}</label>
+              <label className="font-sans text-xs text-ink">{row.label}</label>
               <input
                 type="text"
-                className="mt-1.5 w-full border border-sand px-3 py-2 font-body text-sm"
+                className="mt-1.5 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm"
                 value={row.value}
                 onChange={(e) => updateVal(row.key, e.target.value)}
               />
@@ -92,7 +92,7 @@ export function AppearanceSettingsCard({
         type="button"
         disabled={saving}
         onClick={() => void save()}
-        className="mt-8 h-10 w-full bg-[#37392d] font-body text-11px font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50"
+        className="mt-6 flex min-h-[40px] w-full items-center justify-center rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut disabled:opacity-50 sm:ml-auto sm:w-auto"
       >
         {saving ? "Saving…" : "Save appearance"}
       </button>

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { signOut, useSession } from "next-auth/react";
 import { submitPasswordChange } from "@/lib/client-auth";
 import toast from "react-hot-toast";
+import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
 import { Button } from "@/components/ui/Button";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { uploadAdminAsset } from "@/lib/admin-upload-xhr";
@@ -129,15 +130,11 @@ export function AdminAccountSettingsClient({ initial, canChangeEmail = false }: 
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <p className="font-sans text-10px font-semibold uppercase tracking-[0.2em] text-text-light">Account</p>
-        <h1 className="mt-2 font-serif text-3xl font-normal text-choc">Account Settings</h1>
-        <p className="mt-2 font-body text-sm text-text-mid">Manage your personal profile and sign-in credentials.</p>
-      </div>
+    <div className="max-w-3xl space-y-4">
+      <CalmPageHeader title="My account" subtitle="Your own profile and sign-in" className="mb-2" />
 
-      <section className="card-surface p-6">
-        <h2 className="font-serif text-lg font-medium text-choc">Profile photo</h2>
+      <section className="card-surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Profile photo</h2>
         <p className="mt-1 font-sans text-xs text-text-mid">Shown in the admin sidebar and across the operations suite.</p>
         <div className="mt-5 flex items-center gap-5">
           <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sand/50 font-sans text-lg font-medium text-choc">
@@ -172,9 +169,9 @@ export function AdminAccountSettingsClient({ initial, canChangeEmail = false }: 
         </div>
       </section>
 
-      <form onSubmit={saveProfile} className="card-surface space-y-5 p-6">
+      <form onSubmit={saveProfile} className="card-surface space-y-5 rounded-2xl p-5 sm:p-6">
         <div>
-          <h2 className="font-serif text-lg font-medium text-choc">Personal information</h2>
+          <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Personal information</h2>
           <p className="mt-1 font-sans text-xs text-text-mid">Your display name appears in the sidebar and daily report greeting.</p>
         </div>
         <label className="block">
@@ -245,13 +242,13 @@ export function AdminAccountSettingsClient({ initial, canChangeEmail = false }: 
         </Button>
       </form>
 
-      <section className="card-surface p-6">
+      <section className="card-surface rounded-2xl p-5 sm:p-6">
         <BirthdayField tone="portal" hint="Day and month only. The team will be sent a little birthday wish on the day." />
       </section>
 
-      <form onSubmit={savePassword} className="card-surface space-y-5 p-6">
+      <form onSubmit={savePassword} className="card-surface space-y-5 rounded-2xl p-5 sm:p-6">
         <div>
-          <h2 className="font-serif text-lg font-medium text-choc">Password</h2>
+          <h2 className="font-display text-2xl font-semibold leading-tight text-choc">Password</h2>
           <p className="mt-1 font-sans text-xs text-text-mid">Minimum 8 characters. Use a unique password for this account.</p>
         </div>
         <label className="block">

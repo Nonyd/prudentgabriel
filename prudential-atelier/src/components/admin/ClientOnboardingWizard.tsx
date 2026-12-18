@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Check, ChevronLeft } from "lucide-react";
 import type { BespokeStage } from "@prisma/client";
 import { Button } from "@/components/ui/Button";
 import { STAGE_DESCRIPTIONS, STAGE_LABELS, STAGE_ORDER } from "@/lib/bespoke-stages";
@@ -78,8 +79,8 @@ const STEPS = [
 ] as const;
 
 const inputCls =
-  "mt-1 w-full rounded-sm border border-input-border bg-input-bg px-3 py-2.5 font-sans text-sm text-ink focus:border-ink focus:outline-none";
-const labelCls = "block font-sans text-xs font-semibold uppercase tracking-[0.08em] text-text-mid";
+  "mt-1.5 w-full rounded-xl border border-input-border bg-input-bg px-3.5 py-2.5 font-sans text-sm text-ink transition-colors focus:border-nut focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40";
+const labelCls = "block font-sans text-sm font-medium text-text-mid";
 
 function Field({ label, hint, error, required, children }: { label: string; hint?: string; error?: string; required?: boolean; children: React.ReactNode }) {
   return (
@@ -270,24 +271,22 @@ export function ClientOnboardingWizard() {
 
   return (
     <div id="onboard-top" className="mx-auto max-w-4xl scroll-mt-6 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">CRM · Clients</p>
-          <h1 className="font-display text-3xl font-bold text-ink">New client</h1>
-          <p className="mt-1 max-w-2xl font-sans text-sm leading-relaxed text-text-mid">
-            For a client who came to the house directly: by phone, in person, or before the website. Her file, commission, invoice and
-            payment history are made in one go. Nothing is emailed to her.
-          </p>
-        </div>
-        <Link href="/admin/clients" className="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-text-light hover:text-ink">
-          ← Clients
-        </Link>
-      </div>
+      <Link href="/admin/clients" className="inline-flex items-center gap-1 font-sans text-sm text-text-mid hover:text-nut">
+        <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        Clients
+      </Link>
+      <header>
+        <h1 className="font-display text-ink">New client</h1>
+        <p className="mt-1 max-w-2xl font-sans text-sm leading-relaxed text-text-mid">
+          For a client who came to the house directly: by phone, in person, or before the website. Her file, commission, invoice and
+          payment history are made in one go. Nothing is emailed to her.
+        </p>
+      </header>
 
       {restored ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-sand bg-bg-surface px-4 py-3 font-sans text-sm text-text-mid">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand bg-bg-surface px-4 py-3 font-sans text-sm text-text-mid">
           <span>Your unsaved answers from last time are back.</span>
-          <button type="button" onClick={startOver} className="text-xs font-semibold text-olive underline underline-offset-2">
+          <button type="button" onClick={startOver} className="min-h-[40px] text-sm font-medium text-nut underline underline-offset-2">
             Start a blank form instead
           </button>
         </div>
@@ -306,9 +305,10 @@ export function ClientOnboardingWizard() {
                 className="group w-full text-left"
               >
                 <span
-                  className={`block h-1.5 rounded-full ${state === "todo" ? "bg-sand" : "bg-choc"} ${state === "current" ? "opacity-100" : state === "done" ? "opacity-60" : ""}`}
+                  data-status={state === "done" ? "DONE" : state === "current" ? "ACTIVE" : undefined}
+                  className="calm-seg block h-1.5 rounded-full"
                 />
-                <span className={`mt-2 block font-sans text-11px font-semibold uppercase tracking-[0.08em] ${state === "current" ? "text-ink" : "text-text-light group-hover:text-ink"}`}>
+                <span className={`mt-2 block font-sans text-sm ${state === "current" ? "font-medium text-ink" : "text-text-light group-hover:text-ink"}`}>
                   <span className="hidden sm:inline">{i + 1}. </span>
                   <span className="hidden md:inline">{s.title}</span>
                   <span className="md:hidden">{i + 1}</span>
@@ -319,12 +319,12 @@ export function ClientOnboardingWizard() {
         })}
       </ol>
 
-      <section className="card-surface p-6 md:p-8">
-        <header className="border-b border-sand pb-4">
-          <p className="font-sans text-11px font-semibold uppercase tracking-[0.12em] text-text-light">
+      <section key={step} className="card-surface calm-tabpanel p-6 md:p-8">
+        <header>
+          <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">
             Step {step + 1} of {STEPS.length}
           </p>
-          <h2 className="mt-1 font-display text-2xl font-bold text-ink">{STEPS[step].title}</h2>
+          <h2 className="mt-1 font-display text-[1.75rem] font-semibold leading-tight text-ink">{STEPS[step].title}</h2>
           <p className="mt-1 font-sans text-sm text-text-mid">{STEPS[step].hint}</p>
         </header>
 
@@ -335,7 +335,7 @@ export function ClientOnboardingWizard() {
                 <input className={inputCls} value={c.name} onChange={(e) => set("client", { name: e.target.value })} autoFocus />
               </Field>
 
-              <div className="rounded-sm border border-sand bg-bg-surface p-4">
+              <div className="rounded-2xl border border-sand bg-bg-surface p-4">
                 <label className="flex items-start gap-3">
                   <input
                     type="checkbox"
@@ -444,7 +444,7 @@ export function ClientOnboardingWizard() {
                 <p className="mt-1 font-sans text-xs text-text-light">Each transfer or cash payment on its own line, oldest first. Leave empty if she has paid nothing yet.</p>
                 <ul className="mt-3 space-y-3">
                   {m.payments.map((row, n) => (
-                    <li key={n} className="rounded-sm border border-sand p-4">
+                    <li key={n} className="rounded-2xl border border-sand p-4">
                       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
                         <Field label={`Payment ${n + 1} (₦)`}>
                           <input
@@ -478,7 +478,7 @@ export function ClientOnboardingWizard() {
                         <button
                           type="button"
                           onClick={() => set("money", { payments: m.payments.filter((_, i) => i !== n) })}
-                          className="pb-2.5 font-sans text-xs text-error underline underline-offset-2"
+                          className="min-h-[40px] font-sans text-sm text-error underline underline-offset-2"
                         >
                           Remove
                         </button>
@@ -504,21 +504,21 @@ export function ClientOnboardingWizard() {
                 </Button>
               </div>
 
-              <dl className="grid grid-cols-3 gap-3 rounded-sm bg-bg-surface p-4 font-sans">
+              <dl className="grid grid-cols-3 gap-3 rounded-2xl bg-bg-surface p-4 font-sans">
                 <div>
-                  <dt className="text-11px uppercase tracking-[0.08em] text-text-light">Price</dt>
-                  <dd className="mt-1 text-base font-semibold text-ink">{price > 0 ? formatNGN(price) : "—"}</dd>
+                  <dt className="text-sm text-text-mid">Price</dt>
+                  <dd className="mt-0.5 font-display text-2xl font-semibold text-ink">{price > 0 ? formatNGN(price) : "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-11px uppercase tracking-[0.08em] text-text-light">Paid</dt>
-                  <dd className="mt-1 text-base font-semibold text-ink">
+                  <dt className="text-sm text-text-mid">Paid</dt>
+                  <dd className="mt-0.5 font-display text-2xl font-semibold text-ink">
                     {formatNGN(paid)}
-                    {price > 0 ? <span className="ml-1 text-xs font-normal text-text-mid">({Math.round((paid / price) * 100)}%)</span> : null}
+                    {price > 0 ? <span className="ml-1 font-sans text-xs font-normal text-text-mid">({Math.round((paid / price) * 100)}%)</span> : null}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-11px uppercase tracking-[0.08em] text-text-light">Balance</dt>
-                  <dd className={`mt-1 text-base font-semibold ${balance < 0 ? "text-error" : "text-ink"}`}>{price > 0 ? formatNGN(balance) : "—"}</dd>
+                  <dt className="text-sm text-text-mid">Balance</dt>
+                  <dd className={`mt-0.5 font-display text-2xl font-semibold ${balance < 0 ? "text-error" : "text-wine"}`}>{price > 0 ? formatNGN(balance) : "—"}</dd>
                 </div>
               </dl>
               {errors.paid ? <p className="font-sans text-xs text-error">{errors.paid}</p> : null}
@@ -537,8 +537,10 @@ export function ClientOnboardingWizard() {
               </p>
               <ol className="space-y-2">
                 {INTAKE.map((s) => (
-                  <li key={s} className="flex items-center gap-3 rounded-sm px-4 py-2 font-sans text-sm text-text-light">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sand text-xs text-text-mid">✓</span>
+                  <li key={s} className="flex items-center gap-3 rounded-2xl px-4 py-2 font-sans text-sm text-text-light">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sand text-text-mid">
+                      <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+                    </span>
                     {STAGE_LABELS[s]} <span className="text-xs">· recorded automatically</span>
                   </li>
                 ))}
@@ -549,7 +551,7 @@ export function ClientOnboardingWizard() {
                   return (
                     <li
                       key={s}
-                      className={`rounded-sm border transition-colors ${isNow ? "border-choc bg-choc/5" : isDone ? "border-sand" : "border-transparent"}`}
+                      className={`rounded-2xl border transition-colors ${isNow ? "border-gold bg-gold/10" : isDone ? "border-sand" : "border-transparent hover:border-sand/70"}`}
                     >
                       <button
                         type="button"
@@ -559,15 +561,15 @@ export function ClientOnboardingWizard() {
                       >
                         <span
                           className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                            isNow ? "bg-choc text-cream" : isDone ? "bg-olive text-white" : "border border-sand text-text-light"
+                            isNow ? "bg-choc text-cream" : isDone ? "bg-success text-white" : "border border-sand text-text-light"
                           }`}
                         >
-                          {isDone ? "✓" : STAGE_LABELS[s].split(".")[0]}
+                          {isDone ? <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden /> : STAGE_LABELS[s].split(".")[0]}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className={`block font-sans text-sm font-semibold ${isNow || isDone ? "text-ink" : "text-text-mid"}`}>
                             {STAGE_LABELS[s]}
-                            {isNow ? <span className="ml-2 rounded-full bg-choc px-2 py-0.5 text-10px uppercase tracking-wide text-cream">She is here</span> : null}
+                            {isNow ? <span className="calm-chip ml-2 !min-h-[24px]" data-tone="needs">She is here</span> : null}
                           </span>
                           <span className="mt-0.5 block font-sans text-xs text-text-light">{STAGE_DESCRIPTIONS[s]}</span>
                         </span>
@@ -575,7 +577,7 @@ export function ClientOnboardingWizard() {
                       {isDone ? (
                         <div className="grid gap-3 border-t border-sand px-4 py-3 sm:grid-cols-[180px_1fr]">
                           <label className="block">
-                            <span className="font-sans text-11px uppercase tracking-[0.08em] text-text-light">Done on</span>
+                            <span className="font-sans text-sm text-text-mid">Done on</span>
                             <input
                               type="date"
                               max={today()}
@@ -585,7 +587,7 @@ export function ClientOnboardingWizard() {
                             />
                           </label>
                           <label className="block">
-                            <span className="font-sans text-11px uppercase tracking-[0.08em] text-text-light">Note (she can see it on her dashboard)</span>
+                            <span className="font-sans text-sm text-text-mid">Note (she can see it on her dashboard)</span>
                             <input
                               className={inputCls}
                               placeholder={IN_PERSON.has(s) ? (s === "DESIGN_APPROVAL" ? "Design approved in person." : "Final fitting approved in person.") : "Completed."}
@@ -635,7 +637,7 @@ export function ClientOnboardingWizard() {
                 <Row k="Now at" v={STAGE_LABELS[p.currentStage]} />
                 <Row k="Recorded as done" v={doneStages.length ? doneStages.map((s) => STAGE_LABELS[s].replace(/^\d+\.\s*/, "")).join(", ") : "Nothing beyond intake"} />
               </Review>
-              <div className="rounded-sm border border-sand bg-bg-surface p-4 font-sans text-sm leading-relaxed text-text-mid">
+              <div className="rounded-2xl border border-sand bg-bg-surface p-4 font-sans text-sm leading-relaxed text-text-mid">
                 <p className="font-semibold text-ink">When you save</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
                   <li>The order code (ORD-…), quotation and invoice numbers are given by the website, as for any order.</li>
@@ -644,7 +646,7 @@ export function ClientOnboardingWizard() {
                 </ul>
               </div>
               {serverError ? (
-                <div role="alert" className="rounded-sm border border-error/40 bg-error/5 p-4 font-sans text-sm text-error">
+                <div role="alert" className="rounded-2xl border border-error/40 bg-error/5 p-4 font-sans text-sm text-error">
                   {serverError.message}
                   {serverError.clientId ? (
                     <Link href={`/admin/clients/${serverError.clientId}`} className="ml-2 font-semibold underline">
@@ -683,9 +685,9 @@ export function ClientOnboardingWizard() {
 function Review({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
   return (
     <div>
-      <div className="flex items-baseline justify-between border-b border-sand pb-2">
-        <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
-        <button type="button" onClick={onEdit} className="font-sans text-xs font-semibold text-olive underline underline-offset-2">
+      <div className="flex items-baseline justify-between border-b border-sand/70 pb-2">
+        <h3 className="font-display text-xl font-semibold text-ink">{title}</h3>
+        <button type="button" onClick={onEdit} className="min-h-[36px] font-sans text-sm font-medium text-nut underline underline-offset-2">
           Change
         </button>
       </div>
@@ -707,8 +709,11 @@ function Done({ created, name, onAnother }: { created: Created; name: string; on
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <section className="card-surface p-6 md:p-8">
-        <p className="eyebrow">Client added</p>
-        <h1 className="mt-1 font-display text-3xl font-bold text-ink">{name}</h1>
+        <span className="calm-chip" data-tone="done">
+          <Check className="mr-1.5 h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+          Client added
+        </span>
+        <h1 className="mt-3 font-display text-ink">{name}</h1>
         <dl className="mt-5 space-y-2 font-sans text-sm">
           <Row k="Order code" v={created.orderRef} />
           <Row k="Quotation" v={created.quoteRef} />
@@ -717,17 +722,23 @@ function Done({ created, name, onAnother }: { created: Created; name: string; on
           <Row k="Production" v={created.productionUnlocked ? "Unlocked: the deposit is paid" : "Locked until the deposit is paid"} />
         </dl>
         {created.placeholder ? (
-          <p className="mt-4 rounded-sm bg-bg-surface p-3 font-sans text-xs leading-relaxed text-text-mid">
+          <p className="mt-4 rounded-2xl bg-bg-surface p-3.5 font-sans text-sm leading-relaxed text-text-mid">
             When she gives you her real email, a Super Admin can change it on her file with “Change sign-in email”. Until then, use “Record
             progress” on the commission for approvals she gives in person.
           </p>
         ) : null}
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href={`/admin/clients/${created.clientId}`}>
-            <Button>Open her file</Button>
+          <Link
+            href={`/admin/clients/${created.clientId}`}
+            className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90"
+          >
+            Open her file
           </Link>
-          <Link href={`/admin/bespoke/${created.orderId}`}>
-            <Button variant="secondary">Open the commission</Button>
+          <Link
+            href={`/admin/bespoke/${created.orderId}`}
+            className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink hover:border-nut"
+          >
+            Open the commission
           </Link>
           <Button variant="ghost" onClick={onAnother}>
             Add another client

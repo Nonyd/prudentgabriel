@@ -55,7 +55,7 @@ export function CustomFieldBuilder({
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <select
-          className="rounded-sm border border-sand px-3 py-2 font-body text-xs"
+          className="rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-xs"
           defaultValue=""
           onChange={(e) => {
             const v = e.target.value as FieldType;
@@ -73,16 +73,16 @@ export function CustomFieldBuilder({
       </div>
 
       {fields.map((field, index) => (
-        <div key={field.id} className="rounded-sm border border-sand bg-bg-page p-4">
+        <div key={field.id} className="rounded-xl border border-sand/60 bg-bg-page p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <button type="button" className="font-body text-xs text-charcoal-mid" onClick={() => moveField(field.id, -1)}>
+              <button type="button" className="font-sans text-xs text-text-mid" onClick={() => moveField(field.id, -1)}>
                 ↑
               </button>
-              <button type="button" className="font-body text-xs text-charcoal-mid" onClick={() => moveField(field.id, 1)}>
+              <button type="button" className="font-sans text-xs text-text-mid" onClick={() => moveField(field.id, 1)}>
                 ↓
               </button>
-              <span className="font-label text-10px uppercase tracking-wide text-text-light">
+              <span className="font-sans text-10px uppercase tracking-wide text-text-light">
                 {FIELD_TYPES.find((t) => t.type === field.type)?.label ?? field.type}
               </span>
             </div>
@@ -96,7 +96,7 @@ export function CustomFieldBuilder({
               value={field.label}
               onChange={(e) => updateField(field.id, { label: e.target.value })}
               placeholder="Label"
-              className="w-full rounded-sm border border-sand px-2 py-1.5 font-body text-sm"
+              className="w-full rounded-xl border border-sand/70 bg-bg-card px-2 py-1.5 font-sans text-sm"
             />
             {field.type !== "section_heading" ? (
               <>
@@ -104,16 +104,16 @@ export function CustomFieldBuilder({
                   value={field.placeholder ?? ""}
                   onChange={(e) => updateField(field.id, { placeholder: e.target.value })}
                   placeholder="Placeholder"
-                  className="w-full rounded-sm border border-sand px-2 py-1.5 font-body text-sm"
+                  className="w-full rounded-xl border border-sand/70 bg-bg-card px-2 py-1.5 font-sans text-sm"
                 />
                 <input
                   value={field.helpText ?? ""}
                   onChange={(e) => updateField(field.id, { helpText: e.target.value })}
                   placeholder="Help text"
-                  className="w-full rounded-sm border border-sand px-2 py-1.5 font-body text-sm"
+                  className="w-full rounded-xl border border-sand/70 bg-bg-card px-2 py-1.5 font-sans text-sm"
                 />
                 <div className="flex items-center justify-between">
-                  <span className="font-body text-xs text-charcoal">Required</span>
+                  <span className="font-sans text-xs text-ink">Required</span>
                   <Toggle
                     checked={field.required}
                     srLabel="Required"
@@ -134,7 +134,7 @@ export function CustomFieldBuilder({
                         options[i] = e.target.value;
                         updateField(field.id, { options });
                       }}
-                      className="flex-1 rounded-sm border border-sand px-2 py-1 font-body text-xs"
+                      className="flex-1 rounded-xl border border-sand/70 bg-bg-card px-2 py-1 font-sans text-xs"
                     />
                     <button
                       type="button"
@@ -150,7 +150,7 @@ export function CustomFieldBuilder({
                 ))}
                 <button
                   type="button"
-                  className="font-body text-xs text-olive"
+                  className="font-sans text-xs text-choc"
                   onClick={() => updateField(field.id, { options: [...(field.options ?? []), `Option ${(field.options?.length ?? 0) + 1}`] })}
                 >
                   + Add option
@@ -164,14 +164,14 @@ export function CustomFieldBuilder({
                   type="number"
                   value={field.minValue ?? 1}
                   onChange={(e) => updateField(field.id, { minValue: Number(e.target.value) })}
-                  className="rounded-sm border border-sand px-2 py-1 font-body text-xs"
+                  className="rounded-xl border border-sand/70 bg-bg-card px-2 py-1 font-sans text-xs"
                   placeholder="Min"
                 />
                 <input
                   type="number"
                   value={field.maxValue ?? 5}
                   onChange={(e) => updateField(field.id, { maxValue: Number(e.target.value) })}
-                  className="rounded-sm border border-sand px-2 py-1 font-body text-xs"
+                  className="rounded-xl border border-sand/70 bg-bg-card px-2 py-1 font-sans text-xs"
                   placeholder="Max"
                 />
               </div>

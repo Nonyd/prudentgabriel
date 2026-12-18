@@ -103,7 +103,8 @@ export function AdminOrdersCsvExport({ query }: { query: string }) {
       type="button"
       disabled={busy}
       onClick={() => void onExport()}
-      className="rounded-sm border border-gold/30 px-4 py-2 text-xs text-gold hover:bg-gold/10 disabled:opacity-50"
+      className="calm-ops-btn"
+      data-variant="ghost"
     >
       {busy ? "Exporting…" : "Export CSV"}
     </button>

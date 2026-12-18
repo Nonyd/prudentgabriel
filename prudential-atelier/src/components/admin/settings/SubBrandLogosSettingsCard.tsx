@@ -40,8 +40,8 @@ function BrandLogoPair({
   onWhiteChange: (v: string) => void;
 }) {
   return (
-    <div className="rounded-sm border border-sand bg-canvas p-6">
-      <h3 className="font-body text-11px font-medium uppercase tracking-[0.14em] text-text-mid">
+    <div className="card-surface rounded-2xl p-5 sm:p-6">
+      <h3 className="font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-mid">
         {brand.title}
       </h3>
       <div className="mt-6 grid gap-8 md:grid-cols-2">
@@ -157,7 +157,7 @@ export function SubBrandLogosSettingsCard({
 
   return (
     <div className="space-y-6">
-      <p className="font-body text-xs text-text-mid">
+      <p className="font-sans text-xs text-text-mid">
         If a sub-brand logo is not set, the main brand logo will be used on that section&apos;s pages.
       </p>
       {brands.map((brand) => (
@@ -174,7 +174,7 @@ export function SubBrandLogosSettingsCard({
         type="button"
         disabled={saving}
         onClick={() => void save()}
-        className="h-10 w-full bg-[#37392d] font-body text-11px font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50"
+        className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut w-full disabled:opacity-50 sm:w-auto"
       >
         {saving ? "Saving…" : "Save all logos"}
       </button>

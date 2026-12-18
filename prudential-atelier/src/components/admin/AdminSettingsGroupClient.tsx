@@ -52,7 +52,7 @@ export function AdminSettingsGroupClient({ groupSlug }: { groupSlug: AdminSettin
       return <PaymentsSettingsClient />;
     }
 
-    if (!settings) return <p className="p-6 font-body text-sm text-text-mid">Loading…</p>;
+    if (!settings) return <p className="card-surface rounded-2xl p-6 font-sans text-sm text-text-mid">Loading…</p>;
 
     if (groupSlug === "store") {
       return <SettingsGroupCard title="Store" group="STORE" rows={rowsFor("STORE")} onSaved={load} />;
@@ -69,9 +69,9 @@ export function AdminSettingsGroupClient({ groupSlug }: { groupSlug: AdminSettin
     if (groupSlug === "notifications") {
       return (
         <div className="space-y-4">
-          <p className="font-body text-sm text-text-mid">
+          <p className="rounded-2xl border border-sand/60 bg-bg-card px-5 py-3 font-sans text-13px leading-relaxed text-text-mid">
             Slack webhook is a credential — set it in{" "}
-            <Link href="/admin/settings/developer" className="underline">
+            <Link href="/admin/settings/developer" className="text-choc underline underline-offset-2 hover:text-ink">
               Developer settings
             </Link>
             .
@@ -95,14 +95,14 @@ export function AdminSettingsGroupClient({ groupSlug }: { groupSlug: AdminSettin
 
     if (groupSlug === "email") {
       return (
-        <div className="space-y-6">
-          <p className="font-body text-sm text-text-mid">
+        <div className="space-y-4">
+          <p className="rounded-2xl border border-sand/60 bg-bg-card px-5 py-3 font-sans text-13px leading-relaxed text-text-mid">
             API keys, SMTP password, and provider order are on{" "}
-            <Link href="/admin/settings/developer" className="underline">
+            <Link href="/admin/settings/developer" className="text-choc underline underline-offset-2 hover:text-ink">
               Developer settings
             </Link>
             . Transactional copy is edited under{" "}
-            <a href="/admin/content/email-templates" className="underline">
+            <a href="/admin/content/email-templates" className="text-choc underline underline-offset-2 hover:text-ink">
               Content → Email templates
             </a>
             .

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import toast from "react-hot-toast";
+import { ImageIcon, Plus } from "lucide-react";
 import type { Moodboard } from "@prisma/client";
 import { Modal } from "@/components/ui/Modal";
 import { formatDate } from "@/lib/utils";
@@ -94,41 +95,54 @@ export function MoodboardsClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="font-display text-4xl text-choc">Moodboards</h1>
-        <button type="button" onClick={() => setCreating(true)} className="btn-primary">
-          Create New Moodboard
+    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="calm-account-title">Mood boards</h1>
+          <p className="calm-account-lede">Pictures that show us what you love</p>
+        </div>
+        <button type="button" onClick={() => setCreating(true)} className="calm-account-btn">
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          New mood board
         </button>
       </div>
 
       {boards.length === 0 ? (
-        <p className="mt-16 text-center font-sans text-sm text-text-mid">
-          No moodboards yet — upload your inspiration images
-        </p>
+        <div className="calm-account-card flex flex-col items-center px-6 py-14 text-center">
+          <ImageIcon className="h-9 w-9 text-sand" strokeWidth={1.25} aria-hidden />
+          <p className="mt-4 font-display text-2xl text-choc dark:text-cream">No mood boards yet</p>
+          <p className="mt-1 font-sans text-sm text-text-mid">Upload the pictures that inspire you.</p>
+        </div>
       ) : (
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {boards.map((b) => (
-            <button
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {boards.map((b, i) => (
+            <div
               key={b.id}
-              type="button"
-              onClick={() => setSelected(b)}
-              className="card-surface overflow-hidden text-left transition hover:shadow-md"
+              className="calm-account-card calm-account-lift calm-account-rise relative flex flex-col overflow-hidden"
+              style={{ "--d": `${0.1 + Math.min(i, 8) * 0.04}s` } as React.CSSProperties}
             >
-              <div className="grid grid-cols-2 gap-0.5 bg-sand">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="relative aspect-square bg-bg">
-                    {b.images[i] ? (
-                      <Image src={b.images[i]!} alt="" fill className="object-cover" unoptimized />
+              <div className="grid h-[220px] grid-cols-2 grid-rows-2 gap-0.5 bg-sand/40">
+                {[0, 1, 2, 3].map((n) => (
+                  <div key={n} className="calm-account-swatch relative" data-tone={(n + i) % 5}>
+                    {b.images[n] ? (
+                      <Image src={b.images[n]!} alt="" fill className="object-cover" unoptimized />
                     ) : null}
                   </div>
                 ))}
               </div>
-              <div className="p-4">
-                <p className="font-display text-lg text-choc">{b.title}</p>
-                <p className="font-sans text-xs text-text-light">{formatDate(b.createdAt)}</p>
+              <div className="flex flex-col gap-0.5 px-3.5 py-3">
+                <button
+                  type="button"
+                  onClick={() => setSelected(b)}
+                  className="truncate text-left font-sans text-[15px] font-medium text-choc after:absolute after:inset-0 after:content-[''] focus-visible:outline-none dark:text-cream"
+                >
+                  {b.title}
+                </button>
+                <span className="font-sans text-[13px] text-text-mid">
+                  {b.images.length} {b.images.length === 1 ? "picture" : "pictures"} · {formatDate(b.createdAt)}
+                </span>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}
@@ -138,7 +152,7 @@ export function MoodboardsClient({
           <div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {selected.images.map((url) => (
-                <div key={url} className="relative aspect-square">
+                <div key={url} className="relative aspect-square overflow-hidden rounded-[10px]">
                   <Image src={url} alt="" fill className="object-cover" unoptimized />
                 </div>
               ))}
@@ -149,7 +163,7 @@ export function MoodboardsClient({
             <button
               type="button"
               onClick={() => deleteBoard(selected.id)}
-              className="mt-6 font-sans text-xs text-error underline"
+              className="mt-6 inline-flex min-h-[40px] items-center rounded-full px-4 font-sans text-sm text-error transition-colors hover:bg-error/10"
             >
               Delete moodboard
             </button>
@@ -159,20 +173,27 @@ export function MoodboardsClient({
 
       {creating ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto bg-ivory p-6">
-            <h2 className="font-display text-2xl text-choc">New Moodboard</h2>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-moodboard-title"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[18px] border border-sand bg-bg-card p-6"
+          >
+            <h2 id="new-moodboard-title" className="calm-account-h2 text-[26px]">New mood board</h2>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
-              className="mt-4 w-full border border-sand px-3 py-2 font-sans text-sm"
+              aria-label="Title"
+              className="mt-4 w-full min-h-[44px] rounded-xl border border-sand bg-bg-card px-3.5 py-2.5 font-sans text-sm"
             />
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Notes"
+              aria-label="Notes"
               rows={3}
-              className="mt-3 w-full border border-sand px-3 py-2 font-sans text-sm"
+              className="mt-3 w-full min-h-[44px] rounded-xl border border-sand bg-bg-card px-3.5 py-2.5 font-sans text-sm"
             />
             <input
               type="file"
@@ -192,7 +213,7 @@ export function MoodboardsClient({
               <select
                 value={bespokeOrderId}
                 onChange={(e) => setBespokeOrderId(e.target.value)}
-                className="mt-3 w-full border border-sand px-3 py-2 font-sans text-sm"
+                className="mt-3 w-full min-h-[44px] rounded-xl border border-sand bg-bg-card px-3.5 py-2.5 font-sans text-sm"
               >
                 <option value="">Link to order (optional)</option>
                 {bespokeOrders.map((o) => (
@@ -203,10 +224,10 @@ export function MoodboardsClient({
               </select>
             ) : null}
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setCreating(false)} className="btn-ghost-light">
+              <button type="button" onClick={() => setCreating(false)} className="calm-account-btn-ghost">
                 Cancel
               </button>
-              <button type="button" onClick={createBoard} className="btn-primary">
+              <button type="button" onClick={createBoard} className="calm-account-btn">
                 Save
               </button>
             </div>

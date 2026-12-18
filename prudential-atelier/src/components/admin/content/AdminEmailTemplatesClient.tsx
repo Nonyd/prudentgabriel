@@ -108,8 +108,8 @@ export function AdminEmailTemplatesClient({ templates, adminEmail }: Props) {
   }
 
   return (
-    <div className="mt-8 flex gap-6">
-      <aside className="w-[260px] shrink-0 space-y-6">
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <aside className="card-surface max-h-none space-y-6 rounded-2xl p-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:w-[280px] lg:shrink-0 lg:overflow-y-auto" aria-label="Templates">
         {GROUPS.map((group) => {
           const items = keys.filter((k) => k.group === group.id);
           if (!items.length) return null;
@@ -121,7 +121,7 @@ export function AdminEmailTemplatesClient({ templates, adminEmail }: Props) {
                   if (!laneItems.length) return null;
                   return (
                     <div key={lane.id}>
-                      <p className="font-label text-10px uppercase tracking-widest text-gold">{lane.label}</p>
+                      <p className="px-3 font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">{lane.label}</p>
                       <ul className="mt-2 space-y-0.5">
                         {laneItems.map((item) => (
                           <li key={item.key}>
@@ -133,10 +133,11 @@ export function AdminEmailTemplatesClient({ templates, adminEmail }: Props) {
                                   : undefined
                               }
                               onClick={() => loadTemplate(item.key)}
-                              className={`w-full border-l-2 px-3 py-2 text-left font-body text-xs ${
+                              aria-current={selectedKey === item.key ? "true" : undefined}
+                              className={`flex min-h-[36px] w-full items-center rounded-full px-3 py-1.5 text-left font-sans text-sm transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${
                                 selectedKey === item.key
-                                  ? "border-choc bg-[rgba(68,41,19,0.08)] text-choc"
-                                  : "border-transparent text-text-mid hover:bg-sand/40"
+                                  ? "bg-choc text-ivory"
+                                  : "text-text-mid hover:bg-sand/30 hover:text-ink"
                               }`}
                             >
                               {item.label}
@@ -152,7 +153,7 @@ export function AdminEmailTemplatesClient({ templates, adminEmail }: Props) {
           }
           return (
             <div key={group.id}>
-              <p className="font-label text-10px uppercase tracking-widest text-gold">{group.label}</p>
+              <p className="px-3 font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">{group.label}</p>
               <ul className="mt-2 space-y-0.5">
                 {items.map((item) => (
                   <li key={item.key}>
@@ -164,10 +165,11 @@ export function AdminEmailTemplatesClient({ templates, adminEmail }: Props) {
                           : undefined
                       }
                       onClick={() => loadTemplate(item.key)}
-                      className={`w-full border-l-2 px-3 py-2 text-left font-body text-xs ${
+                      aria-current={selectedKey === item.key ? "true" : undefined}
+                              className={`flex min-h-[36px] w-full items-center rounded-full px-3 py-1.5 text-left font-sans text-sm transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${
                         selectedKey === item.key
-                          ? "border-choc bg-[rgba(68,41,19,0.08)] text-choc"
-                          : "border-transparent text-text-mid hover:bg-sand/40"
+                          ? "bg-choc text-ivory"
+                          : "text-text-mid hover:bg-sand/30 hover:text-ink"
                       }`}
                     >
                       {item.label}
@@ -180,20 +182,20 @@ export function AdminEmailTemplatesClient({ templates, adminEmail }: Props) {
         })}
       </aside>
 
-      <div className="min-w-0 flex-1 glass-opaque p-6">
+      <div className="card-surface min-w-0 flex-1 rounded-2xl px-5 pt-5 sm:px-6">
         {selected ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sand pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sand/50 pb-4">
               <div>
-                <h2 className="font-display text-lg text-ink">{selected.label}</h2>
-                <p className="mt-1 text-xs text-text-mid">
+                <h2 className="font-display text-2xl font-semibold leading-tight text-choc">{selected.label}</h2>
+                <p className="mt-1 font-sans text-13px text-text-mid">
                   Copy saved here is what customers actually receive. Structured details (order lines, tracking,
                   bank details) stay in the layout.
                 </p>
               </div>
               {selected.lastEdited ? (
-                <p className="text-xs text-text-mid">
-                  Last edited: {new Date(selected.lastEdited).toLocaleDateString("en-GB")}
+                <p className="calm-chip" data-tone="neutral">
+                  Last edited {new Date(selected.lastEdited).toLocaleDateString("en-GB")}
                 </p>
               ) : null}
             </div>
@@ -211,37 +213,39 @@ export function AdminEmailTemplatesClient({ templates, adminEmail }: Props) {
               <TextArea label="Footer note (optional)" value={footerNote} onChange={setFooterNote} rows={2} />
             </div>
 
-            <div className="mt-8 border-t border-sand pt-6">
-              <p className="font-label text-xs uppercase tracking-widest text-gold">Send test email</p>
+            <div className="mt-8 border-t border-sand/50 pt-6">
+              <p className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light">Send a test</p>
               <div className="mt-3 flex flex-wrap items-end gap-3">
-                <label className="block flex-1 text-xs text-text-mid">
+                <label className="block flex-1 font-sans text-sm text-text-mid">
                   To
                   <input
                     type="email"
                     value={testTo}
                     onChange={(e) => setTestTo(e.target.value)}
-                    className="mt-1 w-full rounded-sm border border-sand px-3 py-2 text-sm text-ink"
+                    className="mt-1 h-10 w-full rounded-xl border border-sand/70 bg-bg-card px-3 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
                   />
                 </label>
                 <button
                   type="button"
                   disabled={testing}
                   onClick={() => void sendTest()}
-                  className="rounded-sm bg-wine px-4 py-2 text-sm text-white disabled:opacity-50"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-sand bg-bg-card px-5 font-sans text-sm text-ink transition-colors hover:border-lightbr disabled:opacity-50"
                 >
-                  {testing ? "Sending…" : "Send test email →"}
+                  {testing ? "Sending…" : "Send test"}
                 </button>
               </div>
             </div>
 
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void save()}
-              className="mt-6 rounded-sm bg-choc px-5 py-2.5 text-sm text-cream disabled:opacity-50"
-            >
-              {saving ? "Saving…" : "Save template"}
-            </button>
+            <div className="sticky bottom-0 z-[2] -mx-5 mt-6 flex items-center justify-end gap-3 rounded-b-2xl border-t border-sand/50 bg-bg-card px-5 py-3 sm:-mx-6 sm:px-6">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void save()}
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-choc px-5 font-sans text-sm font-medium text-ivory transition-colors hover:bg-nut disabled:opacity-50"
+              >
+                {saving ? "Saving…" : "Save template"}
+              </button>
+            </div>
           </>
         ) : null}
       </div>
@@ -259,12 +263,12 @@ function Field({
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="block text-xs text-text-mid">
+    <label className="block font-sans text-sm text-text-mid">
       {label}
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-sm border border-sand bg-white px-3 py-2 text-sm text-ink"
+        className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
       />
     </label>
   );
@@ -282,13 +286,13 @@ function TextArea({
   rows?: number;
 }) {
   return (
-    <label className="block text-xs text-text-mid">
+    <label className="block font-sans text-sm text-text-mid">
       {label}
       <textarea
         rows={rows}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-sm border border-sand bg-white px-3 py-2 text-sm text-ink"
+        className="mt-1 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
       />
     </label>
   );

@@ -56,14 +56,5 @@ export default async function AdminSalesPage() {
       minPriceNGN: Math.min(...p.variants.map((v) => v.priceNGN)),
     }));
 
-  return (
-    <div>
-      <h1 className="font-display text-2xl text-ink">Sales</h1>
-      <p className="mt-1 max-w-2xl font-body text-13px text-text-mid">
-        Choose products and how much comes off each. The sale prices go live on their own at the start time and the
-        old prices come back at the end. Times are Lagos time.
-      </p>
-      <SalesClient sales={saleRows} catalog={catalog} />
-    </div>
-  );
+  return <SalesClient sales={saleRows} catalog={catalog} />;
 }

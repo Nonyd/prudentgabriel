@@ -2,12 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import type { QuoteStatus } from "@prisma/client";
 import { BulkSelectTable, type BulkColumn } from "@/components/ui/BulkSelectTable";
-import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { formatDate } from "@/lib/utils";
+import { avatarTone, formatDate, getInitials } from "@/lib/utils";
+import {
+  CalmChip,
+  CalmFilters,
+  CalmPageHeader,
+  CalmSearch,
+  calmBtnPrimary,
+  calmBtnSmall,
+  type CalmTone,
+} from "@/components/admin/calm/CalmKit";
 import { asInvoiceCurrency, formatInvoiceCurrency } from "@/lib/invoice";
 import { InvoicesQuotationsNav } from "@/components/admin/InvoicesQuotationsNav";
 
@@ -25,24 +33,36 @@ type QuoteRow = {
   _count?: { changeRequests: number };
 };
 
+const QUOTE_STATUS: Record<QuoteStatus, { tone: CalmTone; label: string }> = {
+  DRAFT: { tone: "neutral", label: "Draft" },
+  SENT: { tone: "needs", label: "Sent" },
+  APPROVED: { tone: "done", label: "Approved" },
+  REJECTED: { tone: "wine", label: "Declined" },
+  CONVERTED: { tone: "done", label: "Turned into order" },
+  SUPERSEDED: { tone: "neutral", label: "Replaced" },
+};
+
 function quoteBadge(status: QuoteStatus) {
-  const map: Record<QuoteStatus, { variant: "grey" | "gold" | "success" | "wine" | "outline-gold"; label: string }> = {
-    DRAFT: { variant: "grey", label: "Draft" },
-    SENT: { variant: "gold", label: "Sent" },
-    APPROVED: { variant: "success", label: "Approved" },
-    REJECTED: { variant: "wine", label: "Rejected" },
-    CONVERTED: { variant: "outline-gold", label: "Converted" },
-    SUPERSEDED: { variant: "grey", label: "Superseded" },
-  };
-  const cfg = map[status] ?? { variant: "grey" as const, label: status };
-  return <Badge variant={cfg.variant}>{cfg.label}</Badge>;
+  const cfg = QUOTE_STATUS[status] ?? { tone: "neutral" as const, label: status };
+  return <CalmChip tone={cfg.tone}>{cfg.label}</CalmChip>;
 }
 
+const FILTERS: { id: "all" | QuoteStatus; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "DRAFT", label: "Draft" },
+  { id: "SENT", label: "Sent" },
+  { id: "APPROVED", label: "Approved" },
+  { id: "REJECTED", label: "Declined" },
+  { id: "CONVERTED", label: "Turned into order" },
+  { id: "SUPERSEDED", label: "Replaced" },
+];
+
 export function QuotationsListClient() {
+  const router = useRouter();
   const [items, setItems] = useState<QuoteRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | QuoteStatus>("all");
 
   const refresh = useCallback(async () => {
     const params = new URLSearchParams();
@@ -110,16 +130,18 @@ export function QuotationsListClient() {
     () => [
       {
         key: "ref",
-        header: "Quote Ref",
+        header: "Number",
         cell: (row) => (
           <div>
-            <Link href={`/admin/quotations/${row.id}`} className="font-sans text-sm font-medium text-nut underline">
+            <Link
+              href={`/admin/quotations/${row.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="font-sans text-sm font-medium text-ink hover:underline"
+            >
               {row.quoteRef}
             </Link>
             {row._count?.changeRequests ? (
-              <p className="mt-0.5 font-sans text-[10px] uppercase tracking-[0.08em] text-warning">
-                Changes requested · reply
-              </p>
+              <p className="mt-0.5 font-sans text-xs text-warning">Changes asked for · reply</p>
             ) : null}
           </div>
         ),
@@ -128,9 +150,14 @@ export function QuotationsListClient() {
         key: "client",
         header: "Client",
         cell: (row) => (
-          <div>
-            <p className="font-sans text-sm">{row.clientName}</p>
-            <p className="font-sans text-xs text-text-light">{row.clientEmail}</p>
+          <div className="flex items-center gap-3">
+            <span className="calm-avatar" data-tone={avatarTone(row.clientName)} aria-hidden>
+              {getInitials(row.clientName)}
+            </span>
+            <div className="min-w-0">
+              <p className="font-sans text-sm text-ink">{row.clientName}</p>
+              <p className="truncate font-sans text-xs text-text-light">{row.clientEmail}</p>
+            </div>
           </div>
         ),
       },
@@ -138,7 +165,7 @@ export function QuotationsListClient() {
         key: "total",
         header: "Total",
         cell: (row) => (
-          <span className="font-sans text-sm">
+          <span className="font-sans text-sm tabular-nums text-ink">
             {formatInvoiceCurrency(row.total, asInvoiceCurrency(row.currency ?? "NGN"))}
           </span>
         ),
@@ -150,43 +177,44 @@ export function QuotationsListClient() {
       },
       {
         key: "created",
-        header: "Created",
+        header: "Made",
         cell: (row) => (
           <span className="font-sans text-xs text-text-mid">{formatDate(row.createdAt)}</span>
         ),
       },
       {
         key: "actions",
-        header: "Actions",
+        header: "",
         cell: (row) => {
           if (row.status === "DRAFT") {
             return (
-              <Button size="sm" variant="secondary" onClick={() => void sendQuote(row.id)}>
+              <button
+                type="button"
+                className={calmBtnSmall}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void sendQuote(row.id);
+                }}
+              >
                 Send
-              </Button>
+              </button>
             );
           }
-          if (row.status === "SENT" || row.status === "APPROVED") {
+          if (row.status === "APPROVED") {
             return (
-              <div className="flex flex-wrap gap-2">
-                <Link href={`/admin/quotations/${row.id}`}>
-                  <Button size="sm" variant="secondary">
-                    Open
-                  </Button>
-                </Link>
-                {row.status === "APPROVED" ? (
-                  <Button size="sm" onClick={() => void convertQuote(row.id)}>
-                    Convert to Order
-                  </Button>
-                ) : null}
-              </div>
+              <button
+                type="button"
+                className={calmBtnSmall}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void convertQuote(row.id);
+                }}
+              >
+                Turn into order
+              </button>
             );
           }
-          return (
-            <Link href={`/admin/quotations/${row.id}`} className="font-sans text-xs text-olive underline">
-              View
-            </Link>
-          );
+          return null;
         },
       },
     ],
@@ -195,42 +223,21 @@ export function QuotationsListClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow">Finance</p>
-          <h1 className="admin-heading-pill glass-1 glass-pill font-display text-2xl text-ink">
-            Quotations &amp; Invoices
-          </h1>
-          <p className="mt-1 font-sans text-sm text-text-mid">
-            Create and send client quotations for bespoke work
-          </p>
-          <InvoicesQuotationsNav />
-        </div>
-        <Link href="/admin/invoices/quotations/new">
-          <Button>New Quotation</Button>
-        </Link>
-      </div>
+      <CalmPageHeader
+        title="Quotations"
+        sub="Prices sent to clients before work starts"
+        actions={
+          <Link href="/admin/invoices/quotations/new" className={calmBtnPrimary}>
+            New quotation
+          </Link>
+        }
+      >
+        <InvoicesQuotationsNav />
+      </CalmPageHeader>
 
-      <div className="flex flex-wrap gap-3">
-        <input
-          type="search"
-          placeholder="Search ref or client…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="min-w-[200px] flex-1 rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
-        />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
-        >
-          <option value="all">All statuses</option>
-          {(["DRAFT", "SENT", "APPROVED", "REJECTED", "CONVERTED", "SUPERSEDED"] as QuoteStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+      <div className="flex flex-wrap items-center gap-3">
+        <CalmSearch value={search} onChange={setSearch} placeholder="Client or quotation number" />
+        <CalmFilters label="Show quotations" options={FILTERS} value={statusFilter} onChange={setStatusFilter} />
       </div>
 
       {loading ? (
@@ -240,6 +247,8 @@ export function QuotationsListClient() {
           columns={columns}
           data={items}
           onBulkDelete={handleBulkDelete}
+          onRowClick={(row) => router.push(`/admin/quotations/${row.id}`)}
+          rowLabel={(row) => `Open quotation ${row.quoteRef} for ${row.clientName}`}
           emptyMessage="No quotations yet."
         />
       )}

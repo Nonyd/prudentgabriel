@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
+import { Search } from "lucide-react";
+import { avatarTone } from "@/lib/utils";
 
 type Row = {
   id: string;
@@ -45,59 +47,131 @@ export function AbandonedCheckoutsClient({ rows }: { rows: Row[] }) {
     }
   }
 
+  const [q, setQ] = useState("");
+  const [view, setView] = useState<"all" | "waiting" | "recovered">("all");
+
   if (rows.length === 0) {
-    return <p className="mt-8 font-body text-sm text-text-mid">No captured checkouts yet.</p>;
+    return <p className="calm-ops-empty">No captured checkouts yet.</p>;
   }
 
+  const needle = q.trim().toLowerCase();
+  const shown = rows.filter(
+    (r) =>
+      (view === "all" || (view === "recovered" ? r.recovered : !r.recovered)) &&
+      (!needle || r.email.toLowerCase().includes(needle) || r.itemsLabel.toLowerCase().includes(needle)),
+  );
+  const views = [
+    { key: "all", label: "All", n: rows.length },
+    { key: "waiting", label: "Still waiting", n: rows.filter((r) => !r.recovered).length },
+    { key: "recovered", label: "Recovered", n: rows.filter((r) => r.recovered).length },
+  ] as const;
+
   return (
-    <div className="-mx-4 mt-8 overflow-x-auto rounded-sm border border-sand bg-canvas px-4 md:mx-0 md:px-0">
-      <table className="pill-rows w-full min-w-[960px] text-left text-sm text-charcoal">
-        <thead className="text-text-light">
-          <tr>
-            <th className="p-3">Email</th>
-            <th className="p-3">Items</th>
-            <th className="p-3">Value</th>
-            <th className="p-3">Step</th>
-            <th className="p-3">Last active</th>
-            <th className="p-3">Reminders</th>
-            <th className="p-3">Recovered</th>
-            <th className="p-3" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} className="border-t border-sand">
-              <td className="p-3 text-xs">{r.email}</td>
-              <td className="p-3 text-xs">{r.itemsLabel}</td>
-              <td className="p-3">{r.valueLabel}</td>
-              <td className="p-3">{r.furthestStep}</td>
-              <td className="p-3 text-xs">{r.lastActiveAt}</td>
-              <td className="p-3">{r.remindersSent}</td>
-              <td className="p-3">{r.recovered ? "Yes" : "—"}</td>
-              <td className="p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {r.whatsappUrl ? (
-                    <a href={r.whatsappUrl} target="_blank" rel="noreferrer" className="text-xs text-gold hover:underline">
-                      WhatsApp
-                    </a>
-                  ) : null}
-                  <button
-                    type="button"
-                    disabled={busy === r.id || r.recovered || r.remindersSent >= 2}
-                    onClick={() => void remind(r.id)}
-                    className="text-xs text-choc underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-40"
-                  >
-                    {r.remindersSent >= 2 ? "Cap reached" : busy === r.id ? "Sending…" : "Send reminder"}
-                  </button>
-                </div>
-                {r.recentWarning && r.remindersSent < 2 && !r.recovered ? (
-                  <p className="mt-1 text-11px text-text-mid">Automatic reminder was recent.</p>
-                ) : null}
-              </td>
-            </tr>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="calm-ops-search w-full sm:w-72">
+          <Search className="h-4 w-4 shrink-0" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Email or item" aria-label="Search checkouts" />
+        </label>
+        <div className="calm-ops-chips">
+          {views.map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              className="calm-ops-chip"
+              aria-pressed={view === v.key}
+              onClick={() => setView(v.key)}
+            >
+              {v.label}
+              <span className="calm-ops-chip-count">{v.n}</span>
+            </button>
           ))}
-        </tbody>
-      </table>
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="calm-ops-empty">Nothing here with this filter.</p>
+      ) : (
+        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+          <table className="pill-rows w-full min-w-[900px] text-left font-sans text-sm text-ink">
+            <thead className="text-13px text-text-light">
+              <tr>
+                <th className="px-3 pb-1 font-normal">Shopper</th>
+                <th className="px-3 pb-1 font-normal">Cart</th>
+                <th className="px-3 pb-1 text-right font-normal">Value</th>
+                <th className="px-3 pb-1 font-normal">Left</th>
+                <th className="px-3 pb-1 font-normal">Status</th>
+                <th className="px-3 pb-1 font-normal">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.id}>
+                  <td className="rounded-l-full px-3 py-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="calm-avatar" data-tone={avatarTone(r.email)} aria-hidden>
+                        {r.email.slice(0, 2).toUpperCase()}
+                      </span>
+                      <span className="max-w-[220px] truncate text-base font-medium">{r.email}</span>
+                    </div>
+                  </td>
+                  <td className="max-w-[260px] px-3 py-2 text-text-mid">
+                    <span className="line-clamp-2">{r.itemsLabel}</span>
+                  </td>
+                  <td className="px-3 py-2 text-right font-medium tabular-nums">{r.valueLabel}</td>
+                  <td className="px-3 py-2 text-text-mid">
+                    <div>{r.lastActiveAt}</div>
+                    <div className="text-xs text-text-light">Reached step {r.furthestStep}</div>
+                  </td>
+                  <td className="px-3 py-2">
+                    {r.recovered ? (
+                      <span className="calm-chip" data-tone="done">
+                        Recovered
+                      </span>
+                    ) : (
+                      <span className="calm-chip" data-tone={r.remindersSent >= 2 ? "neutral" : "needs"}>
+                        {r.remindersSent === 0
+                          ? "No reminder yet"
+                          : `${r.remindersSent} reminder${r.remindersSent === 1 ? "" : "s"} sent`}
+                      </span>
+                    )}
+                    {r.recentWarning && r.remindersSent < 2 && !r.recovered ? (
+                      <p className="mt-1 text-xs text-text-light">Automatic reminder was recent.</p>
+                    ) : null}
+                  </td>
+                  <td className="rounded-r-full px-3 py-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {r.whatsappUrl ? (
+                        <a
+                          href={r.whatsappUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="calm-ops-btn"
+                          data-variant="ghost"
+                          data-size="sm"
+                        >
+                          WhatsApp
+                        </a>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={busy === r.id || r.recovered || r.remindersSent >= 2}
+                        onClick={() => void remind(r.id)}
+                        className="calm-ops-btn"
+                        data-size="sm"
+                      >
+                        {r.remindersSent >= 2 ? "Cap reached" : busy === r.id ? "Sending…" : "Send reminder"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

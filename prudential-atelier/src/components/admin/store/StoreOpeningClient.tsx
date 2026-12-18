@@ -74,9 +74,9 @@ export function StoreOpeningClient() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-light">Store</p>
-        <h1 className="font-display text-2xl text-ink">Opening count</h1>
-        <p className="mt-1 max-w-2xl font-sans text-sm text-text-mid">
+        <p className="calm-ops-label">Store</p>
+        <h1 className="font-display text-ink">Opening count</h1>
+        <p className="calm-ops-sub max-w-2xl">
           A full count from scratch — not a spreadsheet import. Each quantity writes an OPENING movement. Locking the
           date is the store&apos;s day one. If something is found later, record an adjustment with a note, not a
           backdated opening.
@@ -85,7 +85,7 @@ export function StoreOpeningClient() {
       <StoreSubnav />
 
       {locked ? (
-        <p className="border border-sand bg-bg-card px-4 py-3 font-sans text-sm text-text-mid">
+        <p className="calm-ops-card !py-3 font-sans text-sm text-text-mid">
           Day one is locked at{" "}
           {book?.dayOne
             ? new Date(book.dayOne).toLocaleDateString("en-GB", { dateStyle: "medium" })
@@ -94,7 +94,7 @@ export function StoreOpeningClient() {
         </p>
       ) : (
         <>
-          <section className="border border-sand bg-bg-card p-6">
+          <section className="calm-ops-card">
             <div className="grid gap-3 md:grid-cols-2">
               <label className="block font-sans text-xs text-text-mid">
                 Who counted
@@ -122,8 +122,8 @@ export function StoreOpeningClient() {
             </div>
           </section>
 
-          <section className="border border-sand bg-bg-card p-6">
-            <h2 className="font-display text-lg text-ink">Count</h2>
+          <section className="calm-ops-card">
+            <h2 className="calm-ops-h2">Count</h2>
             {items.length === 0 ? (
               <p className="mt-3 font-sans text-sm text-text-mid">Add items to the catalogue first.</p>
             ) : (

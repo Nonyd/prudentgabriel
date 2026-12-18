@@ -5,9 +5,17 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import type { QuoteStatus } from "@prisma/client";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { formatDate } from "@/lib/utils";
+import {
+  CalmChip,
+  CalmPageHeader,
+  calmBtnPrimary,
+  calmBtnSecondary,
+  calmCard,
+  calmLabel,
+  type CalmTone,
+} from "@/components/admin/calm/CalmKit";
 import { asInvoiceCurrency, formatInvoiceCurrency } from "@/lib/invoice";
 
 type VersionRow = {
@@ -82,24 +90,26 @@ function ChangeRequestItem({ row, onReplied }: { row: ChangeRequestRow; onReplie
   }
 
   return (
-    <li className={`border p-4 ${row.response ? "border-sand" : "border-warning/50 bg-warning-soft/30"}`}>
-      <p className="font-body text-xs text-text-mid">
+    <li
+      className={`rounded-2xl border p-4 ${row.response ? "border-sand" : "calm-now border-[#ead9b4] bg-warning-soft/30"}`}
+    >
+      <p className="font-sans text-xs text-text-mid">
         {row.quotation.quoteRef} · {formatDate(row.createdAt)}
         {row.response ? "" : " · waiting for a reply"}
       </p>
-      <p className="mt-1 whitespace-pre-line font-body text-sm text-ink">{row.message}</p>
+      <p className="mt-1 whitespace-pre-line font-sans text-sm text-ink">{row.message}</p>
       {row.response ? (
         <div className="mt-3 border-l-2 border-gold/60 pl-3">
-          <p className="font-body text-xs text-text-mid">
+          <p className="font-sans text-xs text-text-mid">
             Replied by {row.respondedBy ?? "Prudent Gabriel"}
             {row.respondedAt ? ` · ${formatDate(row.respondedAt)}` : ""}
           </p>
-          <p className="mt-1 whitespace-pre-line font-body text-sm text-ink">{row.response}</p>
+          <p className="mt-1 whitespace-pre-line font-sans text-sm text-ink">{row.response}</p>
         </div>
       ) : (
         <div className="mt-3 space-y-2">
           <textarea
-            className="input-field min-h-[80px] w-full text-sm"
+            className="input-field min-h-[80px] w-full rounded-xl text-sm"
             placeholder="Your reply. It is emailed to her and shown on her quote page."
             value={reply}
             onChange={(e) => setReply(e.target.value)}
@@ -113,6 +123,15 @@ function ChangeRequestItem({ row, onReplied }: { row: ChangeRequestRow; onReplie
     </li>
   );
 }
+
+const QUOTE_STATUS: Record<QuoteStatus, { tone: CalmTone; label: string }> = {
+  DRAFT: { tone: "neutral", label: "Draft" },
+  SENT: { tone: "needs", label: "Sent" },
+  APPROVED: { tone: "done", label: "Approved" },
+  REJECTED: { tone: "wine", label: "Declined" },
+  CONVERTED: { tone: "done", label: "Turned into order" },
+  SUPERSEDED: { tone: "neutral", label: "Replaced" },
+};
 
 function actorLabel(v: VersionRow): string {
   const u = v.revisedByUser ?? v.createdByUser;
@@ -185,7 +204,7 @@ export function QuotationDetailClient() {
   }
 
   if (loading || !item) {
-    return <p className="mt-8 font-body text-sm text-text-mid">Loading…</p>;
+    return <p className="mt-8 font-sans text-sm text-text-mid">Loading…</p>;
   }
 
   const canRevise =
@@ -197,126 +216,195 @@ export function QuotationDetailClient() {
   /** Asked on this version and not yet answered by a newer one. */
   const openChangeRequests = changeRequests.filter((r) => r.quotation.id === item.id).length;
 
+  const cur = asInvoiceCurrency(item.currency ?? "NGN");
+  const status = QUOTE_STATUS[item.status] ?? { tone: "neutral" as const, label: item.status };
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link href="/admin/quotations" className="font-body text-11px uppercase tracking-[0.1em] text-text-mid">
-            ← Quotations
-          </Link>
-          <h1 className="mt-2 font-display text-2xl text-ink">{item.quoteRef}</h1>
-          <p className="mt-1 font-body text-sm text-text-mid">
+    <div className="space-y-6">
+      <CalmPageHeader
+        back={{ href: "/admin/quotations", label: "Quotations" }}
+        title={`Quotation ${item.quoteRef}`}
+        sub={
+          <>
             {item.clientName} · {item.clientEmail}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge variant="gold">{item.status}</Badge>
-            <span className="font-body text-xs text-text-mid">v{item.version}</span>
-            <span className="font-body text-sm text-ink">
-              {formatInvoiceCurrency(item.total, asInvoiceCurrency(item.currency ?? "NGN"))}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={`/api/admin/quotations/${item.id}/pdf`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center rounded-sm border border-sand px-3 py-2 font-body text-11px uppercase tracking-[0.08em] text-ink hover:border-olive"
-          >
-            PDF
-          </a>
-          {item.status === "DRAFT" ? (
-            <Link
-              href={`/admin/quotations/${item.id}/edit`}
-              className="inline-flex items-center rounded-sm border border-sand px-3 py-2 font-body text-11px uppercase tracking-[0.08em] text-ink hover:border-olive"
+            {item.sentAt ? ` · sent ${formatDate(item.sentAt)}` : ""}
+          </>
+        }
+        tags={
+          <>
+            <CalmChip tone={status.tone}>{status.label}</CalmChip>
+            <span className="calm-tag">Version {item.version}</span>
+          </>
+        }
+        actions={
+          <>
+            <a
+              href={`/api/admin/quotations/${item.id}/pdf`}
+              target="_blank"
+              rel="noreferrer"
+              className={calmBtnSecondary}
             >
-              Edit
-            </Link>
-          ) : null}
-          {item.status === "DRAFT" ? (
-            <Button size="sm" disabled={busy} onClick={() => void send()}>
-              {item.version > 1 ? "Send new version" : "Send"}
-            </Button>
-          ) : null}
-          {canRevise ? (
-            <Button
-              size="sm"
-              variant={openChangeRequests > 0 ? "primary" : "secondary"}
-              disabled={busy}
-              onClick={() => void revise()}
-            >
-              {openChangeRequests > 0 ? "Edit and send a new version" : "Revise quotation"}
-            </Button>
+              PDF
+            </a>
+            {item.status === "DRAFT" ? (
+              <Link href={`/admin/quotations/${item.id}/edit`} className={calmBtnSecondary}>
+                Edit
+              </Link>
+            ) : null}
+            {canRevise ? (
+              <button
+                type="button"
+                className={openChangeRequests > 0 ? calmBtnPrimary : calmBtnSecondary}
+                disabled={busy}
+                onClick={() => void revise()}
+              >
+                {openChangeRequests > 0 ? "Edit and send a new version" : "Revise quotation"}
+              </button>
+            ) : null}
+            {item.status === "DRAFT" ? (
+              <button type="button" className={calmBtnPrimary} disabled={busy} onClick={() => void send()}>
+                {item.version > 1 ? "Send new version" : "Send to client"}
+              </button>
+            ) : null}
+          </>
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-6">
+          <article className={`${calmCard} calm-catalogue-paper p-6 sm:p-10`}>
+            <div className="flex flex-wrap items-start justify-between gap-6">
+              <div>
+                <p className="font-display text-[28px] font-semibold leading-tight text-ink">Prudential Atelier</p>
+              </div>
+              <div className="text-right">
+                <p className={calmLabel}>Quotation</p>
+                <p className="mt-1 font-sans text-lg font-semibold text-ink">{item.quoteRef}</p>
+                <p className="font-sans text-13px text-text-mid">Made {formatDate(item.createdAt)}</p>
+              </div>
+            </div>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2">
+              <div>
+                <p className="font-sans text-13px text-text-mid">For</p>
+                <p className="mt-1 font-sans text-sm text-ink">{item.clientName}</p>
+                <p className="font-sans text-sm text-ink">{item.clientEmail}</p>
+                {item.clientPhone ? <p className="font-sans text-sm text-ink">{item.clientPhone}</p> : null}
+              </div>
+              {item.invoices.length > 0 || item.bespokeOrders.length > 0 ? (
+                <div>
+                  <p className="font-sans text-13px text-text-mid">Made from this quotation</p>
+                  <ul className="mt-1 space-y-1 font-sans text-sm">
+                    {item.bespokeOrders.map((o) => (
+                      <li key={o.id}>
+                        <Link href={`/admin/bespoke/${o.id}`} className="text-nut hover:underline">
+                          Order {o.orderRef}
+                        </Link>
+                      </li>
+                    ))}
+                    {item.invoices.map((inv) => (
+                      <li key={inv.id}>
+                        <Link href={`/admin/invoices/${inv.id}`} className="text-nut hover:underline">
+                          Invoice {inv.invoiceNumber}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+            <dl className="ml-auto mt-10 max-w-sm space-y-2 font-sans text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-text-mid">Subtotal</dt>
+                <dd className="tabular-nums text-ink">{formatInvoiceCurrency(item.subtotal, cur)}</dd>
+              </div>
+              {item.discount ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-text-mid">Discount</dt>
+                  <dd className="tabular-nums text-ink">−{formatInvoiceCurrency(item.discount, cur)}</dd>
+                </div>
+              ) : null}
+              {item.tax ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-text-mid">Tax</dt>
+                  <dd className="tabular-nums text-ink">{formatInvoiceCurrency(item.tax, cur)}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-4 border-t border-sand pt-3">
+                <dt className="font-semibold text-ink">Total</dt>
+                <dd className="font-display text-[24px] font-semibold leading-none tabular-nums text-ink">
+                  {formatInvoiceCurrency(item.total, cur)}
+                </dd>
+              </div>
+            </dl>
+            {item.notes ? (
+              <p className="mt-10 whitespace-pre-wrap border-t border-sand/70 pt-5 font-sans text-13px text-text-mid">
+                {item.notes}
+              </p>
+            ) : null}
+          </article>
+
+          {changeRequests.length > 0 ? (
+            <section className={`${calmCard} p-5 sm:p-6`}>
+              <h2 className={calmLabel}>Changes the client asked for</h2>
+              <p className="mt-1 font-sans text-13px text-text-mid">
+                Reply here to answer her, or revise the quotation and send the new version first, then reply so her
+                email links to it.
+              </p>
+              <ul className="mt-4 space-y-3">
+                {[...changeRequests].reverse().map((r) => (
+                  <ChangeRequestItem key={r.id} row={r} onReplied={() => void load()} />
+                ))}
+              </ul>
+            </section>
           ) : null}
         </div>
+
+        <aside className="space-y-4">
+          <section className={`${calmCard} p-5`}>
+            <h2 className="font-display text-[22px] font-semibold text-ink">Status</h2>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <CalmChip tone={status.tone}>{status.label}</CalmChip>
+              <span className="font-sans text-13px text-text-mid">Version {item.version}</span>
+            </div>
+            <p className="mt-3 font-sans text-sm text-ink">
+              {item.sentAt ? `Sent ${formatDate(item.sentAt)}` : "Not sent yet"}
+            </p>
+          </section>
+
+          <section className={`${calmCard} p-5`}>
+            <h2 className="font-display text-[22px] font-semibold text-ink">History</h2>
+            <p className="mt-1 font-sans text-xs text-text-light">Who revised, when, and how the total changed.</p>
+            <ol className="mt-4 space-y-3">
+              {history.map((h) => {
+                const hs = QUOTE_STATUS[h.status] ?? { tone: "neutral" as const, label: h.status };
+                return (
+                  <li key={h.id} className="flex gap-3">
+                    <span
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${h.id === item.id ? "bg-gold" : "bg-success"}`}
+                      aria-hidden
+                    />
+                    <div className="min-w-0 font-sans text-sm">
+                      <p className="text-ink">
+                        <Link href={`/admin/quotations/${h.id}`} className="hover:underline">
+                          {h.quoteRef}
+                        </Link>{" "}
+                        <span className="text-text-mid">· v{h.version} · {hs.label}</span>
+                      </p>
+                      <p className="text-xs text-text-light">
+                        {formatInvoiceCurrency(h.total, cur)}
+                        {h.version === 1
+                          ? ""
+                          : ` (${h.totalDelta >= 0 ? "+" : "−"}${formatInvoiceCurrency(Math.abs(h.totalDelta), cur)})`}{" "}
+                        · {actorLabel(h)} · {formatDate(h.createdAt)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        </aside>
       </div>
-
-      {changeRequests.length > 0 ? (
-        <section>
-          <h2 className="font-display text-lg text-ink">Change requests from the client</h2>
-          <p className="mt-1 font-body text-13px text-text-mid">
-            Reply here to answer her, or revise the quotation and send the new version first, then reply so her
-            email links to it.
-          </p>
-          <ul className="mt-4 space-y-3">
-            {[...changeRequests].reverse().map((r) => (
-              <ChangeRequestItem key={r.id} row={r} onReplied={() => void load()} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section>
-        <h2 className="font-display text-lg text-ink">Version history</h2>
-        <p className="mt-1 font-body text-13px text-text-mid">
-          Who revised, when, and the total delta between versions.
-        </p>
-        <div className="mt-4 overflow-x-auto border border-sand">
-          <table className="w-full min-w-[720px] border-collapse font-body text-xs">
-            <thead>
-              <tr className="bg-[#37392d] text-left text-10px font-medium uppercase tracking-[0.1em] text-white">
-                <th className="px-3 py-2">Version</th>
-                <th className="px-3 py-2">Ref</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Total</th>
-                <th className="px-3 py-2">Δ</th>
-                <th className="px-3 py-2">By</th>
-                <th className="px-3 py-2">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((h) => (
-                <tr key={h.id} className="border-t border-sand">
-                  <td className="px-3 py-2">v{h.version}</td>
-                  <td className="px-3 py-2">
-                    <Link href={`/admin/quotations/${h.id}`} className="text-olive underline">
-                      {h.quoteRef}
-                    </Link>
-                  </td>
-                  <td className="px-3 py-2">{h.status}</td>
-                  <td className="px-3 py-2">
-                    {formatInvoiceCurrency(h.total, asInvoiceCurrency(item.currency ?? "NGN"))}
-                  </td>
-                  <td className="px-3 py-2">
-                    {h.version === 1
-                      ? "—"
-                      : `${h.totalDelta >= 0 ? "+" : "−"}${formatInvoiceCurrency(Math.abs(h.totalDelta), asInvoiceCurrency(item.currency ?? "NGN"))}`}
-                  </td>
-                  <td className="px-3 py-2">{actorLabel(h)}</td>
-                  <td className="px-3 py-2">{formatDate(h.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {item.notes ? (
-        <section>
-          <h2 className="font-display text-lg text-ink">Notes</h2>
-          <p className="mt-2 whitespace-pre-wrap font-body text-sm text-text-mid">{item.notes}</p>
-        </section>
-      ) : null}
     </div>
   );
 }

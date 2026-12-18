@@ -2,35 +2,49 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { ClientFileClient } from "@/components/admin/ClientFileClient";
 import { ClientProfileClient } from "@/components/admin/ClientProfileClient";
 
+const VIEWS = [
+  { id: "file", label: "Client file" },
+  { id: "crm", label: "Record & messages" },
+] as const;
+
 /** Clicking a client's name opens her file; the CRM record (notes, messages, loyalty) sits beside it. */
 export function ClientFileTabs({ clientId }: { clientId: string }) {
-  const [tab, setTab] = useState<"file" | "crm">("file");
-  const tabClass = (active: boolean) =>
-    `border-b-2 px-1 pb-2 font-sans text-xs font-semibold uppercase tracking-[0.12em] ${
-      active ? "border-ink text-ink" : "border-transparent text-text-light hover:text-ink"
-    }`;
-  return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between gap-4 border-b border-sand">
-        <div className="flex gap-6">
-          <button type="button" className={tabClass(tab === "file")} onClick={() => setTab("file")}>
-            Client file
-          </button>
-          <button type="button" className={tabClass(tab === "crm")} onClick={() => setTab("crm")}>
-            Record &amp; messages
-          </button>
-        </div>
-        <Link
-          href="/admin/clients"
-          className="pb-2 font-sans text-10px font-semibold uppercase tracking-[0.14em] text-text-light hover:text-nut"
+  const [tab, setTab] = useState<(typeof VIEWS)[number]["id"]>("file");
+
+  // Each view draws its own header, then these tabs under it.
+  const tabs = (
+    <nav aria-label="Client file views" className="calm-tabs -mx-1 flex gap-1 overflow-x-auto px-1">
+      {VIEWS.map((v) => (
+        <button
+          key={v.id}
+          type="button"
+          aria-current={tab === v.id ? "true" : undefined}
+          onClick={() => setTab(v.id)}
+          className="calm-tab min-h-[40px] shrink-0 rounded-full px-4 font-sans text-sm"
         >
-          ← Clients
-        </Link>
+          {v.label}
+        </button>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="space-y-5">
+      <Link href="/admin/clients" className="inline-flex items-center gap-1 font-sans text-sm text-text-mid hover:text-nut">
+        <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        Clients
+      </Link>
+      <div key={tab} className="calm-tabpanel">
+        {tab === "file" ? (
+          <ClientFileClient clientId={clientId} tabs={tabs} />
+        ) : (
+          <ClientProfileClient clientId={clientId} tabs={tabs} />
+        )}
       </div>
-      {tab === "file" ? <ClientFileClient clientId={clientId} /> : <ClientProfileClient clientId={clientId} />}
     </div>
   );
 }

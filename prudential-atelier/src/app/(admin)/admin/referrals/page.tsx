@@ -1,5 +1,7 @@
 import { PointsType, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { avatarTone, getInitials } from "@/lib/utils";
+import { CalmEmpty, CalmKpis, CalmPageHeader, calmLabel } from "@/components/admin/calm/CalmKit";
 
 export default async function AdminReferralsPage() {
   const [referrers, issued, redeemed] = await Promise.all([
@@ -21,29 +23,50 @@ export default async function AdminReferralsPage() {
 
   const top = [...referrers].sort((a, b) => b._count.referrals - a._count.referrals).slice(0, 10);
 
+  const referredTotal = referrers.reduce((n, u) => n + u._count.referrals, 0);
+
   return (
-    <div>
-      <h1 className="font-display text-2xl text-charcoal">Referral analytics</h1>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-sm border border-sand bg-canvas p-6">
-          <p className="text-xs uppercase text-text-light">Points issued (referrals & signup)</p>
-          <p className="mt-2 font-display text-2xl text-gold">{issued._sum.amount ?? 0}</p>
-        </div>
-        <div className="rounded-sm border border-sand bg-canvas p-6">
-          <p className="text-xs uppercase text-text-light">Points redeemed</p>
-          <p className="mt-2 font-display text-2xl text-wine">
-            {Math.abs(redeemed._sum.amount ?? 0)}
-          </p>
-        </div>
-      </div>
-      <h2 className="mt-10 font-display text-lg text-charcoal">Top referrers</h2>
-      <ul className="mt-4 space-y-2 text-sm text-charcoal">
-        {top.map((u, i) => (
-          <li key={u.id}>
-            {i + 1}. {u.name} — {u._count.referrals} referrals
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-6">
+      <CalmPageHeader title="Referrals" sub="Who brought whom, and the points it earned" />
+
+      <CalmKpis
+        items={[
+          { label: "People referred", value: referredTotal.toLocaleString() },
+          { label: "Points given (referrals and sign-ups)", value: (issued._sum.amount ?? 0).toLocaleString(), tone: "done" },
+          { label: "Points redeemed", value: Math.abs(redeemed._sum.amount ?? 0).toLocaleString(), tone: "wine" },
+        ]}
+      />
+
+      <section className="space-y-3">
+        <h2 className={calmLabel}>Top referrers</h2>
+        {top.length === 0 ? (
+          <CalmEmpty>No referrals yet.</CalmEmpty>
+        ) : (
+          <ol className="space-y-2.5">
+            {top.map((u, i) => {
+              const name = u.name ?? u.email;
+              return (
+                <li
+                  key={u.id}
+                  className="calm-catalogue-row flex items-center gap-4 rounded-full border border-sand bg-bg-card px-4 py-3"
+                >
+                  <span className="w-6 text-right font-display text-[20px] tabular-nums text-text-light">{i + 1}</span>
+                  <span className="calm-avatar" data-tone={avatarTone(name)} aria-hidden>
+                    {getInitials(name)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-sans text-sm text-ink">{name}</p>
+                    {u.name ? <p className="truncate font-sans text-xs text-text-light">{u.email}</p> : null}
+                  </div>
+                  <span className="calm-chip" data-tone={u._count.referrals > 0 ? "done" : "neutral"}>
+                    {u._count.referrals} {u._count.referrals === 1 ? "referral" : "referrals"}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import { PaymentMethodSelector, type RollaMode } from "@/components/checkout/PaymentMethodSelector";
 import { useRollaPayment } from "@/components/payment/useRollaPayment";
@@ -196,183 +197,204 @@ export function BespokePayClient({ order }: { order: BespokePayView }) {
       asFormatCur(payCurrency),
     );
 
+  const optionClass = (on: boolean) =>
+    `block cursor-pointer rounded-[14px] border p-4 transition-colors ${
+      on
+        ? "border-choc bg-[rgba(68,41,19,0.04)] shadow-[0_0_0_1px_var(--choc)] dark:border-cream dark:shadow-[0_0_0_1px_var(--cream)]"
+        : "border-sand hover:border-lightbr"
+    }`;
+  const title = order.outfitDescription?.slice(0, 80) || "Your commission";
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <Link href="/account/orders" className="font-body text-xs uppercase text-[var(--text-mid)] hover:underline">
-        ← Back to orders
+    <div className="mx-auto max-w-6xl space-y-4">
+      <Link href={`/account/orders/bespoke/${order.id}`} className="calm-account-back">
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        {title}
       </Link>
-      <h1 className="mt-4 font-display text-3xl text-[var(--chocolate)]">Pay balance</h1>
-      <p className="mt-1 font-body text-sm text-[var(--text-mid)]">{order.orderRef}</p>
-
-      <div className="mt-8 border border-[var(--border)] bg-bg-card p-6">
-        <p className="font-body text-[11px] uppercase tracking-wide text-[var(--text-light)]">Order summary</p>
-        <p className="mt-2 font-display text-lg text-[var(--chocolate)]">
-          {order.outfitDescription?.slice(0, 120) ?? "Atelier commission"}
+      <header className="calm-account-rise" style={{ "--d": "0.03s" } as React.CSSProperties}>
+        <h1 className="calm-account-title">Pay your balance</h1>
+        <p className="calm-account-lede">
+          {order.orderRef} · {formatBespokeBook(order.balance, order)} to pay
         </p>
-        <dl className="mt-4 grid grid-cols-3 gap-3 font-body text-sm">
-          <div>
-            <dt className="text-[var(--text-light)]">Total</dt>
-            <dd>{formatBespokeBook(order.totalAmount, order)}</dd>
-          </div>
-          <div>
-            <dt className="text-[var(--text-light)]">Paid</dt>
-            <dd>{formatBespokeBook(order.amountPaid, order)}</dd>
-          </div>
-          <div>
-            <dt className="text-[var(--text-light)]">Balance</dt>
-            <dd className="font-medium text-[var(--wine)]">{formatBespokeBook(order.balance, order)}</dd>
-          </div>
-        </dl>
-      </div>
+      </header>
 
-      <div className="mt-6 border border-[var(--border)] bg-bg-card p-6">
-        <p className="font-body text-[11px] uppercase tracking-wide text-[var(--text-light)]">
-          How would you like to pay?
-        </p>
-        <div className="mt-4 space-y-3">
-          {showDeposit ? (
-            <label
-              className={`block cursor-pointer rounded-sm border p-4 transition-colors ${
-                payOption === "deposit"
-                  ? "border-[1.5px] border-[var(--chocolate)] bg-[rgba(68,41,19,0.04)]"
-                  : "border border-[var(--border)] bg-bg-card"
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="pay-option"
-                  checked={payOption === "deposit"}
-                  onChange={() => setPayOption("deposit")}
-                  className="mt-1"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="font-body text-sm font-medium text-[var(--chocolate)]">Pay remaining deposit</p>
-                  <p className="mt-1 font-display text-[28px] leading-none text-[var(--chocolate)]">
-                    {money(remainingDeposit)}
-                  </p>
-                  <p className="mt-2 font-body text-[13px] text-[var(--text-mid)]">
-                    The figure on your invoice, less anything already confirmed.
-                  </p>
-                </div>
-              </div>
-            </label>
-          ) : null}
+      <div
+        className="calm-account-rise flex flex-col gap-5 lg:flex-row lg:items-start"
+        style={{ "--d": "0.1s" } as React.CSSProperties}
+      >
+        <div className="min-w-0 flex-1 space-y-4">
+          <section className="calm-account-card space-y-4 p-5 sm:px-6">
+            <h2 className="calm-account-h2">How much would you like to pay?</h2>
+            <div className="space-y-3">
+              {showDeposit ? (
+                <label className={optionClass(payOption === "deposit")}>
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="radio"
+                      name="pay-option"
+                      checked={payOption === "deposit"}
+                      onChange={() => setPayOption("deposit")}
+                      className="mt-1 accent-[#442913]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-sans text-[15px] font-medium text-choc dark:text-cream">
+                        Pay remaining deposit
+                      </p>
+                      <p className="mt-1 font-display text-[30px] font-semibold leading-none text-choc dark:text-cream">
+                        {money(remainingDeposit)}
+                      </p>
+                      <p className="mt-2 font-sans text-[13px] text-text-mid">
+                        The figure on your invoice, less anything already confirmed.
+                      </p>
+                    </div>
+                  </div>
+                </label>
+              ) : null}
 
-          <label
-            className={`block cursor-pointer rounded-sm border p-4 transition-colors ${
-              payOption === "full"
-                ? "border-[1.5px] border-[var(--chocolate)] bg-[rgba(68,41,19,0.04)]"
-                : "border border-[var(--border)] bg-bg-card"
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <input
-                type="radio"
-                name="pay-option"
-                checked={payOption === "full"}
-                onChange={() => setPayOption("full")}
-                className="mt-1"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="font-body text-sm font-medium text-[var(--chocolate)]">Pay outstanding balance</p>
-                <p className="mt-1 font-display text-[28px] leading-none text-[var(--chocolate)]">{money(fullAmount)}</p>
-              </div>
-            </div>
-          </label>
-
-          <label
-            className={`block cursor-pointer rounded-sm border p-4 transition-colors ${
-              payOption === "custom"
-                ? "border-[1.5px] border-[var(--chocolate)] bg-[rgba(68,41,19,0.04)]"
-                : "border border-[var(--border)] bg-bg-card"
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <input
-                type="radio"
-                name="pay-option"
-                checked={payOption === "custom"}
-                onChange={() => setPayOption("custom")}
-                className="mt-1"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="font-body text-sm font-medium text-[var(--chocolate)]">Custom amount</p>
-                <p className="mt-2 font-body text-[13px] text-[var(--text-mid)]">
-                  Minimum partial payment ₦{MIN_PARTIAL.toLocaleString("en-NG")}.
-                </p>
-                {payOption === "custom" ? (
+              <label className={optionClass(payOption === "full")}>
+                <div className="flex items-start gap-3">
                   <input
-                    type="number"
-                    min={order.balance <= MIN_PARTIAL ? order.balance : MIN_PARTIAL}
-                    max={Math.round(order.balance)}
-                    value={customAmountNGN}
-                    onChange={(e) => setCustomAmountNGN(Number(e.target.value))}
-                    className="mt-3 w-full border border-[var(--border)] px-3 py-2 font-body text-sm"
+                    type="radio"
+                    name="pay-option"
+                    checked={payOption === "full"}
+                    onChange={() => setPayOption("full")}
+                    className="mt-1 accent-[#442913]"
                   />
-                ) : null}
-              </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-sans text-[15px] font-medium text-choc dark:text-cream">
+                      Pay outstanding balance
+                    </p>
+                    <p className="mt-1 font-display text-[30px] font-semibold leading-none text-choc dark:text-cream">
+                      {money(fullAmount)}
+                    </p>
+                  </div>
+                </div>
+              </label>
+
+              <label className={optionClass(payOption === "custom")}>
+                <div className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    name="pay-option"
+                    checked={payOption === "custom"}
+                    onChange={() => setPayOption("custom")}
+                    className="mt-1 accent-[#442913]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-sans text-[15px] font-medium text-choc dark:text-cream">Custom amount</p>
+                    <p className="mt-1 font-sans text-[13px] text-text-mid">
+                      Minimum partial payment ₦{MIN_PARTIAL.toLocaleString("en-NG")}.
+                    </p>
+                    {payOption === "custom" ? (
+                      <input
+                        type="number"
+                        min={order.balance <= MIN_PARTIAL ? order.balance : MIN_PARTIAL}
+                        max={Math.round(order.balance)}
+                        value={customAmountNGN}
+                        onChange={(e) => setCustomAmountNGN(Number(e.target.value))}
+                        aria-label="Amount in naira"
+                        className="mt-3 min-h-[44px] w-full border border-sand bg-transparent px-3 font-sans text-[15px] text-ink"
+                      />
+                    ) : null}
+                  </div>
+                </div>
+              </label>
             </div>
-          </label>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="calm-account-label mr-1">Pay in</span>
+              {(availableCurrencies ?? [payCurrency]).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setPayCurrency(c)}
+                  aria-pressed={payCurrency === c}
+                  className="calm-account-chip"
+                >
+                  {c}
+                </button>
+              ))}
+              <span className="ml-auto font-display text-[24px] font-semibold text-choc dark:text-cream">
+                {money(amountNGN)}
+              </span>
+            </div>
+          </section>
+
+          <section className="calm-account-card p-5 sm:px-6">
+            <h2 className="calm-account-h2 mb-4">How you will pay</h2>
+            <PaymentMethodSelector
+              currency={payCurrency}
+              businessLine="ATELIER"
+              amount={displayAmount}
+              amountNGN={amountNGN}
+              paymentReference={paymentRef}
+              selected={gateway}
+              onSelect={(g) => {
+                setGateway(g);
+                if (g !== "ROLLAPAY") rolla.reset();
+              }}
+              rollaMode={rollaMode}
+              onRollaMode={(m) => {
+                setRollaMode(m);
+                rolla.reset();
+              }}
+              onRollaCardAvailable={setRollaCard}
+              receiptUrl={receiptUrl}
+              onReceiptUploaded={setReceiptUrl}
+            />
+
+            {rolla.panel ? <div className="mt-6">{rolla.panel}</div> : null}
+
+            {rolla.active ? null : stripeClientSecret && stripePk ? (
+              <StripePayBlock
+                clientSecret={stripeClientSecret}
+                publishableKey={stripePk}
+                returnUrl={stripeReturnUrl}
+              />
+            ) : (
+              <button
+                type="button"
+                disabled={busy || !gateway}
+                onClick={() => void pay()}
+                className="calm-account-btn mt-6 w-full"
+              >
+                {busy ? "Processing…" : `Pay ${money(amountNGN)}`}
+              </button>
+            )}
+          </section>
         </div>
 
-        <div className="mt-4 flex gap-2">
-          {(availableCurrencies ?? [payCurrency]).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setPayCurrency(c)}
-              className={`px-3 py-1 font-body text-[10px] uppercase tracking-wide ${
-                payCurrency === c ? "bg-[var(--wine)] text-white" : "border border-[var(--border)]"
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 font-body text-sm text-[var(--chocolate)]">{money(amountNGN)}</p>
-      </div>
-
-      <div className="mt-6 border border-[var(--border)] bg-bg-card p-6">
-        <PaymentMethodSelector
-          currency={payCurrency}
-          businessLine="ATELIER"
-          amount={displayAmount}
-          amountNGN={amountNGN}
-          paymentReference={paymentRef}
-          selected={gateway}
-          onSelect={(g) => {
-            setGateway(g);
-            if (g !== "ROLLAPAY") rolla.reset();
-          }}
-          rollaMode={rollaMode}
-          onRollaMode={(m) => {
-            setRollaMode(m);
-            rolla.reset();
-          }}
-          onRollaCardAvailable={setRollaCard}
-          receiptUrl={receiptUrl}
-          onReceiptUploaded={setReceiptUrl}
-        />
-
-        {rolla.panel ? <div className="mt-6">{rolla.panel}</div> : null}
-
-        {rolla.active ? null : stripeClientSecret && stripePk ? (
-          <StripePayBlock
-            clientSecret={stripeClientSecret}
-            publishableKey={stripePk}
-            returnUrl={stripeReturnUrl}
-          />
-        ) : (
-          <button
-            type="button"
-            disabled={busy || !gateway}
-            onClick={() => void pay()}
-            className="mt-6 w-full bg-[var(--wine)] py-3 font-body text-[11px] font-medium uppercase tracking-[0.12em] text-white disabled:opacity-50"
-          >
-            {busy ? "Processing…" : `Pay ${money(amountNGN)}`}
-          </button>
-        )}
+        <aside className="w-full shrink-0 space-y-4 lg:w-[320px]">
+          <section className="calm-account-card space-y-3 p-5">
+            <h2 className="calm-account-h2">{title}</h2>
+            <dl className="grid grid-cols-2 gap-x-5 gap-y-3.5">
+              <div>
+                <dt className="font-sans text-[13px] text-text-mid">Total</dt>
+                <dd className="mt-0.5 font-sans text-[15px] text-ink">{formatBespokeBook(order.totalAmount, order)}</dd>
+              </div>
+              <div>
+                <dt className="font-sans text-[13px] text-text-mid">Paid</dt>
+                <dd className="mt-0.5 font-sans text-[15px] text-ink">{formatBespokeBook(order.amountPaid, order)}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="font-sans text-[13px] text-text-mid">Balance</dt>
+                <dd className="mt-0.5 font-display text-[30px] font-semibold leading-none text-wine dark:text-cream">
+                  {formatBespokeBook(order.balance, order)}
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section className="calm-account-card space-y-2 p-5">
+            <h2 className="calm-account-h2 flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-success" strokeWidth={1.75} aria-hidden />
+              Good to know
+            </h2>
+            <p className="font-sans text-[14px] leading-relaxed text-text-mid">
+              Your payment is recorded against {order.orderRef} once it is confirmed. You can pay in parts;
+              come back here any time until the balance is cleared.
+            </p>
+          </section>
+        </aside>
       </div>
     </div>
   );

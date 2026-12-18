@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { isGeneralAdminRole, resolveSessionAccess } from "@/lib/admin-auth";
+import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
 import { AdminMessagesClient } from "@/components/admin/content/AdminMessagesClient";
 
 export default async function AdminMessagesPage() {
@@ -12,9 +13,11 @@ export default async function AdminMessagesPage() {
   }
 
   return (
-    <div>
-      <h1 className="font-display text-2xl text-ink">Messages</h1>
-      <p className="mt-1 font-body text-sm text-text-mid">Contact form submissions</p>
+    <div className="space-y-6">
+      <CalmPageHeader
+        title="Messages"
+        subtitle="Contact form and website messages"
+      />
       <AdminMessagesClient />
     </div>
   );

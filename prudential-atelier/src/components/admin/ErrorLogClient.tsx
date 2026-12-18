@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import type { ErrorSeverity } from "@prisma/client";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
 import { Modal } from "@/components/ui/Modal";
 import { formatDate } from "@/lib/utils";
 
@@ -105,27 +106,27 @@ export function ErrorLogClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow">System</p>
-          <h1 className="font-display text-2xl text-ink">Error Log</h1>
-          <p className="mt-1 font-sans text-sm text-text-mid">{total} entries</p>
-        </div>
-        <Button variant="secondary" onClick={exportCsv}>
-          Export CSV
-        </Button>
-      </div>
+      <CalmPageHeader
+        title="Error log"
+        subtitle={`${total} entries`}
+        actions={
+          <Button variant="secondary" onClick={exportCsv}>
+            Export CSV
+          </Button>
+        }
+      />
 
       <div className="flex flex-wrap gap-3">
         <input
           type="search"
           placeholder="Search message or type…"
+          aria-label="Search errors"
           value={search}
           onChange={(e) => {
             setPage(1);
             setSearch(e.target.value);
           }}
-          className="min-w-[200px] flex-1 rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
+          className="h-11 min-w-[200px] flex-1 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
         />
         <select
           value={severity}
@@ -133,7 +134,7 @@ export function ErrorLogClient() {
             setPage(1);
             setSeverity(e.target.value);
           }}
-          className="rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
+          className="h-11 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
         >
           <option value="all">All severities</option>
           {(["INFO", "WARNING", "CRITICAL"] as ErrorSeverity[]).map((s) => (
@@ -148,7 +149,7 @@ export function ErrorLogClient() {
             setPage(1);
             setResolved(e.target.value);
           }}
-          className="rounded border border-sand bg-bg-card px-3 py-2 font-sans text-sm"
+          className="h-11 rounded-full border border-sand/70 bg-bg-card px-4 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
         >
           <option value="all">All</option>
           <option value="false">Unresolved</option>
@@ -156,20 +157,21 @@ export function ErrorLogClient() {
         </select>
       </div>
 
-      <div className="card-surface overflow-hidden">
+      <div className="card-surface overflow-hidden rounded-2xl px-2">
         {loading ? (
           <p className="p-6 font-sans text-sm text-text-mid">Loading…</p>
         ) : items.length === 0 ? (
-          <p className="p-6 font-sans text-sm text-text-mid">No errors recorded.</p>
+          <p className="p-6 text-center font-sans text-sm text-text-mid">No errors recorded.</p>
         ) : (
-          <div className="divide-y divide-sand/60">
+          <div className="space-y-2 py-2">
             {items.map((row) => (
-              <div key={row.id}>
-                <div className="flex w-full flex-wrap items-start gap-3 px-4 py-4 hover:bg-bg/50">
+              <div key={row.id} className="overflow-hidden rounded-[28px] border border-sand/50 bg-bg-card transition-[border-color,box-shadow] duration-200 hover:border-sand hover:shadow-[0_10px_24px_rgba(68,41,19,0.08)]">
+                <div className="flex w-full flex-wrap items-center gap-3 px-5 py-3">
                   <button
                     type="button"
                     onClick={() => setExpanded(expanded === row.id ? null : row.id)}
-                    className="flex min-w-0 flex-1 flex-wrap items-start gap-3 text-left"
+                    aria-expanded={expanded === row.id}
+                    className="flex min-h-[40px] min-w-0 flex-1 flex-wrap items-center gap-3 rounded-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
                     <span className="font-sans text-xs text-text-mid whitespace-nowrap">
                       {formatDate(row.createdAt, "PP p")}
@@ -191,7 +193,7 @@ export function ErrorLogClient() {
                   )}
                 </div>
                 {expanded === row.id && row.stack ? (
-                  <pre className="overflow-x-auto bg-choc/5 px-4 py-3 font-mono text-11px text-text-mid">
+                  <pre className="overflow-x-auto border-t border-sand/50 bg-choc/5 px-5 py-3 font-mono text-11px text-text-mid">
                     {row.stack}
                   </pre>
                 ) : null}
@@ -224,7 +226,8 @@ export function ErrorLogClient() {
           value={resolveNote}
           onChange={(e) => setResolveNote(e.target.value)}
           placeholder="Resolution notes (optional)"
-          className="mt-4 w-full rounded border border-sand px-3 py-2 font-sans text-sm"
+          aria-label="Resolution notes"
+          className="mt-4 w-full rounded-xl border border-sand/70 bg-bg-card px-3 py-2 font-sans text-sm text-ink focus:border-lightbr focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40"
         />
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setResolveId(null)}>

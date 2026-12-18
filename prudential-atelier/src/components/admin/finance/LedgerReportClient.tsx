@@ -55,8 +55,8 @@ export function LedgerReportClient() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="admin-heading-pill glass-1 glass-pill font-display text-3xl text-choc">Accounts</h1>
-        <p className="mt-1 font-sans text-sm text-text-mid">
+        <h1 className="font-display text-ink">Accounts</h1>
+        <p className="calm-ops-sub">
           Every confirmed ledger row.{" "}
           <Link href="/admin/reports" className="text-choc underline">
             How we are doing
@@ -72,40 +72,40 @@ export function LedgerReportClient() {
           void load();
         }}
       >
-        <label className="font-sans text-xs text-text-mid">
+        <label className="font-sans text-13px text-text-mid">
           From
           <input
             type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="mt-1 block min-h-[44px] border border-sand px-2"
+            className="calm-ops-field mt-1 block"
           />
         </label>
-        <label className="font-sans text-xs text-text-mid">
+        <label className="font-sans text-13px text-text-mid">
           To
           <input
             type="date"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="mt-1 block min-h-[44px] border border-sand px-2"
+            className="calm-ops-field mt-1 block"
           />
         </label>
-        <label className="font-sans text-xs text-text-mid">
+        <label className="font-sans text-13px text-text-mid">
           Line
           <select
             value={line}
             onChange={(e) => setLine(e.target.value as "" | FinanceLine)}
-            className="mt-1 block min-h-[44px] border border-sand px-2"
+            className="calm-ops-field mt-1 block"
           >
             <option value="">Both</option>
             <option value="RTW">Ready-to-wear</option>
             <option value="ATELIER">Atelier</option>
           </select>
         </label>
-        <a href={`/api/admin/reports/ledger/export?${qs}&format=csv`} className="min-h-[44px] border border-sand px-4 py-2 font-sans text-xs uppercase tracking-wider">
+        <a href={`/api/admin/reports/ledger/export?${qs}&format=csv`} className="calm-ops-btn" data-variant="ghost">
           CSV
         </a>
-        <a href={`/api/admin/reports/ledger/export?${qs}&format=xlsx`} className="min-h-[44px] bg-nut px-4 py-2 font-sans text-xs uppercase tracking-wider text-cream">
+        <a href={`/api/admin/reports/ledger/export?${qs}&format=xlsx`} className="calm-ops-btn">
           Excel
         </a>
       </form>
@@ -115,18 +115,18 @@ export function LedgerReportClient() {
         <p className="font-sans text-sm text-text-mid">Could not load this range.</p>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="glass-opaque p-4">
-              <p className="font-sans text-10px uppercase tracking-wider text-text-mid">Ready-to-wear cash</p>
-              <p className="mt-1 font-display text-xl">{naira(data.rtw.cashNGN)}</p>
+          <div className="calm-ops-kpis" style={{ ["--calm-ops-cols" as string]: 3 }}>
+            <div className="calm-ops-kpi">
+              <p className="calm-ops-kpi-label">Ready-to-wear cash</p>
+              <p className="calm-ops-kpi-value">{naira(data.rtw.cashNGN)}</p>
             </div>
-            <div className="glass-opaque p-4">
-              <p className="font-sans text-10px uppercase tracking-wider text-text-mid">Atelier cash</p>
-              <p className="mt-1 font-display text-xl">{naira(data.atelier.cashNGN)}</p>
+            <div className="calm-ops-kpi">
+              <p className="calm-ops-kpi-label">Atelier cash</p>
+              <p className="calm-ops-kpi-value">{naira(data.atelier.cashNGN)}</p>
             </div>
-            <div className="glass-opaque p-4">
-              <p className="font-sans text-10px uppercase tracking-wider text-text-mid">Together</p>
-              <p className="mt-1 font-display text-xl">{naira(data.combined.cashNGN)}</p>
+            <div className="calm-ops-kpi">
+              <p className="calm-ops-kpi-label">Together</p>
+              <p className="calm-ops-kpi-value">{naira(data.combined.cashNGN)}</p>
             </div>
           </div>
           <p className="font-sans text-xs text-text-mid">
@@ -136,13 +136,13 @@ export function LedgerReportClient() {
             {new Date(data.asOf).toLocaleString("en-GB")}.
           </p>
           {data.unassigned.length > 0 ? (
-            <p className="border border-error/30 bg-error-soft px-3 py-2 font-sans text-sm text-error">
+            <p className="rounded-2xl border border-error/30 bg-error-soft px-4 py-3 font-sans text-sm text-error">
               {data.unassigned.length} row{data.unassigned.length === 1 ? "" : "s"} resolve to neither line or to both. They are listed
               and kept out of Ready-to-wear + Atelier.
             </p>
           ) : null}
           {(data.deletions?.paymentCount ?? 0) > 0 ? (
-            <p className="border border-warning/40 bg-warning-soft px-3 py-2 font-sans text-sm text-warning">
+            <p className="rounded-2xl border border-warning/40 bg-warning-soft px-4 py-3 font-sans text-sm text-warning">
               {data.deletions!.paymentCount} {data.deletions!.paymentCount === 1 ? "record was" : "records were"} deleted from this
               period.{" "}
               <Link
@@ -153,13 +153,13 @@ export function LedgerReportClient() {
               </Link>
             </p>
           ) : null}
-          <div className="overflow-x-auto glass-opaque">
+          <div className="calm-ops-card overflow-x-auto !p-0">
             <table className="min-w-[1100px] w-full text-left text-sm">
-              <thead className="bg-ivory font-sans text-10px uppercase tracking-wider text-text-mid">
+              <thead className="font-sans text-13px text-text-light">
                 <tr>
                   {["Date", "NGN", "Original", "VAT", "Sales", "Cash", "Points", "Ship", "Owed back", "Method", "Purpose", "Line", "Document", "Customer", "Confirmed by"].map(
                     (h) => (
-                      <th key={h} className="px-3 py-2 font-medium">
+                      <th key={h} className="px-3 py-3 font-normal">
                         {h}
                       </th>
                     ),
@@ -199,13 +199,13 @@ export function LedgerReportClient() {
               <p className="px-3 py-6 font-sans text-sm text-text-mid">No ledger rows in this range.</p>
             ) : null}
           </div>
-          <div className="border border-sand p-4">
-            <h2 className="font-display text-lg text-choc">Against the statement</h2>
+          <div className="calm-ops-card">
+            <h2 className="calm-ops-h2">Against the statement</h2>
             <p className="mt-1 font-sans text-xs text-text-mid">What the ledger says arrived, grouped the way Prudent Gabriel banks it.</p>
             <ul className="mt-3 space-y-1 font-sans text-sm">
               {data.bank.length === 0 ? <li>No cash in this range.</li> : null}
               {data.bank.map((b) => (
-                <li key={b.bucket} className="flex justify-between">
+                <li key={b.bucket} className="flex justify-between border-b border-sand/60 py-2 last:border-0">
                   <span>{b.bucket}</span>
                   <span className="tabular-nums">{naira(b.cashNGN)}</span>
                 </li>

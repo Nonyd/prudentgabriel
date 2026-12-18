@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import toast from "react-hot-toast";
+import { FileText } from "lucide-react";
 import { adminReceiptSrc } from "@/lib/media/admin-receipt-src";
 
 type PendingItem = {
@@ -105,143 +106,124 @@ export function AdminPendingBankTransfers() {
 
   if (loading) {
     return (
-      <div id="transfers" className="mt-8 scroll-mt-8 border border-sand bg-bg-card p-6">
-        <p className="font-body text-sm text-text-mid">Loading pending bank transfers…</p>
-      </div>
+      <section id="transfers" className="calm-ops-card scroll-mt-8">
+        <h2 className="calm-ops-h2">Transfers to confirm</h2>
+        <p className="mt-3 font-sans text-sm text-text-mid">Loading pending bank transfers…</p>
+      </section>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div id="transfers" className="mt-8 scroll-mt-8 border border-sand bg-bg-card p-6">
-        <p className="font-sans text-11px font-semibold uppercase tracking-[0.08em] text-text-mid">
-          Pending bank transfers
+      <section id="transfers" className="calm-ops-card scroll-mt-8">
+        <h2 className="calm-ops-h2">Transfers to confirm</h2>
+        <p className="mt-6 pb-4 text-center font-display text-22px text-success">
+          Nothing waiting. Every transfer is confirmed.
         </p>
-        <p className="mt-2 font-body text-base text-text-mid">
-          No receipts waiting. When a customer uploads proof, it appears here and on the order page.
+        <p className="text-center font-sans text-sm text-text-mid">
+          When a customer uploads proof, it appears here and on the order page.
         </p>
-      </div>
+      </section>
     );
   }
 
   return (
     <>
-      <div id="transfers" className="mt-8 scroll-mt-8 border border-[#C45E0A]/30 bg-warning-soft p-4">
-        <p className="font-body text-11px font-medium uppercase tracking-[0.08em] text-warning">
-          Pending bank transfers ({items.length})
-        </p>
-        <div className="mt-4 overflow-x-auto">
-          <table className="pill-rows w-full min-w-[960px] border-collapse font-body text-sm">
-            <thead>
-              <tr className="border-b border-sand text-left text-10px uppercase tracking-wide text-text-mid">
-                <th className="px-2 py-2">Type</th>
-                <th className="px-2 py-2">Reference</th>
-                <th className="px-2 py-2">Client</th>
-                <th className="px-2 py-2">Account</th>
-                <th className="px-2 py-2 text-right">Amount</th>
-                <th className="px-2 py-2">Submitted</th>
-                <th className="px-2 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id} className="border-b border-sand last:border-0">
-                  <td className="px-2 py-3 text-xs">
-                    {item.kind}
-                    {item.businessLine ? (
-                      <span className="mt-1 block text-10px uppercase tracking-wide text-text-light">
-                        {item.businessLine}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="px-2 py-3 font-medium">
+      <section id="transfers" className="calm-ops-card scroll-mt-8" data-accent="gold">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="calm-ops-h2">Transfers to confirm</h2>
+          <span className="calm-chip" data-tone="needs">
+            {items.length} waiting
+          </span>
+        </div>
+        <ul className="mt-4 space-y-3">
+          {items.map((item) => {
+            const amount =
+              item.currency && item.currency !== "NGN"
+                ? `${item.currency} ${Math.round(item.amountNGN).toLocaleString("en-NG")}`
+                : `₦${Math.round(item.amountNGN).toLocaleString("en-NG")}`;
+            const kindLabel = item.kind === "ORDER" ? "Shop order" : item.kind === "CONSULTATION" ? "Consultation" : "Bespoke";
+            return (
+              <li
+                key={item.id}
+                className="calm-ops-row flex-nowrap items-stretch gap-4 !rounded-2xl p-3 sm:p-4"
+                data-shape="card"
+              >
+                <button
+                  type="button"
+                  className="flex w-20 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl bg-[#f1e8de] font-sans text-xs text-text-mid transition-colors hover:bg-[#eadccf] dark:bg-white/10 dark:hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-choc sm:w-24"
+                  onClick={() => setLightbox(adminReceiptSrc(item.receiptUrl))}
+                  aria-label={`View receipt for ${item.ref}`}
+                >
+                  <FileText className="h-6 w-6 text-[#98755b]" aria-hidden />
+                  Receipt
+                </button>
+                <div className="flex min-w-0 flex-1 flex-col gap-1 font-sans text-sm">
+                  <p className="font-display text-24px font-semibold leading-none text-ink">{amount}</p>
+                  <p className="text-ink">
+                    {item.clientName}
+                    <span className="text-text-light"> · {item.clientEmail}</span>
+                  </p>
+                  <p className="text-13px text-text-mid">
+                    {kindLabel}
+                    {item.businessLine ? ` · ${item.businessLine}` : ""} ·{" "}
                     {item.href ? (
-                      <a href={item.href} className="text-choc underline underline-offset-2">
+                      <a href={item.href} className="text-ink underline underline-offset-2">
                         {item.ref}
                       </a>
                     ) : (
                       item.ref
-                    )}
-                  </td>
-                  <td className="px-2 py-3 text-xs text-text-mid">
-                    {item.clientName}
-                    <br />
-                    {item.clientEmail}
-                  </td>
-                  <td className="px-2 py-3 text-xs text-text-mid">
-                    {item.account?.accountNumber ? (
-                      <>
-                        <span className="font-medium text-ink">
-                          {item.currency ?? item.account.currency} · {item.account.bankName}
-                        </span>
-                        <br />
-                        {item.account.accountNumber}
-                        <br />
-                        {item.account.accountName}
-                        {item.account.isActive === false ? (
-                          <span className="mt-1 block text-10px uppercase text-warning">Retired account</span>
-                        ) : null}
-                      </>
-                    ) : (
-                      <span>{item.currency ?? "NGN"}</span>
-                    )}
-                  </td>
-                  <td className="px-2 py-3 text-right tabular-nums">
-                    {item.currency && item.currency !== "NGN"
-                      ? `${item.currency} ${Math.round(item.amountNGN).toLocaleString("en-NG")}`
-                      : `₦${Math.round(item.amountNGN).toLocaleString("en-NG")}`}
-                  </td>
-                  <td className="px-2 py-3 text-xs text-text-mid">
-                    {new Date(item.submittedAt).toLocaleString("en-GB", {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    })}
-                  </td>
-                  <td className="px-2 py-3 text-right">
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        placeholder="Arrived"
-                        value={arrivedById[item.id] ?? ""}
-                        onChange={(e) => setArrivedById((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                        className="w-24 border border-sand px-2 py-1 text-xs"
-                        aria-label="Amount received"
-                      />
-                      <button
-                        type="button"
-                        className="text-xs uppercase text-ink underline"
-                        onClick={() => setLightbox(adminReceiptSrc(item.receiptUrl))}
-                      >
-                        View receipt
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === item.id}
-                        className="bg-[#1B5E20] px-3 py-1 text-10px uppercase text-white disabled:opacity-50"
-                        onClick={() => void confirm(item.id)}
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === item.id}
-                        className="border border-error/30 px-3 py-1 text-10px uppercase text-error disabled:opacity-50"
-                        onClick={() => {
-                          setRejectId(item.id);
-                          setRejectReason("");
-                        }}
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                    )}{" "}
+                    · sent{" "}
+                    {new Date(item.submittedAt).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}
+                  </p>
+                  {item.account?.accountNumber ? (
+                    <p className="text-xs text-text-light">
+                      To {item.currency ?? item.account.currency} · {item.account.bankName} · {item.account.accountNumber} ·{" "}
+                      {item.account.accountName}
+                      {item.account.isActive === false ? <span className="ml-1 text-warning">(retired account)</span> : null}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-text-light">{item.currency ?? "NGN"}</p>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="Amount arrived"
+                      value={arrivedById[item.id] ?? ""}
+                      onChange={(e) => setArrivedById((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                      className="calm-ops-field w-36"
+                      aria-label="Amount received"
+                    />
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      className="calm-ops-btn"
+                      data-variant="ok"
+                      onClick={() => void confirm(item.id)}
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      className="calm-ops-btn"
+                      data-variant="danger"
+                      onClick={() => {
+                        setRejectId(item.id);
+                        setRejectReason("");
+                      }}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {lightbox ? (
         <div
@@ -250,7 +232,7 @@ export function AdminPendingBankTransfers() {
           role="dialog"
           aria-modal
         >
-          <div className="relative max-h-[90vh] max-w-4xl glass-opaque p-3" onClick={(e) => e.stopPropagation()}>
+          <div className="relative max-h-[90vh] max-w-4xl rounded-2xl bg-white p-3" onClick={(e) => e.stopPropagation()}>
             <Image
               src={lightbox}
               alt="Payment receipt"
@@ -261,7 +243,9 @@ export function AdminPendingBankTransfers() {
             />
             <button
               type="button"
-              className="absolute right-2 top-2 bg-bg-card px-3 py-1 text-xs uppercase"
+              className="calm-ops-btn absolute right-3 top-3"
+              data-variant="ghost"
+              data-size="sm"
               onClick={() => setLightbox(null)}
             >
               Close
@@ -272,23 +256,23 @@ export function AdminPendingBankTransfers() {
 
       {rejectId ? (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md glass-3 glass-panel p-6">
-            <p className="font-display text-lg text-ink">Reject payment</p>
+          <div className="w-full max-w-md rounded-3xl border border-sand bg-bg-card p-6 shadow-xl">
+            <p className="calm-ops-h2">Reject payment</p>
             <textarea
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               rows={4}
               placeholder="Reason for rejection…"
-              className="mt-4 w-full border border-sand p-3 font-body text-sm"
+              className="mt-4 w-full rounded-2xl border border-sand bg-bg-card p-3 font-sans text-sm text-ink"
             />
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" className="px-4 py-2 text-xs uppercase" onClick={() => setRejectId(null)}>
+              <button type="button" className="calm-ops-btn" data-variant="ghost" onClick={() => setRejectId(null)}>
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={busyId === rejectId}
-                className="bg-red-700 px-4 py-2 text-xs uppercase text-white disabled:opacity-50"
+                className="calm-ops-btn !border-wine !bg-wine !text-white"
                 onClick={() => void reject(rejectId)}
               >
                 Reject payment

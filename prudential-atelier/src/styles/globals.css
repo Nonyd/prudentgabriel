@@ -1,6 +1,12 @@
 @import "./tokens.css";
 @import "./glass.css";
 @import "./atelier-calm.css";
+@import "./calm-phone.css";
+@import "./calm-client.css";
+@import "./calm-staff.css";
+@import "./calm-account.css";
+@import "./calm-ops.css";
+@import "./calm-catalogue.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

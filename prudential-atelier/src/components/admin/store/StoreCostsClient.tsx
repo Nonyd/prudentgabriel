@@ -118,19 +118,19 @@ export function StoreCostsClient() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-sans text-11px font-medium uppercase tracking-[0.14em] text-text-light">Store</p>
-        <h1 className="font-display text-2xl text-ink">Cost of production</h1>
-        <p className="mt-1 max-w-2xl font-sans text-sm text-text-mid">
+        <p className="calm-ops-label">Store</p>
+        <h1 className="font-display text-ink">Cost of production</h1>
+        <p className="calm-ops-sub max-w-2xl">
           Tailor figure and materials for a paid order — not payroll. Approve before raising a requisition.
         </p>
       </div>
       <StoreSubnav />
       {error ? <p className="font-sans text-sm text-danger">{error}</p> : null}
 
-      <section className="border border-sand bg-bg-card p-6">
-        <h2 className="font-display text-lg text-ink">New draft</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">New draft</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="block font-sans text-11px uppercase tracking-wide text-text-light">
+          <label className="block font-sans text-13px text-text-mid">
             Commission
             <select className={`${STORE_FIELD} mt-1`} value={bespokeOrderId} onChange={(e) => setBespokeOrderId(e.target.value)}>
               <option value="">—</option>
@@ -141,7 +141,7 @@ export function StoreCostsClient() {
               ))}
             </select>
           </label>
-          <label className="block font-sans text-11px uppercase tracking-wide text-text-light">
+          <label className="block font-sans text-13px text-text-mid">
             Shop order
             <select className={`${STORE_FIELD} mt-1`} value={orderId} onChange={(e) => setOrderId(e.target.value)}>
               <option value="">—</option>
@@ -152,11 +152,11 @@ export function StoreCostsClient() {
               ))}
             </select>
           </label>
-          <label className="block font-sans text-11px uppercase tracking-wide text-text-light">
+          <label className="block font-sans text-13px text-text-mid">
             Tailor cost (₦)
             <input className={`${STORE_FIELD} mt-1`} value={tailorCostNGN} onChange={(e) => setTailorCostNGN(e.target.value)} />
           </label>
-          <label className="block font-sans text-11px uppercase tracking-wide text-text-light">
+          <label className="block font-sans text-13px text-text-mid">
             Notes
             <input className={`${STORE_FIELD} mt-1`} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
@@ -226,7 +226,7 @@ export function StoreCostsClient() {
           ))}
           <button
             type="button"
-            className="font-sans text-xs text-choc underline"
+            className="calm-ops-btn" data-variant="ghost" data-size="sm"
             onClick={() =>
               setLines([...lines, { itemId: "", freeText: "", quantity: "", unit: "yard", estimatedCostNGN: "" }])
             }
@@ -241,8 +241,8 @@ export function StoreCostsClient() {
         </div>
       </section>
 
-      <section className="border border-sand bg-bg-card p-6">
-        <h2 className="font-display text-lg text-ink">Recent</h2>
+      <section className="calm-ops-card">
+        <h2 className="calm-ops-h2">Recent</h2>
         {rows.length === 0 ? (
           <p className="mt-3 font-sans text-sm text-text-mid">No costs yet.</p>
         ) : (
@@ -266,7 +266,7 @@ export function StoreCostsClient() {
                       Approve
                     </Button>
                   ) : (
-                    <Link href={`/admin/store/requisitions?fromCost=${r.id}`} className="font-sans text-xs text-choc underline">
+                    <Link href={`/admin/store/requisitions?fromCost=${r.id}`} className="calm-ops-btn" data-variant="ghost" data-size="sm">
                       Raise requisition
                     </Link>
                   )}

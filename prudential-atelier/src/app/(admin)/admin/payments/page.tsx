@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { avatarTone, getInitials } from "@/lib/utils";
 import { PaymentGateway, PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AdminPendingBankTransfers } from "@/components/admin/AdminPendingBankTransfers";
@@ -21,31 +23,34 @@ type UnifiedRow = {
   href: string;
 };
 
-function gatewayClass(g: PaymentGateway | null): string {
-  switch (g) {
-    case "PAYSTACK":
-      return "bg-success-soft text-success";
-    case "FLUTTERWAVE":
-      return "bg-info-soft text-info";
-    case "STRIPE":
-      return "bg-info-soft text-info";
-    case "MONNIFY":
-    case "ROLLAPAY":
-      return "bg-warning-soft text-warning";
-    case "BANK_TRANSFER":
-      return "bg-sand/30 text-ink";
-    default:
-      return "bg-bg-page text-text-light";
-  }
+const GATEWAY_LABEL: Record<PaymentGateway, string> = {
+  PAYSTACK: "Paystack",
+  FLUTTERWAVE: "Flutterwave",
+  STRIPE: "Stripe",
+  MONNIFY: "Monnify",
+  ROLLAPAY: "Rolla Pay",
+  BANK_TRANSFER: "Bank transfer",
+} as Record<PaymentGateway, string>;
+
+function gatewayLabel(g: PaymentGateway | null): string {
+  if (!g) return "—";
+  return GATEWAY_LABEL[g] ?? g;
 }
 
-function statusTextClass(label: string): string {
+function statusTone(label: string): "done" | "needs" | "wine" | "neutral" {
   const u = label.toUpperCase();
-  if (u.includes("PAID")) return "text-success";
-  if (u.includes("PENDING")) return "text-warning";
-  if (u.includes("FAILED")) return "text-error";
-  if (u.includes("REFUND")) return "text-text-mid";
-  return "text-text-mid";
+  if (u.includes("FAILED")) return "wine";
+  if (u.includes("PAID") || u.includes("SETTLED") || u.includes("CONFIRMED")) return "done";
+  if (u.includes("PENDING")) return "needs";
+  return "neutral";
+}
+
+function humanStatus(label: string): string {
+  if (/^[A-Z_]+$/.test(label)) {
+    const t = label.replace(/_/g, " ").toLowerCase();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  return label;
 }
 
 export default async function AdminPaymentsPage() {
@@ -194,98 +199,137 @@ export default async function AdminPaymentsPage() {
     return "Bespoke";
   };
 
+  const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
+  const usedGateways = gatewaySummary.filter((g) => g.count > 0);
+
   return (
-    <div>
-      <h1 className="admin-heading-pill glass-1 glass-pill font-display text-2xl text-ink">Payments</h1>
-      <p className="mt-2 max-w-2xl font-body text-sm text-text-mid">
-        Recent checkout and fee activity. Bank transfer receipts can be approved here or on the order
-        itself — open the order number to see the proof.
-      </p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-ink">Payments</h1>
+        <p className="calm-ops-sub max-w-2xl">
+          Rolla Pay and card payments confirm themselves. Bank transfers wait here for you — approve them here or on
+          the order itself.
+        </p>
+      </div>
 
-      <AdminPendingBankTransfers />
-
-      <AdminOutstandingBalances />
-
-      <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-4">
-        <div className="glass-opaque p-4">
-          <p className="font-body text-11px uppercase tracking-[0.08em] text-text-mid">Total Revenue</p>
-          <p className="mt-2 font-display text-2xl text-ink">₦{Math.round(totalRevenue).toLocaleString("en-NG")}</p>
+      <div className="calm-ops-kpis">
+        <div className="calm-ops-kpi">
+          <span className="calm-ops-kpi-label">Revenue this month</span>
+          <span className="calm-ops-kpi-value">{naira(monthRevenue)}</span>
         </div>
-        <div className="glass-opaque p-4">
-          <p className="font-body text-11px uppercase tracking-[0.08em] text-text-mid">Revenue This Month</p>
-          <p className="mt-2 font-display text-2xl text-ink">₦{Math.round(monthRevenue).toLocaleString("en-NG")}</p>
+        <div className="calm-ops-kpi">
+          <span className="calm-ops-kpi-label">Total revenue</span>
+          <span className="calm-ops-kpi-value">{naira(totalRevenue)}</span>
+          <span className="calm-ops-kpi-note">Across the latest {TAKE} of each kind</span>
         </div>
-        <div className="glass-opaque p-4">
-          <p className="font-body text-11px uppercase tracking-[0.08em] text-text-mid">Avg Order Value</p>
-          <p className="mt-2 font-display text-2xl text-ink">₦{Math.round(avgOrderValue).toLocaleString("en-NG")}</p>
+        <div className="calm-ops-kpi">
+          <span className="calm-ops-kpi-label">Average order value</span>
+          <span className="calm-ops-kpi-value">{naira(avgOrderValue)}</span>
         </div>
-        <div className="glass-opaque p-4">
-          <p className="font-body text-11px uppercase tracking-[0.08em] text-text-mid">Refunds Issued</p>
-          <p className="mt-2 font-display text-2xl text-ink">₦{Math.round(refundsIssued).toLocaleString("en-NG")}</p>
+        <div className="calm-ops-kpi">
+          <span className="calm-ops-kpi-label">Refunds issued</span>
+          <span className="calm-ops-kpi-value" data-tone={refundsIssued > 0 ? "wine" : undefined}>
+            {naira(refundsIssued)}
+          </span>
         </div>
       </div>
 
-      <div className="mt-5 glass-opaque p-4">
-        <p className="mb-3 font-body text-11px uppercase tracking-[0.08em] text-text-mid">Gateway Breakdown</p>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-          {gatewaySummary.map((item) => (
-            <div key={item.gateway} className="border border-[#F0F0EE] px-3 py-2">
-              <p className="font-body text-xs text-text-mid">{item.gateway}</p>
-              <p className="font-body text-sm font-medium text-ink">{item.count} transactions</p>
-              <p className="font-body text-xs text-ink">₦{Math.round(item.total).toLocaleString("en-NG")}</p>
-            </div>
-          ))}
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="min-w-0">
+          <AdminPendingBankTransfers />
+        </div>
+        <div className="min-w-0 space-y-6">
+          <AdminOutstandingBalances />
+          <section className="calm-ops-card" aria-labelledby="pay-gateways">
+            <h2 id="pay-gateways" className="calm-ops-h2">
+              By payment method
+            </h2>
+            {usedGateways.length === 0 ? (
+              <p className="mt-3 font-sans text-sm text-text-mid">No gateway activity yet.</p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {usedGateways.map((item) => {
+                  const max = Math.max(...usedGateways.map((g) => g.total), 1);
+                  return (
+                    <li key={item.gateway} className="font-sans text-sm">
+                      <div className="flex justify-between gap-3">
+                        <span className="text-ink">{gatewayLabel(item.gateway)}</span>
+                        <span className="tabular-nums text-text-mid">
+                          {item.count} · <span className="font-medium text-ink">{naira(item.total)}</span>
+                        </span>
+                      </div>
+                      <div className="calm-ops-meter mt-1.5" aria-hidden>
+                        <span style={{ width: `${Math.round((item.total / max) * 100)}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
 
-      <div className="mt-8 overflow-x-auto border border-sand">
-        <table className="pill-rows w-full min-w-[720px] border-collapse font-body text-sm">
-          <thead>
-            <tr className="border-b border-sand bg-bg-page text-left text-10px font-medium uppercase tracking-wide text-text-mid">
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Reference</th>
-              <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3 text-right">Amount (₦)</th>
-              <th className="px-4 py-3">Payment</th>
-              <th className="px-4 py-3">Gateway</th>
-              <th className="px-4 py-3">Created</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={`${r.kind}-${r.id}`} className="border-b border-sand last:border-0 hover:bg-bg-page">
-                <td className="px-4 py-3 text-xs">{kindLabel(r.kind)}</td>
-                <td className="px-4 py-3 font-medium text-ink">{r.ref}</td>
-                <td className="max-w-[240px] truncate px-4 py-3 text-xs text-text-mid">{r.customer}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{Math.round(r.amountNGN).toLocaleString("en-NG")}</td>
-                <td className={`px-4 py-3 text-xs font-medium ${statusTextClass(r.statusLabel)}`}>{r.statusLabel}</td>
-                <td className="px-4 py-3">
-                  {r.gateway ? (
-                    <span className={`inline-block px-2 py-0.5 font-body text-9px font-medium uppercase ${gatewayClass(r.gateway)}`}>
-                      {r.gateway}
-                    </span>
-                  ) : (
-                    <span className="text-text-light">—</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-xs text-text-mid">
-                  {r.createdAt.toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <Link href={r.href} className="text-xs uppercase text-ink underline-offset-2 hover:underline">
-                    View
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {rows.length === 0 ? (
-        <p className="mt-6 font-body text-sm text-text-mid">No payment records yet.</p>
-      ) : null}
+      <section aria-labelledby="pay-recent" className="space-y-2">
+        <h2 id="pay-recent" className="calm-ops-h2">
+          Recent payments
+        </h2>
+        {rows.length === 0 ? (
+          <p className="calm-ops-empty">No payment records yet.</p>
+        ) : (
+          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+            <table className="pill-rows w-full min-w-[760px] text-left font-sans text-sm text-ink">
+              <thead className="text-13px text-text-light">
+                <tr>
+                  <th className="px-3 pb-1 font-normal">Client</th>
+                  <th className="px-3 pb-1 font-normal">For</th>
+                  <th className="px-3 pb-1 font-normal">Status</th>
+                  <th className="hidden px-3 pb-1 font-normal md:table-cell">Method</th>
+                  <th className="px-3 pb-1 text-right font-normal">Amount</th>
+                  <th className="px-3 pb-1 font-normal">
+                    <span className="sr-only">Open</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const name = r.customer.split(" · ")[0] || r.customer;
+                  return (
+                    <tr key={`${r.kind}-${r.id}`} className="pill-clickable">
+                      <td className="relative rounded-l-full px-3 py-2">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="calm-avatar" data-tone={avatarTone(name)} aria-hidden>
+                            {getInitials(name.replace(/@.*/, "")) || "?"}
+                          </span>
+                          <span className="max-w-[240px] truncate font-medium">{r.customer}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div>{r.ref}</div>
+                        <div className="text-xs text-text-light">
+                          {kindLabel(r.kind)} · {r.createdAt.toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className="calm-chip" data-tone={statusTone(r.statusLabel)}>
+                          {humanStatus(r.statusLabel)}
+                        </span>
+                      </td>
+                      <td className="hidden px-3 py-2 text-text-mid md:table-cell">{gatewayLabel(r.gateway)}</td>
+                      <td className="px-3 py-2 text-right font-medium tabular-nums">{naira(r.amountNGN)}</td>
+                      <td className="rounded-r-full px-3 py-2 text-right">
+                        <Link href={r.href} aria-label={`Open ${r.ref}`} className="pill-chevron">
+                          <ChevronRight className="h-4 w-4" aria-hidden />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
