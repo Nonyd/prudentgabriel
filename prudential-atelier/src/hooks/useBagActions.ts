@@ -7,9 +7,9 @@ import { deleteCartLine, patchCartLine, postCartLine } from "@/lib/cart-client";
 import {
   applyGuestSizeChange,
   capGuestQuantity,
-  guestLineId,
   type BagSizeOption,
 } from "@/lib/bag-size";
+import { isUnsavedLine, unsavedLineId } from "@/lib/bag-lines";
 import { bagErrorMessage } from "@/lib/quick-add";
 import { effectiveUnitNGN, variantAmountInCurrency } from "@/lib/pricing";
 import { useCartStore, type CartItem } from "@/store/cartStore";
@@ -27,11 +27,12 @@ export function useBagActions() {
   const { status } = useSession();
   const addItem = useCartStore((s) => s.addItem);
   const removeItem = useCartStore((s) => s.removeItem);
-  const updateQty = useCartStore((s) => s.updateQty);
   const replaceItems = useCartStore((s) => s.replaceItems);
   const openCart = useCartStore((s) => s.openCart);
   const authenticated = status === "authenticated";
   const rates = useCurrencyStore((s) => s.rates);
+  // While the sign-in is still being read, a line with a saved id belongs to an account.
+  const isSaved = (id: string) => authenticated || (status === "loading" && !isUnsavedLine(id));
 
   const addToBag = async (
     item: Omit<CartItem, "id"> & { id?: string },
@@ -57,10 +58,7 @@ export function useBagActions() {
         {
           ...item,
           id:
-            item.id ??
-            (item.sizeMode === "CUSTOM"
-              ? `custom:${item.productId}-${item.colorId ?? "none"}-${item.optionId ?? "none"}`
-              : guestLineId(item.variantId, item.colorId, item.optionId)),
+            item.id ?? unsavedLineId(item),
         },
         { open: openOnSuccess },
       );
@@ -92,12 +90,17 @@ export function useBagActions() {
   };
 
   const changeQty = async (id: string, qty: number) => {
-    if (!authenticated) {
-      updateQty(id, capGuestQuantity(qty));
-      return true;
-    }
     if (qty < 1) {
       return removeFromBag(id);
+    }
+    if (!isSaved(id)) {
+      // Changed while signed out, so it is now this browser's own line.
+      replaceItems(
+        useCartStore
+          .getState()
+          .items.map((i) => (i.id === id ? { ...i, id: unsavedLineId(i), quantity: capGuestQuantity(qty) } : i)),
+      );
+      return true;
     }
     const result = await patchCartLine(id, { quantity: qty });
     if (!result.ok) {
@@ -107,7 +110,7 @@ export function useBagActions() {
   };
 
   const changeSize = async (id: string, option: BagSizeOption, isOnSale = false): Promise<boolean> => {
-    if (!authenticated) {
+    if (!isSaved(id)) {
       const items = useCartStore.getState().items;
       const line = items.find((i) => i.id === id);
       if (!line || line.sizeMode === "CUSTOM") return false;
@@ -147,7 +150,7 @@ export function useBagActions() {
   }, [status]);
 
   const removeFromBag = async (id: string) => {
-    if (!authenticated) {
+    if (!isSaved(id)) {
       removeItem(id);
       return true;
     }

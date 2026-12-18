@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useCartStore } from "@/store/cartStore";
+import { useBagReady } from "@/hooks/useBagReady";
 import { useBagActions } from "@/hooks/useBagActions";
 import { BagQtyButtons, BagSizeSelect, useBagProductSizes } from "@/components/cart/BagLineControls";
 import { formatPrice } from "@/lib/currency";
@@ -21,6 +22,7 @@ export default function CartPage() {
   const currency = useCurrencyStore((s) => s.currency);
   const rates = useCurrencyStore((s) => s.rates);
   const sizeMap = useBagProductSizes(items.map((i) => i.productId));
+  const bagReady = useBagReady();
   const madeCopy = useMadeThenShippedCopy();
 
   useEffect(() => {
@@ -35,7 +37,11 @@ export default function CartPage() {
     <div className="mx-auto max-w-site px-4 py-10 lg:px-10">
       <h1 className="font-display text-3xl text-charcoal">Your bag ({totalItems})</h1>
 
-      {items.length === 0 ? (
+      {items.length === 0 && !bagReady ? (
+        <p className="mt-16 text-center font-body text-sm text-charcoal" role="status">
+          Opening your bag…
+        </p>
+      ) : items.length === 0 ? (
         <div className="mt-16 text-center">
           <p className="font-display text-lg italic text-charcoal">Your bag is empty</p>
           <Button type="button" className="mt-8" onClick={() => router.push("/rtw")}>

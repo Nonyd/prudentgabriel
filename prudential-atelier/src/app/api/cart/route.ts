@@ -20,6 +20,8 @@ const postSchema = z.object({
     .optional(),
   typedUnit: z.enum(["cm", "in"]).optional(),
   optionId: z.string().min(1).optional().nullable(),
+  /** A piece chosen before signing in: keep the larger quantity, never add twice. */
+  joining: z.boolean().optional(),
 });
 
 export async function GET() {

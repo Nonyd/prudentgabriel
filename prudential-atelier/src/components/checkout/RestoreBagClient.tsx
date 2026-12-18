@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { unsavedLineId } from "@/lib/bag-lines";
 import { useCartStore, type CartItem } from "@/store/cartStore";
 
 export function RestoreBagClient({ token }: { token: string }) {
@@ -21,7 +22,7 @@ export function RestoreBagClient({ token }: { token: string }) {
         }
         replaceItems(
           json.lines.map((l) => ({
-            id: l.id || `${l.variantId}-${l.colorId ?? "none"}`,
+            id: unsavedLineId(l),
             productId: l.productId,
             productName: l.productName,
             productSlug: l.productSlug,

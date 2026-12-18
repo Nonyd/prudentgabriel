@@ -34,6 +34,7 @@ const TESTS = [
   "test-sales",
   "test-rollapay",
   "test-checkout-replace",
+  "test-steady-bag",
   "test-wallet",
   "test-dashboard-features",
   "test-data-protection",

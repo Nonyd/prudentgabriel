@@ -1,9 +1,10 @@
 "use client";
 
 import toast from "react-hot-toast";
-import { planGuestServerMerge } from "@/lib/cart-merge";
+import { createBagQueue, isUnsavedLine, withUnsaved } from "@/lib/bag-lines";
+import { mergeKey, planGuestServerMerge } from "@/lib/cart-merge";
 import { bagErrorMessage } from "@/lib/quick-add";
-import { useCartStore, type CartItem } from "@/store/cartStore";
+import { bagState, useCartStore, type CartItem } from "@/store/cartStore";
 import { effectiveUnitNGN, variantAmountInCurrency } from "@/lib/pricing";
 
 type ServerCartRow = {
@@ -107,19 +108,63 @@ async function loadRates(): Promise<{ NGN: number; USD: number; GBP: number }> {
   }
 }
 
-export async function replaceCartFromServer(): Promise<boolean> {
-  const rates = await loadRates();
-  const res = await fetch("/api/cart");
-  if (!res.ok) return false;
-  const json = (await res.json()) as { items?: ServerCartRow[]; removed?: string[] };
-  if (json.removed?.length) {
-    toast(`${json.removed.join(", ")} ${json.removed.length === 1 ? "is" : "are"} no longer available and ${json.removed.length === 1 ? "was" : "were"} taken out of your bag.`);
+type BagResult = { ok: boolean; error?: string };
+type Reply = { ok: boolean; status: number; error?: string };
+
+const enqueue = createBagQueue();
+
+/** Status 0 means the request never got an answer. */
+async function send(url: string, method: "POST" | "PATCH" | "DELETE", body?: unknown): Promise<Reply> {
+  try {
+    const res = await fetch(url, {
+      method,
+      ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+    });
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    return { ok: res.ok, status: res.status, error: data.error };
+  } catch {
+    return { ok: false, status: 0 };
   }
-  const merged = (json.items ?? []).map((r) => serverRowToCartItem(r, rates));
-  const totalItems = merged.reduce((s, i) => s + i.quantity, 0);
-  const totalNGN = merged.reduce((s, i) => s + i.priceNGN * i.quantity, 0);
-  useCartStore.setState({ items: merged, totalItems, totalNGN });
+}
+
+async function fetchSavedBag(): Promise<CartItem[] | null> {
+  try {
+    const [rates, res] = await Promise.all([loadRates(), fetch("/api/cart", { cache: "no-store" })]);
+    if (!res.ok) return null;
+    const json = (await res.json()) as { items?: ServerCartRow[]; removed?: string[] };
+    if (json.removed?.length) {
+      toast(`${json.removed.join(", ")} ${json.removed.length === 1 ? "is" : "are"} no longer available and ${json.removed.length === 1 ? "was" : "were"} taken out of your bag.`);
+    }
+    return (json.items ?? []).map((r) => serverRowToCartItem(r, rates));
+  } catch {
+    return null;
+  }
+}
+
+function showBag(items: CartItem[]) {
+  const same = JSON.stringify(items) === JSON.stringify(useCartStore.getState().items);
+  if (!same) useCartStore.setState(bagState(items));
+}
+
+/** Show the saved bag, unless another change of hers is already waiting. */
+async function refreshBag(isLast: () => boolean): Promise<boolean> {
+  if (!isLast()) return true;
+  const saved = await fetchSavedBag();
+  if (!saved) return false;
+  if (isLast()) showBag(withUnsaved(saved, useCartStore.getState().items));
   return true;
+}
+
+function lineBody(line: CartItem) {
+  return {
+    productId: line.productId,
+    variantId: line.sizeMode === "CUSTOM" ? null : line.variantId,
+    colorId: line.colorId ?? null,
+    quantity: line.quantity,
+    sizeMode: line.sizeMode,
+    measurements: line.measurements?.map((m) => ({ key: m.key, value: m.typedValue, unit: m.typedUnit })),
+    optionId: line.optionId ?? null,
+  };
 }
 
 export async function postCartLine(line: {
@@ -131,73 +176,105 @@ export async function postCartLine(line: {
   measurements?: { key: string; value: number; unit: "cm" | "in" }[];
   typedUnit?: "cm" | "in";
   optionId?: string | null;
-}): Promise<{ ok: boolean; error?: string }> {
-  const res = await fetch("/api/cart", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(line),
+}): Promise<BagResult> {
+  return enqueue(async (isLast) => {
+    const reply = await send("/api/cart", "POST", line);
+    const shown = await refreshBag(isLast);
+    if (!reply.ok) return { ok: false, error: bagErrorMessage(reply.error) };
+    return shown ? { ok: true } : { ok: false, error: "Could not refresh bag" };
   });
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) {
-    return { ok: false, error: bagErrorMessage(data.error) };
-  }
-  const replaced = await replaceCartFromServer();
-  return replaced ? { ok: true } : { ok: false, error: "Could not refresh bag" };
+}
+
+/** The saved id of a line, even if it was saved only after she pressed the button. */
+async function savedIdOf(line: CartItem): Promise<string | null> {
+  if (!isUnsavedLine(line.id)) return line.id;
+  const key = mergeKey(line);
+  return (await fetchSavedBag())?.find((i) => mergeKey(i) === key)?.id ?? null;
+}
+
+async function changeSavedLine(
+  itemId: string,
+  optimistic: (items: CartItem[]) => CartItem[],
+  request: (url: string) => Promise<Reply>,
+  fallback: string,
+): Promise<BagResult> {
+  const before = useCartStore.getState().items;
+  const line = before.find((i) => i.id === itemId);
+  showBag(optimistic(before));
+  return enqueue(async (isLast) => {
+    const id = line ? await savedIdOf(line) : itemId;
+    // Not saved yet: the change already stands in this browser and is saved with the piece.
+    if (!id) return { ok: true };
+    const reply = await request(`/api/cart/${encodeURIComponent(id)}`);
+    const shown = await refreshBag(isLast);
+    if (reply.ok) return { ok: true };
+    if (!shown && isLast()) showBag(before);
+    return { ok: false, error: reply.error ?? fallback };
+  });
 }
 
 export async function patchCartLine(
   itemId: string,
   body: { quantity?: number; variantId?: string },
-): Promise<{ ok: boolean; error?: string }> {
-  const res = await fetch(`/api/cart/${encodeURIComponent(itemId)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+): Promise<BagResult> {
+  return changeSavedLine(
+    itemId,
+    (items) =>
+      body.quantity == null ? items : items.map((i) => (i.id === itemId ? { ...i, quantity: body.quantity! } : i)),
+    (url) => send(url, "PATCH", body),
+    "Could not update bag",
+  );
+}
+
+export async function deleteCartLine(itemId: string): Promise<BagResult> {
+  return changeSavedLine(
+    itemId,
+    (items) => items.filter((i) => i.id !== itemId),
+    async (url) => {
+      const reply = await send(url, "DELETE");
+      // Already gone, for example removed on her phone.
+      return reply.status === 404 ? { ok: true, status: 200 } : reply;
+    },
+    "Could not remove item",
+  );
+}
+
+/**
+ * Bring this browser in line with her saved bag. Only pieces added here before
+ * they could be saved are sent up; copies of saved lines are never sent back,
+ * so a piece she removed elsewhere, or already paid for, does not return.
+ * Nothing on screen changes until the joined bag is known.
+ */
+export async function syncBag(): Promise<boolean> {
+  return enqueue(async (isLast) => {
+    const saved = await fetchSavedBag();
+    if (!saved) {
+      useCartStore.setState({ synced: true });
+      return false;
+    }
+    const unsaved = useCartStore.getState().items.filter((i) => isUnsavedLine(i.id));
+    const plan = planGuestServerMerge(unsaved, saved);
+    const refused: string[] = [];
+    let latest: CartItem[] | null = saved;
+    if (plan.create.length || plan.setQty.length) {
+      for (const line of plan.create as CartItem[]) {
+        const reply = await send("/api/cart", "POST", { ...lineBody(line), joining: true });
+        // 400, 404 and 409 are a firm no. Anything else is kept here and tried again later.
+        if ([400, 404, 409].includes(reply.status)) {
+          refused.push(line.id);
+          toast.error(`${line.productName}: ${bagErrorMessage(reply.error)}`);
+        }
+      }
+      for (const row of plan.setQty) await send(`/api/cart/${encodeURIComponent(row.id)}`, "PATCH", { quantity: row.quantity });
+      latest = await fetchSavedBag();
+    }
+    if (latest && isLast()) {
+      const local = useCartStore.getState().items.filter((i) => !refused.includes(i.id));
+      showBag(withUnsaved(latest, local));
+    }
+    useCartStore.setState({ synced: true });
+    return latest !== null;
   });
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) return { ok: false, error: data.error ?? "Could not update bag" };
-  const replaced = await replaceCartFromServer();
-  return replaced ? { ok: true } : { ok: false, error: "Could not refresh bag" };
-}
-
-export async function deleteCartLine(itemId: string): Promise<{ ok: boolean; error?: string }> {
-  const res = await fetch(`/api/cart/${encodeURIComponent(itemId)}`, { method: "DELETE" });
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) return { ok: false, error: data.error ?? "Could not remove item" };
-  const replaced = await replaceCartFromServer();
-  return replaced ? { ok: true } : { ok: false, error: "Could not refresh bag" };
-}
-
-/** Merge guest (localStorage) lines into the server cart using max-by-variant, then persist the server snapshot. */
-export async function mergeGuestLinesIntoServer(local: CartItem[]): Promise<boolean> {
-  const pulled = await replaceCartFromServer();
-  if (!pulled) return false;
-  const server = useCartStore.getState().items;
-  const plan = planGuestServerMerge(local, server);
-  for (const line of plan.create) {
-    const result = await postCartLine({
-      productId: line.productId,
-      variantId: line.sizeMode === "CUSTOM" ? null : line.variantId,
-      colorId: line.colorId ?? null,
-      quantity: line.quantity,
-      sizeMode: line.sizeMode,
-      measurements: (line as CartItem).measurements?.map((m) => ({
-        key: m.key,
-        value: m.typedValue,
-        unit: m.typedUnit,
-      })),
-      optionId: line.optionId ?? null,
-    });
-    if (!result.ok) return false;
-  }
-  for (const row of plan.setQty) {
-    const result = await patchCartLine(row.id, { quantity: row.quantity });
-    if (!result.ok) return false;
-  }
-  if (plan.create.length || plan.setQty.length) {
-    return replaceCartFromServer();
-  }
-  return true;
 }
 
 export { serverRowToCartItem };

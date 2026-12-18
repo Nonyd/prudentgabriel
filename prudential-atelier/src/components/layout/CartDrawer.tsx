@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCartStore } from "@/store/cartStore";
+import { useBagReady } from "@/hooks/useBagReady";
 import { useBagActions } from "@/hooks/useBagActions";
 import { BagQtyButtons, BagSizeSelect, useBagProductSizes } from "@/components/cart/BagLineControls";
 import { formatPrice } from "@/lib/currency";
@@ -28,6 +29,7 @@ export function CartDrawer() {
   const panelRef = useRef<HTMLElement>(null);
   useFocusTrap(isOpen, panelRef);
   const sizeMap = useBagProductSizes(items.map((i) => i.productId));
+  const bagReady = useBagReady();
   const madeCopy = useMadeThenShippedCopy();
 
   useEffect(() => {
@@ -91,7 +93,11 @@ export function CartDrawer() {
               className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4"
               data-lenis-prevent
             >
-              {items.length === 0 ? (
+              {items.length === 0 && !bagReady ? (
+                <p className="py-16 text-center font-body text-sm text-charcoal" role="status">
+                  Opening your bag…
+                </p>
+              ) : items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <svg
                     className="mb-4 h-16 w-16 text-text-mid"

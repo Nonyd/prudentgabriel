@@ -35,6 +35,7 @@ export type CartLineInput = {
   measurements?: TypedMeasurement[];
   typedUnit?: string | null;
   optionId?: string | null;
+  joining?: boolean;
 };
 
 const cartInclude = {
@@ -71,6 +72,10 @@ const cartInclude = {
   option: true,
 } as const;
 
+type AddLineResult =
+  | { ok: true; cartItem: Prisma.CartItemGetPayload<{ include: typeof cartInclude }> }
+  | { ok: false; status: number; error: string };
+
 /**
  * The signed-in bag. A piece withdrawn since it was added is taken out (and
  * named, so the bag can say so) rather than shown: checkout refuses it anyway,
@@ -88,7 +93,8 @@ export async function listCartLines(userId: string) {
   const items = await prisma.cartItem.findMany({
     where: { userId },
     include: cartInclude,
-    orderBy: { updatedAt: "desc" },
+    // The order she added them, so a piece never jumps when she changes it.
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   return { items, removed: Array.from(new Set(withdrawn.map((w) => w.product.name))) };
 }
@@ -135,7 +141,11 @@ function optionFields(option: {
   }));
 }
 
-export async function addCartLine(userId: string, input: CartLineInput) {
+export async function addCartLine(
+  userId: string,
+  input: CartLineInput,
+  retried = false,
+): Promise<AddLineResult> {
   await ensureSalesCurrent();
   const colorIdNorm = input.colorId?.trim() ? input.colorId : null;
   const quantity = Math.max(1, Math.floor(input.quantity));
@@ -195,7 +205,7 @@ export async function addCartLine(userId: string, input: CartLineInput) {
 
   try {
     if (existing) {
-      const nextQty = existing.quantity + quantity;
+      const nextQty = input.joining ? Math.max(existing.quantity, quantity) : existing.quantity + quantity;
       const cartItem = await prisma.cartItem.update({
         where: { id: existing.id },
         data: { quantity: nextQty, variantId, sizeMode: "STANDARD", optionId },
@@ -221,6 +231,10 @@ export async function addCartLine(userId: string, input: CartLineInput) {
   } catch (error) {
     if (isMissingCartUserError(error)) {
       return { ok: false as const, status: 401, error: "Please sign in again." };
+    }
+    // Two presses at the same moment: the other one made the line, so add to it.
+    if (!retried && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return addCartLine(userId, input, true);
     }
     await logServerError({ errorType: "CART_ADD_LINE", error });
     return { ok: false as const, status: 400, error: "Could not add to bag." };

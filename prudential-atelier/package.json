@@ -96,6 +96,7 @@
     "test:payment-bind": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-payment-bind.ts",
     "test:rollapay": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-rollapay.ts",
     "test:checkout-replace": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-checkout-replace.ts",
+    "test:steady-bag": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-steady-bag.ts",
     "test:wallet": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-wallet.ts",
     "test:dashboard-features": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-dashboard-features.ts",
     "test:bespoke-balance-bind": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-bespoke-balance-bind.ts",

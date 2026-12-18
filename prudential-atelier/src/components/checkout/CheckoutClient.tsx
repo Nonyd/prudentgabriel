@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Check, House, ShoppingBag, Store, Truck } from "lucide-react";
 import toast from "react-hot-toast";
 import clsx from "clsx";
+import { useBagReady } from "@/hooks/useBagReady";
 import { useCartStore } from "@/store/cartStore";
 import { useBagActions } from "@/hooks/useBagActions";
 import { BagQtyButtons } from "@/components/cart/BagLineControls";
@@ -74,6 +75,17 @@ function countryCode(country: string | null | undefined): string {
   return COUNTRIES.find((x) => x.name.toLowerCase() === c.toLowerCase())?.code ?? "NG";
 }
 
+function CheckoutChecking() {
+  return (
+    <div className="ckc-empty" aria-busy="true" role="status">
+      <span className="ckc-ico">
+        <ShoppingBag aria-hidden />
+      </span>
+      <p className="ckc-lede">Opening your bag…</p>
+    </div>
+  );
+}
+
 function CheckoutEmpty() {
   return (
     <div className="ckc-empty">
@@ -98,6 +110,7 @@ export function CheckoutClient() {
   const hasCustom = items.some((i) => i.sizeMode === "CUSTOM");
   const customNotReturnable = items.some((i) => i.sizeMode === "CUSTOM" && i.customReturnable !== true);
   const { changeQty, removeFromBag } = useBagActions();
+  const bagReady = useBagReady();
 
   const [step, setStep] = useState(1);
   const [couponCode, setCouponCode] = useState("");
@@ -889,7 +902,7 @@ export function CheckoutClient() {
   }).points;
 
   if (!items.length) {
-    return <CheckoutEmpty />;
+    return bagReady ? <CheckoutEmpty /> : <CheckoutChecking />;
   }
 
   const money = (ngn: number) => formatPrice(extrasAmountInCurrency(ngn, currency, rates), currency);

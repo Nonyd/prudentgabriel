@@ -19,7 +19,7 @@ export function cartLineKey(variantId: string, colorId?: string | null): string 
   return `${variantId}:${colorId ?? ""}`;
 }
 
-function mergeKey(
+export function mergeKey(
   line: Pick<MergeLine, "productId" | "variantId" | "colorId" | "sizeMode" | "optionId">,
 ): string {
   const option = line.optionId?.trim() ? `:${line.optionId.trim()}` : "";

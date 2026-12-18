@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { capGuestQuantity } from "@/lib/bag-size";
+import { mergeKey } from "@/lib/cart-merge";
 import { ESSENTIAL_CART_STORAGE_KEY } from "@/lib/cookie-consent";
 
 export interface CartItem {
@@ -39,6 +40,8 @@ export interface CartItem {
 
 interface CartStore {
   items: CartItem[];
+  /** Signed in: the saved bag has answered since this page opened. */
+  synced: boolean;
   isOpen: boolean;
   isSearchOpen: boolean;
   totalItems: number;
@@ -55,10 +58,20 @@ interface CartStore {
   replaceItems: (items: CartItem[]) => void;
 }
 
+/** Pieces and their totals always change together. */
+export function bagState(items: CartItem[]) {
+  return {
+    items,
+    totalItems: items.reduce((sum, i) => sum + i.quantity, 0),
+    totalNGN: items.reduce((sum, i) => sum + i.priceNGN * i.quantity, 0),
+  };
+}
+
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
+      synced: false,
       isOpen: false,
       isSearchOpen: false,
       totalItems: 0,
@@ -71,7 +84,8 @@ export const useCartStore = create<CartStore>()(
 
       addItem: (item, opts) => {
         const { items } = get();
-        const existing = items.find((i) => i.id === item.id);
+        const existing =
+          items.find((i) => i.id === item.id) ?? items.find((i) => mergeKey(i) === mergeKey(item));
         let newItems: CartItem[];
 
         if (existing) {
@@ -80,7 +94,7 @@ export const useCartStore = create<CartStore>()(
               ? item.quantity
               : capGuestQuantity(existing.quantity + item.quantity);
           newItems = items.map((i) =>
-            i.id === item.id ? { ...i, ...item, quantity: nextQty } : i,
+            i.id === existing.id ? { ...i, ...item, quantity: nextQty } : i,
           );
         } else {
           newItems = [
@@ -140,15 +154,12 @@ export const useCartStore = create<CartStore>()(
     {
       name: ESSENTIAL_CART_STORAGE_KEY,
       partialize: (state) => ({ items: state.items }),
-      onRehydrateStorage: () => (state) => {
-        if (state) {
-          state.items = state.items.map((i) => ({
-            ...i,
-            quantity: capGuestQuantity(i.quantity),
-          }));
-          state.totalItems = state.items.reduce((sum, i) => sum + i.quantity, 0);
-          state.totalNGN = state.items.reduce((sum, i) => sum + i.priceNGN * i.quantity, 0);
-        }
+      merge: (persisted, current) => {
+        const stored = (persisted as { items?: CartItem[] } | undefined)?.items ?? [];
+        return {
+          ...current,
+          ...bagState(stored.map((i) => ({ ...i, quantity: capGuestQuantity(i.quantity) }))),
+        };
       },
     },
   ),
