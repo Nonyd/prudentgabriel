@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { INTERACTIVE_TX } from "@/lib/prisma-tx";
 import { CouponUnavailableError, reserveCouponUsage, validateCoupon } from "@/lib/coupon";
 import { expireStaleCheckoutReservationsForActor } from "@/lib/checkout-reservations";
+import { retireReplacedOrder } from "@/lib/checkout-replace";
 import { generateOrderNumber } from "@/lib/order-number";
 import {
   clampRedemption,
@@ -371,6 +372,23 @@ export async function POST(req: NextRequest) {
   }
 
   await expireStaleCheckoutReservationsForActor({ userId, email: emailForCoupon });
+
+  // Before the coupon and points are checked: the order she is replacing may be holding them.
+  if (data.replaces) {
+    const old = await retireReplacedOrder({ ...data.replaces, userId });
+    if (old.state === "paid") {
+      return NextResponse.json(
+        { error: "Your first order is already paid", code: "ALREADY_PAID", orderNumber: old.orderNumber },
+        { status: 409 },
+      );
+    }
+    if (old.state === "unknown") {
+      return NextResponse.json(
+        { error: "We could not check your first payment just now. Please try again in a moment." },
+        { status: 503 },
+      );
+    }
+  }
 
   const isPickupOption = shippingOptionId.startsWith("pickup:");
 

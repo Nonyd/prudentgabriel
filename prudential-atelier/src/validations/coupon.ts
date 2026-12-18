@@ -11,6 +11,8 @@ export const couponValidateSchema = z.object({
       category: z.string().optional(),
     }),
   ),
+  /** The unpaid order this checkout already placed, so its own hold does not read as "already used". */
+  ownOrderId: z.string().max(60).optional(),
 });
 
 export const couponAdminSchema = z.object({

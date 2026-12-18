@@ -184,7 +184,11 @@ export async function prepareRtwPaymentAttempt(orderId: string): Promise<{ error
       user: { select: { email: true } },
     },
   });
-  if (!order || order.status === OrderStatus.ABANDONED) return {};
+  if (!order) return {};
+  // Retired: money sent to it could not be applied, so never start a payment for it.
+  if (order.status === OrderStatus.ABANDONED) {
+    return { error: "This checkout has closed. Please place your order again." };
+  }
   if (order.paymentStatus !== PaymentStatus.FAILED) return {};
 
   try {
@@ -224,8 +228,9 @@ export async function prepareRtwPaymentAttempt(orderId: string): Promise<{ error
   return {};
 }
 
-async function markOrderAbandoned(orderId: string, db: ReservationsDb): Promise<void> {
-  await db.order.updateMany({
+/** True when this call retired it; false when it was paid, has a receipt, or was already closed. */
+export async function markOrderAbandoned(orderId: string, db: ReservationsDb): Promise<boolean> {
+  const closed = await db.order.updateMany({
     where: {
       id: orderId,
       status: OrderStatus.PENDING,
@@ -237,6 +242,7 @@ async function markOrderAbandoned(orderId: string, db: ReservationsDb): Promise<
       paymentStatus: PaymentStatus.FAILED,
     },
   });
+  return closed.count > 0;
 }
 
 export async function expireStaleCheckoutReservationsForActor(

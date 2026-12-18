@@ -156,9 +156,15 @@ export function CheckoutClient() {
   const [gateway, setGateway] = useState<PaymentGatewayType | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [createdOrder, setCreatedOrder] = useState<{ id: string; number: string; guestEmail?: string | null } | null>(
-    null,
-  );
+  /** `choices` is what she had chosen when the order was placed; if that changes, the order is replaced. */
+  const [createdOrder, setCreatedOrder] = useState<{
+    id: string;
+    number: string;
+    guestEmail?: string | null;
+    choices: string;
+  } | null>(null);
+  /** An order being replaced, kept until a new one exists so a failed try can be repeated. */
+  const replacesRef = useRef<{ orderId: string; guestEmail?: string } | null>(null);
   const [rollaMode, setRollaMode] = useState<RollaMode>("transfer");
   const [rollaCardReady, setRollaCardReady] = useState(false);
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
@@ -167,6 +173,8 @@ export function CheckoutClient() {
   const createdOrderRef = useRef(createdOrder);
   createdOrderRef.current = createdOrder;
   const guestEmailTouched = useRef(false);
+  /** The bag value the coupon was last worked out on. */
+  const couponSubtotal = useRef<number | null>(null);
   const checkoutSessionId = useRef<string | null>(null);
 
   const subtotalNGN = useMemo(() => items.reduce((s, i) => s + i.priceNGN * i.quantity, 0), [items]);
@@ -356,6 +364,60 @@ export function CheckoutClient() {
     return order.find((k) => next[k]) ?? null;
   }
 
+  // A percentage is worked out on the bag, so it is asked again whenever the bag's value changes.
+  const couponHeld = Boolean(couponResult?.valid);
+  useEffect(() => {
+    if (!couponHeld || subtotalNGN <= 0 || couponSubtotal.current === subtotalNGN) return;
+    let stale = false;
+    const t = window.setTimeout(() => {
+      void checkCoupon()
+        .then((next) => {
+          if (stale || !next) return;
+          couponSubtotal.current = subtotalNGN;
+          setCouponResult(next);
+          if (!next.valid) toast.error(next.error ?? "Your coupon no longer applies to this bag");
+        })
+        .catch(() => undefined);
+    }, 400);
+    return () => {
+      stale = true;
+      window.clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change in the bag's value matters
+  }, [couponHeld, subtotalNGN]);
+
+  /** Null when the shop could not answer (too many tries, a fault): keep what she has. */
+  async function checkCoupon() {
+    const res = await fetch("/api/coupons/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: couponCode,
+        subtotalNGN,
+        email: emailForCoupon,
+        cartLines: items.map((i) => ({
+          priceNGN: i.priceNGN,
+          quantity: i.quantity,
+          category: i.category,
+        })),
+        ownOrderId: createdOrderRef.current?.id ?? replacesRef.current?.orderId,
+      }),
+    });
+    const data = (await res.json()) as {
+      valid?: boolean;
+      discountNGN?: number;
+      isFreeShipping?: boolean;
+      error?: string;
+    };
+    if (!res.ok || typeof data.valid !== "boolean") return null;
+    return {
+      valid: data.valid,
+      discountNGN: data.discountNGN ?? 0,
+      isFreeShipping: data.isFreeShipping ?? false,
+      error: data.error,
+    };
+  }
+
   async function applyCoupon() {
     if (!couponCode.trim()) {
       setCouponResult({
@@ -391,32 +453,13 @@ export function CheckoutClient() {
     }
     setCouponLoading(true);
     try {
-      const res = await fetch("/api/coupons/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code: couponCode,
-          subtotalNGN,
-          email: emailForCoupon,
-          cartLines: items.map((i) => ({
-            priceNGN: i.priceNGN,
-            quantity: i.quantity,
-            category: i.category,
-          })),
-        }),
-      });
-      const data = (await res.json()) as {
-        valid: boolean;
-        discountNGN?: number;
-        isFreeShipping?: boolean;
-        error?: string;
-      };
-      setCouponResult({
-        valid: data.valid,
-        discountNGN: data.discountNGN ?? 0,
-        isFreeShipping: data.isFreeShipping ?? false,
-        error: data.error,
-      });
+      const data = await checkCoupon();
+      if (!data) {
+        toast.error("Could not check this coupon. Please try again in a moment.");
+        return;
+      }
+      couponSubtotal.current = subtotalNGN;
+      setCouponResult(data);
       if (!data.valid) toast.error(data.error ?? "This coupon could not be applied");
       else {
         toast.success("Coupon applied");
@@ -556,6 +599,46 @@ export function CheckoutClient() {
     setStep(3);
   }
 
+  const orderLines = items.map((i) => ({
+    productId: i.productId,
+    variantId: i.sizeMode === "CUSTOM" ? null : i.variantId,
+    quantity: i.quantity,
+    size: i.size,
+    color: i.color,
+    colorHex: i.colorHex,
+    colorId: i.colorId,
+    sizeMode: i.sizeMode ?? "STANDARD",
+    optionId: i.optionId ?? null,
+    measurements: i.measurements?.map((m) => ({
+      key: m.key,
+      value: m.typedValue,
+      unit: m.typedUnit,
+    })),
+    typedUnit: i.typedUnit === "in" || i.typedUnit === "cm" ? i.typedUnit : undefined,
+  }));
+  /** Everything she decides that the order records. How she pays is not part of it. */
+  const orderChoices = {
+    addressId: isPickup ? undefined : addressId ?? undefined,
+    address: isPickup ? undefined : buildAddressPayload(),
+    pickupContact: isPickup ? pickupContactFor(savedAddresses.find((a) => a.id === addressId)) : undefined,
+    shippingOptionId: zoneId,
+    dispatchOffice: isDispatch ? dispatchOffice.trim() : undefined,
+    shippingConsent: needsConsent ? shippingConsent : undefined,
+    shippingConsentText: needsConsent ? quoteConsent : undefined,
+    preferredContactMethod: needsConsent ? preferredContact : undefined,
+    notes: notes || undefined,
+    isGift,
+    giftMessage: isGift ? giftMessage || undefined : undefined,
+    currency,
+    couponCode: couponResult?.valid ? couponCode : undefined,
+    pointsToRedeem: session?.user ? pointsToRedeem : 0,
+    guestEmail: isGuest ? guestEmail : undefined,
+    guestName: isGuest ? buyerName : undefined,
+    guestPhone: isGuest ? buyerPhone : undefined,
+    customReturnConsent: hasCustom && customNotReturnable ? customReturnConsent : undefined,
+  };
+  const choices = JSON.stringify([orderChoices, orderLines.map((l) => JSON.stringify(l)).sort()]);
+
   async function submitOrder() {
     const first = validateDelivery();
     if (first) {
@@ -582,51 +665,24 @@ export function CheckoutClient() {
     setSubmitting(true);
     try {
       const body: Record<string, unknown> = {
-        addressId: isPickup ? undefined : addressId ?? undefined,
-        address: isPickup ? undefined : addressPayload,
-        pickupContact: isPickup ? pickupContactFor(savedAddresses.find((a) => a.id === addressId)) : undefined,
-        shippingOptionId: zoneId,
-        dispatchOffice: isDispatch ? dispatchOffice.trim() : undefined,
-        shippingConsent: needsConsent ? shippingConsent : undefined,
-        shippingConsentText: needsConsent ? quoteConsent : undefined,
-        preferredContactMethod: needsConsent ? preferredContact : undefined,
-        notes: notes || undefined,
-        isGift,
-        giftMessage: isGift ? giftMessage || undefined : undefined,
-        currency,
+        ...orderChoices,
         gateway: payable > 0.01 ? gateway : undefined,
-        couponCode: couponResult?.valid ? couponCode : undefined,
-        pointsToRedeem: session?.user ? pointsToRedeem : 0,
-        guestEmail: isGuest ? guestEmail : undefined,
-        guestName: isGuest ? buyerName : undefined,
-        guestPhone: isGuest ? buyerPhone : undefined,
         paymentRef,
-        customReturnConsent: hasCustom && customNotReturnable ? customReturnConsent : undefined,
         attribution: readHeldAttribution() ?? undefined,
       };
+      if (isGuest) body.cartLines = orderLines;
 
-      if (isGuest) {
-        body.cartLines = items.map((i) => ({
-          productId: i.productId,
-          variantId: i.sizeMode === "CUSTOM" ? null : i.variantId,
-          quantity: i.quantity,
-          size: i.size,
-          color: i.color,
-          colorHex: i.colorHex,
-          colorId: i.colorId,
-          sizeMode: i.sizeMode ?? "STANDARD",
-          optionId: i.optionId ?? null,
-          measurements: i.measurements?.map((m) => ({
-            key: m.key,
-            value: m.typedValue,
-            unit: m.typedUnit,
-          })),
-          typedUnit: i.typedUnit === "in" || i.typedUnit === "cm" ? i.typedUnit : undefined,
-        }));
+      // Changed since the order was placed: that order must not be paid in place of this one.
+      if (createdOrder && createdOrder.choices !== choices) {
+        replacesRef.current = { orderId: createdOrder.id, guestEmail: createdOrder.guestEmail ?? undefined };
+        setCreatedOrder(null);
+        createdOrderRef.current = null;
       }
+      const current = createdOrder?.choices === choices ? createdOrder : null;
+      if (!current && replacesRef.current) body.replaces = replacesRef.current;
 
-      let orderId = createdOrder?.id;
-      let orderNumber = createdOrder?.number;
+      let orderId = current?.id;
+      let orderNumber = current?.number;
       let paidWithPoints = false;
       let outstandingNGN: number | undefined;
 
@@ -637,6 +693,12 @@ export function CheckoutClient() {
           body: JSON.stringify(body),
         });
         const data = await res.json().catch(() => ({}));
+        const paid = data as { code?: string; orderNumber?: string };
+        if (paid.code === "ALREADY_PAID" && paid.orderNumber) {
+          // Her first payment landed: show her that order rather than take a second one.
+          window.location.href = successUrl(paid.orderNumber, isGuest ? replacesRef.current?.guestEmail : "");
+          return;
+        }
         if (!res.ok) {
           toast.error(jsonErrorMessage((data as { error?: unknown }).error, "Could not create order"));
           setSubmitting(false);
@@ -649,7 +711,8 @@ export function CheckoutClient() {
           typeof (data as { outstandingNGN?: number }).outstandingNGN === "number"
             ? (data as { outstandingNGN: number }).outstandingNGN
             : undefined;
-        setCreatedOrder({ id: orderId, number: orderNumber, guestEmail: guestEmail || session?.user?.email });
+        setCreatedOrder({ id: orderId, number: orderNumber, guestEmail: guestEmail || session?.user?.email, choices });
+        replacesRef.current = null;
       }
 
       if (!orderId || !orderNumber) {
@@ -719,7 +782,7 @@ export function CheckoutClient() {
         return;
       }
       if (gateway === "ROLLAPAY") {
-        createdOrderRef.current = { id: orderId, number: orderNumber };
+        createdOrderRef.current = { id: orderId, number: orderNumber, guestEmail: guestEmail || session?.user?.email, choices };
         await rolla.begin(currency === "NGN" ? rollaMode : "popup");
         setSubmitting(false);
         return;
@@ -747,8 +810,8 @@ export function CheckoutClient() {
     setSubmitting(false);
   }
 
-  function successUrl(orderNumber: string): string {
-    const q = guestEmail ? `&email=${encodeURIComponent(guestEmail)}` : "";
+  function successUrl(orderNumber: string, email = guestEmail): string {
+    const q = email ? `&email=${encodeURIComponent(email)}` : "";
     return `/checkout/success?order=${encodeURIComponent(orderNumber)}${q}`;
   }
 
@@ -773,6 +836,16 @@ export function CheckoutClient() {
       if (order) window.location.href = successUrl(order.number);
     },
   });
+
+  // The account or card form on screen belongs to the order as it was: take it away once she changes something.
+  const orderOutdated = Boolean(createdOrder && createdOrder.choices !== choices);
+  const closeRolla = rolla.reset;
+  useEffect(() => {
+    if (!orderOutdated) return;
+    closeRolla();
+    setStripeClientSecret(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- closeRolla is a new function each render
+  }, [orderOutdated]);
 
   // The account to send to must not open below the fold.
   useEffect(() => {
@@ -829,7 +902,7 @@ export function CheckoutClient() {
     minRedemption: 0,
   }).valueNGN;
   const canUsePoints = maxPts > 0 && maxPts >= minRedemption;
-  const paying = Boolean(stripeClientSecret) || rolla.active;
+  const paying = !orderOutdated && (Boolean(stripeClientSecret) || rolla.active);
   const head = HEADINGS[step - 1];
   const shipPrice = (z: ShipOpt) =>
     // A quoted option has no price yet; its 0 is a placeholder, not a cost.
@@ -1559,7 +1632,8 @@ export function CheckoutClient() {
                     setReceiptUrl(url);
                     clearFieldError("receipt");
                     const existing = createdOrderRef.current;
-                    if (!existing?.id) return;
+                    // An outdated order must not take the receipt: Confirm places the new one with it.
+                    if (!existing?.id || existing.choices !== choices) return;
                     void (async () => {
                       try {
                         const bt = await fetch("/api/checkout/bank-transfer", {
@@ -1592,9 +1666,9 @@ export function CheckoutClient() {
             )}
             {isInternational && dduDisclosure ? <p className="ckc-mut">{dduDisclosure}</p> : null}
             <div ref={panelRef} className="ckc-panel">
-              {rolla.panel}
+              {orderOutdated ? null : rolla.panel}
             </div>
-            {stripeClientSecret && stripePk && createdOrder && stripeReturnUrl && (
+            {stripeClientSecret && stripePk && createdOrder && !orderOutdated && stripeReturnUrl && (
               <StripePayBlock clientSecret={stripeClientSecret} publishableKey={stripePk} returnUrl={stripeReturnUrl} />
             )}
           </section>

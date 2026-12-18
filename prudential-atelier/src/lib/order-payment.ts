@@ -7,6 +7,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { INTERACTIVE_TX } from "@/lib/prisma-tx";
+import { logError } from "@/lib/logger";
 import { awardPurchasePoints, pointsPaymentData } from "@/lib/points";
 import { autoOnboardClient } from "@/lib/client-onboarding";
 import { sendOrderConfirmationEmail } from "@/lib/email";
@@ -95,6 +96,15 @@ export async function fulfillPaidOrder(params: {
   }
 
   if (order.paymentStatus !== PaymentStatus.PENDING) {
+    // Money for a checkout she had already replaced or left: a person has to place it.
+    if (order.status === OrderStatus.ABANDONED && !params.db) {
+      await logError({
+        severity: "CRITICAL",
+        errorType: "PAYMENT_FOR_CLOSED_CHECKOUT",
+        message: `A payment (${params.paymentRef}) arrived for order ${order.orderNumber}, which had already been closed or replaced by a newer one. Match it to the client's newer order or refund it.`,
+        orderId: order.id,
+      });
+    }
     return false;
   }
 

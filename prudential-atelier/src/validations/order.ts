@@ -89,6 +89,8 @@ export const guestCartLineSchema = z.object({
 
 export const orderCreateBodySchema = checkoutSchema.extend({
   cartLines: z.array(guestCartLineSchema).optional(),
+  /** The unpaid order this same checkout placed before she changed her bag or delivery. */
+  replaces: z.object({ orderId: z.string().min(1).max(60), guestEmail: z.string().max(200).optional() }).optional(),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;

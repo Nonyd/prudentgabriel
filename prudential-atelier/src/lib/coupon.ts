@@ -33,6 +33,8 @@ export async function validateCoupon(
   email: string,
   userId: string | null,
   cartLines: CartLineForCoupon[],
+  /** Her own unpaid order, about to be replaced: its hold on the coupon does not count against her. */
+  ownOrderId?: string,
 ): Promise<CouponValidationResult> {
   const normalized = code.trim().toUpperCase();
   const coupon = await prisma.coupon.findUnique({
@@ -55,7 +57,19 @@ export async function validateCoupon(
     return { valid: false, discountNGN: 0, isFreeShipping: false, error: "This coupon has expired" };
   }
 
-  if (coupon.maxUsesTotal != null && coupon.usedCount >= coupon.maxUsesTotal) {
+  const ownHold = ownOrderId
+    ? await prisma.couponUsage.findFirst({
+        where: {
+          orderId: ownOrderId,
+          couponId: coupon.id,
+          email: email.trim().toLowerCase(),
+          status: CouponUsageStatus.PENDING,
+        },
+        select: { id: true },
+      })
+    : null;
+
+  if (coupon.maxUsesTotal != null && coupon.usedCount - (ownHold ? 1 : 0) >= coupon.maxUsesTotal) {
     return { valid: false, discountNGN: 0, isFreeShipping: false, error: "This coupon has reached its usage limit" };
   }
 
@@ -65,6 +79,7 @@ export async function validateCoupon(
       couponId: coupon.id,
       email: emailLower,
       status: { in: [CouponUsageStatus.PENDING, CouponUsageStatus.COMMITTED] },
+      ...(ownHold ? { id: { not: ownHold.id } } : {}),
     },
   });
   if (usageCount >= coupon.maxUsesPerUser) {

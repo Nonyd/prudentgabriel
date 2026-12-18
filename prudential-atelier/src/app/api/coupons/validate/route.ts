@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { code, subtotalNGN, email, cartLines } = parsed.data;
+  const { code, subtotalNGN, email, cartLines, ownOrderId } = parsed.data;
   await expireStaleCheckoutReservationsForActor({ email });
   const lines = cartLines.map((l) => ({
     priceNGN: l.priceNGN,
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     category: l.category,
   }));
 
-  const result = await validateCoupon(code, subtotalNGN, email, null, lines);
+  const result = await validateCoupon(code, subtotalNGN, email, null, lines, ownOrderId);
   if (!result.valid && !(result.error && isShopperFixableError(result.error))) {
     return NextResponse.json({ ...result, error: GENERIC_COUPON_ERROR });
   }
