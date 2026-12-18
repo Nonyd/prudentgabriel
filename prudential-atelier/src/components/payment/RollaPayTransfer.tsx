@@ -45,7 +45,7 @@ function CopyRow({ label, value, display }: { label: string; value: string; disp
             () => toast.error("Could not copy. Please copy it by hand."),
           );
         }}
-        className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 border border-sand px-3 font-sans text-[10px] uppercase tracking-wider text-choc hover:border-choc"
+        className="rolla-copy inline-flex min-h-[44px] shrink-0 items-center gap-1.5 border border-sand px-3 font-sans text-[10px] uppercase tracking-wider text-choc hover:border-choc"
         aria-label={`Copy ${label.toLowerCase()}`}
       >
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
@@ -112,7 +112,7 @@ export function RollaPayTransfer({ account, checkStatus, onPaid, onReview, onRen
 
   if (expired && state !== "paid") {
     return (
-      <div className="border border-sand bg-[#FAF7F2] p-5" role="status">
+      <div className="rolla-box border border-sand bg-[#FAF7F2] p-5" role="status">
         <p className="font-display text-lg text-choc">This account number has expired</p>
         <p className="mt-2 font-body text-sm leading-6 text-text-mid">
           Don&apos;t send money to it now. If you already sent the transfer, don&apos;t send it again: it will
@@ -123,7 +123,7 @@ export function RollaPayTransfer({ account, checkStatus, onPaid, onReview, onRen
             type="button"
             disabled={renewing}
             onClick={onRenew}
-            className="inline-flex min-h-[44px] items-center gap-2 bg-choc px-5 font-sans text-[11px] uppercase tracking-wider text-cream disabled:opacity-60"
+            className="rolla-go inline-flex min-h-[44px] items-center gap-2 bg-choc px-5 font-sans text-[11px] uppercase tracking-wider text-cream disabled:opacity-60"
           >
             {renewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             Get a new account number
@@ -143,7 +143,7 @@ export function RollaPayTransfer({ account, checkStatus, onPaid, onReview, onRen
   }
 
   return (
-    <div className="border border-sand bg-[#FAF7F2] p-5">
+    <div className="rolla-box border border-sand bg-[#FAF7F2] p-5">
       <div className="flex items-start gap-3">
         <Landmark className="mt-1 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
         <div>
@@ -153,7 +153,7 @@ export function RollaPayTransfer({ account, checkStatus, onPaid, onReview, onRen
           </p>
         </div>
       </div>
-      <div className="mt-4 bg-bg-card px-4">
+      <div className="rolla-rows mt-4 bg-bg-card px-4">
         <CopyRow label="Amount" value={String(account.amount)} display={formatNaira(account.amount)} />
         <CopyRow label="Account number" value={account.accountNumber} />
         <CopyRow label="Bank" value={account.bankName} />

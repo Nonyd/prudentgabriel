@@ -52,6 +52,7 @@ export function RootProvider({ children, session, logos }: RootProviderProps) {
             </CurrencyProvider>
             <Toaster
               position="bottom-right"
+              containerClassName="app-toaster"
               toastOptions={{
                 duration: 4000,
                 className: "glass-toast",

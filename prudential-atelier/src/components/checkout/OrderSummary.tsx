@@ -4,7 +4,9 @@ import Image from "next/image";
 import type { CartItem } from "@/store/cartStore";
 import { formatPrice, type ExchangeRatesNGN, type ShopCurrency } from "@/lib/currency";
 import { cartLineAmountInCurrency, extrasAmountInCurrency } from "@/lib/pricing";
+import { cashSpendNGN, purchasePointsFromSpend } from "@/lib/points-value";
 import { useEffect, useState } from "react";
+import { ChevronDown, ShoppingBag, Truck } from "lucide-react";
 import { useMadeThenShippedCopy } from "@/components/layout/ProductionTimeContext";
 
 interface CouponResult {
@@ -22,8 +24,7 @@ export function OrderSummary({
   shippingIsFree,
   shippingQuoted,
   currency,
-  step,
-  pointRate,
+  pointsPer100,
 }: {
   items: CartItem[];
   couponResult: CouponResult | null;
@@ -33,9 +34,10 @@ export function OrderSummary({
   shippingIsFree?: boolean;
   shippingQuoted?: boolean;
   currency: ShopCurrency;
-  step: number;
-  pointRate: number;
+  /** Points earned per ₦100 paid for the pieces, at this client's level. */
+  pointsPer100: number;
 }) {
+  const [open, setOpen] = useState(false);
   const madeCopy = useMadeThenShippedCopy();
   const [rates, setRates] = useState<ExchangeRatesNGN>({ NGN: 1, USD: 0.00065, GBP: 0.00052 });
 
@@ -66,75 +68,90 @@ export function OrderSummary({
   const fmtLine = (item: CartItem) => formatPrice(cartLineAmountInCurrency(item, currency, rates), currency);
   const fmtExtra = (n: number) => formatPrice(extrasAmountInCurrency(n, currency, rates), currency);
 
+  const pieces = items.reduce((n, i) => n + i.quantity, 0);
+  const earn = purchasePointsFromSpend(cashSpendNGN(subtotalNGN - disc, ptsValue), pointsPer100);
+  const total = formatPrice(remainingShopper, currency);
+
   return (
-    <div className="glass-2 glass-panel px-5 py-6 lg:px-6 lg:py-8">
-      <h2 className="font-display text-xl text-choc">Order summary</h2>
-      <ul className="mt-5 max-h-64 space-y-4 overflow-y-auto">
-        {items.map((i) => (
-          <li key={i.id} className="flex gap-3 text-sm">
-            <div className="relative h-16 w-12 shrink-0 overflow-hidden bg-ivory-dark">
-              {i.imageUrl ? (
-                <Image src={i.imageUrl} alt="" fill className="object-cover" sizes="48px" />
-              ) : null}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-sm text-charcoal">{i.productName}</p>
-              <p className="mt-0.5 font-body text-sm text-charcoal-mid">
-                {[i.optionLabel, i.sizeMode === "CUSTOM" ? "Made to measure" : i.size ? `Size ${i.size}` : null]
-                  .filter(Boolean)
-                  .join(" · ")}
-                {i.quantity > 1 ? ` · Qty ${i.quantity}` : null}
-              </p>
-            </div>
-            <p className="shrink-0 font-body tabular-nums text-charcoal">{fmtLine(i)}</p>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-5 space-y-2 border-t border-border pt-5 font-body text-sm">
-        <div className="flex justify-between">
-          <span className="text-charcoal-mid">Subtotal</span>
-          <span className="tabular-nums text-charcoal">{formatPrice(subtotalShopper, currency)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-charcoal-mid">Shipping</span>
-          <span className="tabular-nums text-charcoal">
-            {shippingCostNGN == null
-              ? "—"
-              : shippingQuoted
-                ? "Quoted after packing"
-                : shippingIsFree || ship === 0
-                  ? <span className="text-gold">Free</span>
-                  : fmtExtra(ship)}
+    <div className="ckc-sum" data-open={open ? "" : undefined}>
+      {/* Phones: the order folds into one line that always shows the total. */}
+      <button type="button" className="ckc-sum-fold" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <ShoppingBag aria-hidden />
+        <span>{open ? "Hide your order" : "Show your order"}</span>
+        <ChevronDown aria-hidden className="ckc-sum-chev" />
+        <strong>{total}</strong>
+      </button>
+      <div className="ckc-sum-body">
+        <div className="ckc-sum-head">
+          <h2>Your order</h2>
+          <span>
+            {pieces} {pieces === 1 ? "piece" : "pieces"}
           </span>
         </div>
-        {disc > 0 && (
-          <div className="flex justify-between text-success">
-            <span>Coupon</span>
-            <span className="tabular-nums">−{fmtExtra(disc)}</span>
+        <ul className="ckc-sum-items">
+          {items.map((i) => (
+            <li key={i.id}>
+              <div className="ckc-thumb">
+                <div>{i.imageUrl ? <Image src={i.imageUrl} alt="" fill className="object-cover" sizes="52px" /> : null}</div>
+                <span aria-label={`Quantity ${i.quantity}`}>{i.quantity}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p>{i.productName}</p>
+                <p className="ckc-mut">
+                  {[i.optionLabel, i.sizeMode === "CUSTOM" ? "Made to measure" : i.size ? `Size ${i.size}` : null, i.color]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              <p className="ckc-num">{fmtLine(i)}</p>
+            </li>
+          ))}
+        </ul>
+        <dl className="ckc-sum-rows">
+          <div>
+            <dt>Subtotal</dt>
+            <dd>{formatPrice(subtotalShopper, currency)}</dd>
           </div>
-        )}
-        {ptsValue > 0 && (
-          <div className="flex justify-between text-choc">
-            <span>
-              Points ({pointsToRedeem.toLocaleString()} × ₦{pointRate})
-            </span>
-            <span className="tabular-nums">−{fmtExtra(ptsValue)}</span>
+          {disc > 0 ? (
+            <div className="is-off">
+              <dt>Coupon</dt>
+              <dd>−{fmtExtra(disc)}</dd>
+            </div>
+          ) : null}
+          {ptsValue > 0 ? (
+            <div className="is-off">
+              <dt>Prudent Points ({pointsToRedeem.toLocaleString()})</dt>
+              <dd>−{fmtExtra(ptsValue)}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Delivery</dt>
+            <dd>
+              {shippingCostNGN == null
+                ? "Next step"
+                : shippingQuoted
+                  ? "Quoted after packing"
+                  : shippingIsFree || ship === 0
+                    ? <span className="ckc-free">Free</span>
+                    : fmtExtra(ship)}
+            </dd>
           </div>
-        )}
-        <div className="flex justify-between border-t border-border pt-3 font-display text-lg text-choc">
+        </dl>
+        <div className="ckc-sum-total">
           <span>{ptsValue > 0 ? "To pay" : "Total"}</span>
-          <span className="tabular-nums">{formatPrice(remainingShopper, currency)}</span>
+          <span>{total}</span>
         </div>
         {ptsValue > 0 && remainingNGN > 0.01 && ship > 0 ? (
-          <p className="pt-1 text-sm text-charcoal-mid">Shipping is paid in cash. Points cover the garment only.</p>
+          <p className="ckc-note">Points cover the pieces only. Delivery is paid in cash.</p>
         ) : null}
-      </div>
-      <p className="mt-4 font-body text-sm leading-5 text-charcoal-mid">{madeCopy}</p>
-      {step < 3 && (
-        <p className="mt-3 font-body text-sm text-choc">
-          Earn about {Math.floor(Math.max(0, subtotalNGN - disc) / 100)} points with this order
+        <p className="ckc-note ckc-note-icon">
+          <Truck aria-hidden />
+          <span>
+            {madeCopy}
+            {earn > 0 ? ` You'll earn about ${earn.toLocaleString()} Prudent Points.` : ""}
+          </span>
         </p>
-      )}
+      </div>
     </div>
   );
 }

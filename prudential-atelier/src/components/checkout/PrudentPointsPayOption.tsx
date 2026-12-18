@@ -43,23 +43,18 @@ export function PrudentPointsPayOption({
         >
           Sign in
         </button>{" "}
-        to use them. Shipping cannot be paid with points.
+        to use them. Points cannot pay for delivery.
       </p>
     );
   }
 
-  if (availablePoints <= 0) {
-    return (
-      <p className="font-body text-sm text-charcoal-mid">
-        Earn 1 Prudent Point for every ₦10 you spend on this order.
-      </p>
-    );
-  }
+  // What this order earns is in the order summary.
+  if (availablePoints <= 0) return null;
 
   return (
     <div
       className={clsx(
-        "border-b border-border pb-5",
+        "pay-points border-b border-border pb-5",
         applied && "border-choc/30",
       )}
     >
@@ -73,7 +68,7 @@ export function PrudentPointsPayOption({
             </span>
           </div>
           <p className="mt-1 font-body text-sm text-charcoal-mid">
-            Worth up to {maxValueLabel}. Shipping cannot be paid with points.
+            Worth up to {maxValueLabel}. Points cannot pay for delivery.
           </p>
           {belowMin ? (
             <p className="mt-2 font-body text-sm text-charcoal-mid">

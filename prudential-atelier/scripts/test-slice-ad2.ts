@@ -96,9 +96,9 @@ function run() {
   assert(shop.includes("CatalogPagination"), "shop paginates instead of infinite scroll");
 
   assert(pdp.includes("glass-2"), "PDP info column is glass-2");
-  assert(checkout.includes("glass-opaque"), "checkout steps stay readable (opaque family)");
-  assert(summary.includes("glass-2"), "order summary is glass-2");
-  assert(success.includes("glass-2"), "success tracker is glass-2");
+  assert(checkout.includes("ckc-room"), "checkout uses the solid Atelier Calm room");
+  assert(summary.includes("ckc-sum"), "order summary sits on a solid Atelier Calm card");
+  assert(success.includes("ckc-done"), "thank-you page sits on a solid Atelier Calm card");
   assert(account.includes("glass-1"), "account chrome is glass-1");
   assert(account.includes("calm-account-main"), "account pages use the solid Atelier Calm room");
   assert(account.includes("storefront-field"), "account mounts the field");

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Check, House, ShoppingBag, Store, Truck } from "lucide-react";
 import toast from "react-hot-toast";
 import clsx from "clsx";
 import { useCartStore } from "@/store/cartStore";
@@ -24,7 +25,6 @@ import { extrasAmountInCurrency, cartLineAmountInCurrency } from "@/lib/pricing"
 import { clampRedemption } from "@/lib/points-value";
 import { readJsonBody, jsonErrorMessage } from "@/lib/http/read-json";
 import { Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
 import { NIGERIA_STATES } from "@/lib/geo/nigeria-states";
 import { resolveDestinationBand } from "@/lib/shipping/destination";
 import { COUNTRIES } from "@/lib/geo/countries";
@@ -55,39 +55,36 @@ const STEPS = [
 function FieldError({ id, message }: { id?: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="text-sm text-error" role="alert">
+    <p id={id} className="ckc-err" role="alert">
       {message}
     </p>
   );
 }
 
-const fieldSelectClass =
-  "w-full min-h-[44px] border-0 border-b border-border bg-transparent py-2 font-body text-base text-charcoal outline-none focus:border-b-2 focus:border-choc";
+const HEADINGS = [
+  { title: "Your bag", sub: "Check sizes and quantities. Nothing is charged yet." },
+  { title: "Delivery", sub: "Where should we send it, and how should we reach you?" },
+  { title: "Payment", sub: "Choose how to pay. You only pay once, at the end." },
+] as const;
+
+/** Saved addresses may hold a country name; prices need its two-letter code. */
+function countryCode(country: string | null | undefined): string {
+  const c = (country ?? "").trim();
+  if (c.length === 2) return c.toUpperCase();
+  return COUNTRIES.find((x) => x.name.toLowerCase() === c.toLowerCase())?.code ?? "NG";
+}
 
 function CheckoutEmpty() {
-  const router = useRouter();
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-var(--storefront-chrome-offset,8rem))] max-w-site items-center justify-center px-4 py-16 lg:px-10">
-      <div className="glass-opaque w-full max-w-lg px-8 py-16 text-center sm:px-12">
-        <svg
-          className="mx-auto mb-6 h-14 w-14 text-choc"
-          viewBox="0 0 64 64"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden
-        >
-          <path d="M12 20h40l-4 32H16L12 20z" />
-          <path d="M20 20V14a12 12 0 0124 0v6" />
-        </svg>
-        <h1 className="font-display text-3xl italic leading-[1.15] text-charcoal">Your bag is empty</h1>
-        <p className="mx-auto mt-3 max-w-[36ch] font-body text-base leading-6 text-charcoal-mid">
-          Add a piece, then come back here to pay.
-        </p>
-        <Button type="button" className="mt-8" onClick={() => router.push("/rtw")}>
-          Shop ready-to-wear
-        </Button>
-      </div>
+    <div className="ckc-empty">
+      <span className="ckc-ico">
+        <ShoppingBag aria-hidden />
+      </span>
+      <h1 className="ckc-h1">Your bag is empty</h1>
+      <p className="ckc-lede">Add a piece, then come back here to pay.</p>
+      <Link href="/rtw" className="ckc-btn is-big is-go">
+        Shop ready-to-wear
+      </Link>
     </div>
   );
 }
@@ -115,6 +112,7 @@ export function CheckoutClient() {
   const [livePoints, setLivePoints] = useState<number | null>(null);
   const [pointRate, setPointRate] = useState(1);
   const [minRedemption, setMinRedemption] = useState(100);
+  const [pointsPer100, setPointsPer100] = useState(0);
   const [isGift, setIsGift] = useState(false);
   const [giftMessage, setGiftMessage] = useState("");
   const [notes, setNotes] = useState("");
@@ -137,6 +135,8 @@ export function CheckoutClient() {
   const [guestEmail, setGuestEmail] = useState("");
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
+  /** A guest types one name and phone, unless the parcel is for someone else. */
+  const [otherRecipient, setOtherRecipient] = useState(false);
 
   const [shippingOpts, setShippingOpts] = useState<ShipOpt[]>([]);
   const [zoneId, setZoneId] = useState<string | null>(null);
@@ -172,24 +172,49 @@ export function CheckoutClient() {
   const subtotalNGN = useMemo(() => items.reduce((s, i) => s + i.priceNGN * i.quantity, 0), [items]);
   const emailForCoupon = (session?.user?.email ?? guestEmail).trim();
   const isGuest = status === "unauthenticated";
+  const buyerName = otherRecipient ? guestName.trim() : `${addr.firstName ?? ""} ${addr.lastName ?? ""}`.trim();
+  const buyerPhone = otherRecipient ? guestPhone : (addr.phone ?? "");
+
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    window.scrollTo({ top: 0 });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  /** Delivery is priced from the form's place, so a saved address has to fill it in. */
+  const chooseSaved = useCallback((a: { id: string; country: string; state: string; city: string }) => {
+    setAddressId(a.id);
+    setAddr((p) => ({ ...p, country: countryCode(a.country), state: a.state, city: a.city }));
+    setErrors({});
+  }, []);
 
   useEffect(() => {
     if (status !== "authenticated" || !session?.user?.id) return;
     void fetch("/api/account/addresses")
       .then((r) => r.json())
-      .then((j: { addresses?: typeof savedAddresses }) => setSavedAddresses(j.addresses ?? []))
+      .then((j: { addresses?: typeof savedAddresses }) => {
+        const list = j.addresses ?? [];
+        setSavedAddresses(list);
+        // Her default comes first.
+        if (list[0]) chooseSaved(list[0]);
+      })
       .catch(() => {});
-  }, [status, session?.user?.id]);
+  }, [status, session?.user?.id, chooseSaved]);
 
   useEffect(() => {
     void fetch("/api/loyalty/config")
       .then((r) => r.json())
-      .then((j: { rateNGN?: number; minRedemption?: number }) => {
+      .then((j: { rateNGN?: number; minRedemption?: number; pointsPer100?: number }) => {
         if (typeof j.rateNGN === "number" && j.rateNGN > 0) setPointRate(j.rateNGN);
         if (typeof j.minRedemption === "number" && j.minRedemption >= 0) setMinRedemption(j.minRedemption);
+        if (typeof j.pointsPer100 === "number") setPointsPer100(j.pointsPer100);
       })
       .catch(() => undefined);
-  }, []);
+  }, [status]);
 
   useEffect(() => {
     if (status !== "authenticated") {
@@ -208,6 +233,7 @@ export function CheckoutClient() {
     if (step !== 2) return;
     if (!addr.country) return;
     if (addr.country === "NG" && !addr.state) return;
+    let stale = false;
     setShipLoading(true);
     const isFree = couponResult?.valid && couponResult.isFreeShipping;
     void fetch("/api/shipping/calculate", {
@@ -222,15 +248,23 @@ export function CheckoutClient() {
     })
       .then((r) => r.json())
       .then((j: { options?: ShipOpt[]; quoteConsent?: string }) => {
+        if (stale) return;
         const opts = j.options ?? [];
         setShippingOpts(opts);
+        if (opts.length) clearFieldError("shipping");
         if (j.quoteConsent) setQuoteConsent(j.quoteConsent);
         setZoneId((prev) => {
           if (opts.some((o) => o.zoneId === prev)) return prev;
           const delivery = opts.find((o) => o.kind !== "PICKUP");
           return delivery?.zoneId ?? opts[0]?.zoneId ?? null;
-        });      })
-      .finally(() => setShipLoading(false));
+        });
+      })
+      .finally(() => {
+        if (!stale) setShipLoading(false);
+      });
+    return () => {
+      stale = true;
+    };
   }, [step, addr.city, addr.state, addr.country, subtotalNGN, items, couponResult?.valid, couponResult?.isFreeShipping]);
 
   useEffect(() => {
@@ -274,8 +308,8 @@ export function CheckoutClient() {
     if (isGuest) {
       if (!guestEmail.trim()) next.guestEmail = "Email is required";
       else if (!EMAIL_RE.test(guestEmail.trim())) next.guestEmail = "Enter a valid email address";
-      if (!guestName.trim()) next.guestName = "Full name is required";
-      if (!guestPhone.trim() || guestPhone.replace(/\D/g, "").length < 7) {
+      if (otherRecipient && !guestName.trim()) next.guestName = "Full name is required";
+      if (otherRecipient && guestPhone.replace(/\D/g, "").length < 7) {
         next.guestPhone = "Enter a phone number we can reach you on";
       }
     }
@@ -510,8 +544,11 @@ export function CheckoutClient() {
         country: "addr-country",
         dispatchOffice: "dispatch-office",
         shipping: "shipping-method",
+        customReturn: "custom-return",
       };
-      focusField(idMap[first] ?? idMap.shipping);
+      // The email lives on the first step.
+      if (first === "guestEmail") setStep(1);
+      window.setTimeout(() => focusField(idMap[first] ?? idMap.shipping), 60);
       toast.error("Please complete the highlighted fields");
       return;
     }
@@ -522,7 +559,7 @@ export function CheckoutClient() {
   async function submitOrder() {
     const first = validateDelivery();
     if (first) {
-      setStep(2);
+      setStep(first === "guestEmail" ? 1 : 2);
       toast.error("Please complete delivery details first");
       return;
     }
@@ -561,8 +598,8 @@ export function CheckoutClient() {
         couponCode: couponResult?.valid ? couponCode : undefined,
         pointsToRedeem: session?.user ? pointsToRedeem : 0,
         guestEmail: isGuest ? guestEmail : undefined,
-        guestName: isGuest ? guestName : undefined,
-        guestPhone: isGuest ? guestPhone : undefined,
+        guestName: isGuest ? buyerName : undefined,
+        guestPhone: isGuest ? buyerPhone : undefined,
         paymentRef,
         customReturnConsent: hasCustom && customNotReturnable ? customReturnConsent : undefined,
         attribution: readHeldAttribution() ?? undefined,
@@ -737,6 +774,11 @@ export function CheckoutClient() {
     },
   });
 
+  // The account to send to must not open below the fold.
+  useEffect(() => {
+    if (rolla.active) panelRef.current?.scrollIntoView({ block: "center" });
+  }, [rolla.active]);
+
   const stripeReturnUrl = useMemo(() => {
     if (!createdOrder?.number) return "";
     const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -777,35 +819,109 @@ export function CheckoutClient() {
     return <CheckoutEmpty />;
   }
 
+  const money = (ngn: number) => formatPrice(extrasAmountInCurrency(ngn, currency, rates), currency);
+  const maxPtsValue = clampRedemption({
+    requested: maxPts,
+    availablePoints,
+    subtotalNGN,
+    discountNGN: discNGN,
+    rateNGN: pointRate,
+    minRedemption: 0,
+  }).valueNGN;
+  const canUsePoints = maxPts > 0 && maxPts >= minRedemption;
+  const paying = Boolean(stripeClientSecret) || rolla.active;
+  const head = HEADINGS[step - 1];
+  const shipPrice = (z: ShipOpt) =>
+    // A quoted option has no price yet; its 0 is a placeholder, not a cost.
+    z.kind === "QUOTE_PENDING" ? null : z.isFree || z.costNGN === 0 ? <span className="ckc-free">Free</span> : money(z.costNGN);
+  const cheapest = (pickup: boolean) => {
+    const priced = shippingOpts.filter((o) => (o.kind === "PICKUP") === pickup && o.kind !== "QUOTE_PENDING");
+    if (!priced.length) return null;
+    const min = Math.min(...priced.map((o) => (o.isFree ? 0 : o.costNGN)));
+    if (min === 0) return "Free";
+    return priced.length > 1 ? `From ${money(min)}` : money(min);
+  };
+  const byTransfer = gateway === "ROLLAPAY" && currency === "NGN" && rollaMode === "transfer";
+  const payLabel = submitting
+    ? "Please wait…"
+    : payable <= 0.01
+      ? "Place order"
+      : gateway === "BANK_TRANSFER"
+        ? "Confirm order"
+        : `Pay ${formatPrice(payableShopper, currency)}${byTransfer ? " by transfer" : ""}`;
+  const nextLabel = step === 1 ? "Continue to delivery" : step === 2 ? "Continue to payment" : payLabel;
+  const nextHint =
+    step === 1
+      ? "Delivery is worked out on the next step."
+      : step === 2
+        ? "You can still come back and change this."
+        : byTransfer
+          ? "We show you the account to send to."
+          : "You only pay once.";
+  const ways: {
+    value: "DELIVERY" | "PICKUP";
+    Icon: typeof House;
+    title: string;
+    note: string;
+    price: string | null;
+  }[] = [
+    { value: "DELIVERY", Icon: House, title: "Deliver to my address", note: "We bring it to your door.", price: cheapest(false) },
+    offerOfficePickup
+      ? { value: "PICKUP", Icon: Store, title: "Collect from the atelier", note: "We message you when it is ready.", price: cheapest(true) }
+      : {
+          value: "PICKUP",
+          Icon: Truck,
+          title: "Collect from a dispatch office",
+          note: "Pick up from the courier in your city. No house address needed.",
+          price: "Same fee as delivery",
+        },
+  ];
+
   return (
-    <div className="mx-auto flex max-w-site flex-col gap-8 px-4 py-10 lg:flex-row lg:items-start lg:gap-12 lg:px-10">
-      <div className="min-w-0 flex-1 glass-opaque px-5 py-8 lg:px-10 lg:py-10">
-        <h1 className="font-display text-3xl text-choc sm:text-4xl">Checkout</h1>
-        <nav aria-label="Checkout steps" className="mt-8 border-b border-border">
-          <ol className="flex min-w-0 gap-6 sm:gap-8">
+    <div className="ckc-room">
+      <aside className="ckc-side" aria-label="Your order">
+        <OrderSummary
+          items={items}
+          couponResult={couponResult}
+          pointsToRedeem={clampedPts.points}
+          pointsValueNGN={pointsValueNGN}
+          shippingCostNGN={shipCost}
+          shippingIsFree={Boolean(selectedShip?.isFree)}
+          shippingQuoted={Boolean(selectedShip?.requiresConsent || selectedShip?.kind === "QUOTE_PENDING")}
+          currency={currency}
+          pointsPer100={pointsPer100}
+        />
+      </aside>
+
+      <div className="ckc-main">
+        <div className="ckc-rise">
+          <h1 ref={headingRef} tabIndex={-1} className="ckc-h1">
+            {head.title}
+          </h1>
+          <p className="ckc-lede">{head.sub}</p>
+        </div>
+
+        <nav aria-label="Checkout steps" className="ckc-rise">
+          <ol className="ckc-steps">
             {STEPS.map((s) => {
               const done = step > s.n;
               const current = step === s.n;
-              const canGo = s.n < step;
               return (
                 <li key={s.n}>
                   <button
                     type="button"
-                    disabled={!canGo}
-                    onClick={() => {
-                      if (canGo) setStep(s.n);
-                    }}
-                    className={clsx(
-                      "-mb-px min-h-11 rounded-none border-b-2 pb-3 text-left font-display text-lg leading-none sm:text-xl",
-                      current
-                        ? "border-choc text-choc"
-                        : done
-                          ? "border-transparent text-charcoal hover:text-choc"
-                          : "cursor-default border-transparent text-charcoal-light",
-                    )}
+                    disabled={!done}
+                    onClick={() => setStep(s.n)}
+                    className={clsx("ckc-step", done && "is-done", current && "is-now")}
                     aria-current={current ? "step" : undefined}
                   >
-                    {s.label}
+                    <span className="ckc-step-bar" aria-hidden />
+                    <span className="ckc-step-row">
+                      <span className="ckc-step-dot" aria-hidden>
+                        {done ? <Check /> : s.n}
+                      </span>
+                      {s.label}
+                    </span>
                   </button>
                 </li>
               );
@@ -814,171 +930,216 @@ export function CheckoutClient() {
         </nav>
 
         {step === 1 && (
-          <div className="space-y-8 pt-8">
-            <h2 className="sr-only">Your bag</h2>
-            {items.map((i) => (
-              <div key={i.id} className="flex gap-4 border-b border-border pb-6">
-                <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-ivory-dark">
-                  {i.imageUrl ? (
-                    <Image src={i.imageUrl} alt={i.productName} fill className="object-cover" sizes="80px" />
-                  ) : null}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="font-display text-base text-charcoal">{i.productName}</p>
-                    <p className="shrink-0 tabular-nums font-medium text-charcoal">
-                      {formatPrice(cartLineAmountInCurrency(i, currency, rates), currency)}
-                    </p>
+          <section className="ckc-stage" aria-label="Bag">
+            <ul className="ckc-lines">
+              {items.map((i) => (
+                <li key={i.id} className="ckc-line">
+                  <div className="ckc-line-pic">
+                    {i.imageUrl ? <Image src={i.imageUrl} alt="" fill className="object-cover" sizes="84px" /> : null}
                   </div>
-                  <p className="mt-0.5 font-body text-sm text-charcoal-mid">
-                    {[i.optionLabel, i.sizeMode === "CUSTOM" ? "Made to your measurements" : i.size, i.color]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                  {i.sizeMode === "CUSTOM" && i.measurements?.length ? (
-                    <p className="mt-1 text-xs text-charcoal-mid">
-                      {i.measurements.map((m) => `${m.label}: ${m.typedValue} ${m.typedUnit}`).join(" · ")}
+                  <div className="ckc-line-text">
+                    <p className="ckc-line-name">{i.productName}</p>
+                    <p className="ckc-mut">
+                      {[
+                        i.optionLabel,
+                        i.sizeMode === "CUSTOM" ? "Made to your measurements" : i.size ? `Size ${i.size}` : null,
+                        i.color,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </p>
-                  ) : null}
-                  <div className="mt-3 flex items-center gap-2">
-                    <BagQtyButtons
-                      item={i}
-                      onDecrease={() => void changeQty(i.id, Math.max(1, i.quantity - 1))}
-                      onIncrease={() => void changeQty(i.id, i.quantity + 1)}
-                    />
+                    {i.sizeMode === "CUSTOM" && i.measurements?.length ? (
+                      <p className="ckc-mut">
+                        {i.measurements.map((m) => `${m.label}: ${m.typedValue} ${m.typedUnit}`).join(" · ")}
+                      </p>
+                    ) : null}
                     <button
                       type="button"
-                      className="ml-auto min-h-11 font-body text-[11px] uppercase tracking-wider text-dark-grey underline underline-offset-4 hover:text-choc"
+                      className="ckc-link"
                       aria-label={`Remove ${i.productName} from bag`}
                       onClick={() => void removeFromBag(i.id)}
                     >
                       Remove
                     </button>
                   </div>
-                </div>
-              </div>
-            ))}
+                  <div className="ckc-qty">
+                    <BagQtyButtons
+                      item={i}
+                      onDecrease={() => void changeQty(i.id, Math.max(1, i.quantity - 1))}
+                      onIncrease={() => void changeQty(i.id, i.quantity + 1)}
+                    />
+                  </div>
+                  <p className="ckc-line-price">{formatPrice(cartLineAmountInCurrency(i, currency, rates), currency)}</p>
+                </li>
+              ))}
+            </ul>
 
-            {isGuest && (
-              <Input
-                id="guest-email"
-                label="Email"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                value={guestEmail}
-                error={errors.guestEmail}
-                onBlur={() => {
-                  guestEmailTouched.current = true;
-                  validateGuestEmail();
-                }}
-                onChange={(e) => {
-                  guestEmailTouched.current = true;
-                  setGuestEmail(e.target.value);
-                  clearFieldError("guestEmail");
-                }}
-              />
-            )}
-
-            <div className="flex min-w-0 items-end gap-2">
-              <Input
-                id="coupon-code"
-                label="Coupon code"
-                autoComplete="off"
-                className="min-w-0 flex-1"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-              />
-              <Button type="button" variant="ghost-light" onClick={() => void applyCoupon()} disabled={couponLoading} className="mb-1">
-                {couponLoading ? "…" : "Apply"}
-              </Button>
-            </div>
-            {isGuest && !guestEmail.trim() && (
-              <p className="text-sm text-text-mid">Enter your email above, then apply your coupon.</p>
-            )}
-            {couponResult && !couponResult.valid && (
-              <p className="text-sm text-error" role="alert">
-                {couponResult.error}
-              </p>
-            )}
-            {couponResult?.valid && (
-              <p className="text-sm text-success">
-                {couponResult.isFreeShipping ? "Free shipping applied" : `₦${couponResult.discountNGN.toLocaleString()} off`}
-              </p>
-            )}
-            {session?.user && availablePoints > 0 && (
-              <div>
-                <Input
-                  id="points-redeem"
-                  label={`Redeem Prudent Points (max ${maxPts.toLocaleString()} · ${formatPrice(extrasAmountInCurrency(clampRedemption({ requested: maxPts, availablePoints, subtotalNGN, discountNGN: discNGN, rateNGN: pointRate, minRedemption: 0 }).valueNGN, currency, rates), currency)})`}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={maxPts}
-                  value={pointsToRedeem}
-                  onChange={(e) => setPointsToRedeem(Number(e.target.value) || 0)}
-                />
-                {pointsToRedeem > 0 ? (
-                  <p className="mt-1 font-sans text-xs text-charcoal-mid">
-                    {clampedPts.points.toLocaleString()} pts ={" "}
-                    {formatPrice(extrasAmountInCurrency(pointsValueNGN, currency, rates), currency)}. Remaining to pay{" "}
-                    {formatPrice(payableShopper, currency)}. Shipping cannot be paid with points.
-                    {pointsToRedeem > 0 && pointsToRedeem < minRedemption
-                      ? ` Minimum redemption is ${minRedemption} points.`
-                      : ""}
-                  </p>
-                ) : null}
-              </div>
-            )}
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
-              This is a gift
-            </label>
-            {isGift && (
-              <div>
-                <label htmlFor="gift-message" className="mb-1 block font-body text-sm text-charcoal">
-                  Gift message
-                </label>
-                <textarea
-                  id="gift-message"
-                  className="w-full min-h-[88px] border-0 border-b border-border bg-transparent p-0 py-2 font-body text-base text-charcoal outline-none focus:border-b-2 focus:border-choc"
-                  maxLength={200}
-                  value={giftMessage}
-                  onChange={(e) => setGiftMessage(e.target.value)}
-                />
-              </div>
-            )}
-            <Button type="button" className="w-full" size="lg" onClick={goToDelivery}>
-              Continue to delivery
-            </Button>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-6 pt-8">
-            <h2 className="sr-only">Delivery</h2>
-            {isGuest && (
-              <div className="grid gap-3 sm:grid-cols-2">
+            <div className="ckc-grid">
+              {isGuest ? (
                 <Input
                   id="guest-email"
-                  label="Email"
+                  className="ckc-f"
+                  label="Email for your receipt and delivery updates"
                   type="email"
                   autoComplete="email"
                   inputMode="email"
-                  className="sm:col-span-2"
                   value={guestEmail}
                   error={errors.guestEmail}
-                  onBlur={() => validateGuestEmail()}
+                  onBlur={() => {
+                    guestEmailTouched.current = true;
+                    validateGuestEmail();
+                  }}
                   onChange={(e) => {
+                    guestEmailTouched.current = true;
                     setGuestEmail(e.target.value);
                     clearFieldError("guestEmail");
                   }}
                 />
+              ) : null}
+              <div>
+                <div className="ckc-coupon">
+                  <Input
+                    id="coupon-code"
+                    className="ckc-f"
+                    label="Coupon"
+                    placeholder="Enter a code"
+                    autoComplete="off"
+                    readOnly={couponResult?.valid}
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !couponResult?.valid) void applyCoupon();
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="ckc-btn"
+                    disabled={couponLoading}
+                    onClick={() => {
+                      if (couponResult?.valid) {
+                        setCouponResult(null);
+                        setCouponCode("");
+                      } else void applyCoupon();
+                    }}
+                  >
+                    {couponLoading ? "Checking…" : couponResult?.valid ? "Remove" : "Apply"}
+                  </button>
+                </div>
+                {couponResult && !couponResult.valid ? (
+                  <p className="ckc-err" role="alert">
+                    {couponResult.error}
+                  </p>
+                ) : null}
+                {couponResult?.valid ? (
+                  <p className="ckc-ok" role="status">
+                    {couponResult.isFreeShipping ? "Free delivery applied" : `${money(couponResult.discountNGN)} off`}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            {session?.user && availablePoints > 0 ? (
+              <div className={clsx("ckc-card", pointsToRedeem > 0 && "is-on")}>
+                <label className="ckc-tickrow">
+                  <input
+                    type="checkbox"
+                    checked={pointsToRedeem > 0}
+                    disabled={!canUsePoints}
+                    onChange={(e) => setPointsToRedeem(e.target.checked ? maxPts : 0)}
+                  />
+                  <span>
+                    <strong>
+                      {canUsePoints
+                        ? `Use ${maxPts.toLocaleString()} Prudent Points`
+                        : `You have ${availablePoints.toLocaleString()} Prudent Points`}
+                    </strong>
+                    <small>
+                      {canUsePoints
+                        ? `Takes ${money(maxPtsValue)} off your pieces. Points cannot pay for delivery.`
+                        : `You can use them from ${minRedemption.toLocaleString()} points.`}
+                    </small>
+                  </span>
+                  {canUsePoints ? <span className="ckc-free ckc-num">−{money(maxPtsValue)}</span> : null}
+                </label>
+                {pointsToRedeem > 0 ? (
+                  <div className="ckc-indent">
+                    <Input
+                      id="points-redeem"
+                      className="ckc-f"
+                      label="Points to use"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={maxPts}
+                      value={pointsToRedeem}
+                      onChange={(e) => setPointsToRedeem(Number(e.target.value) || 0)}
+                    />
+                    <p className="ckc-mut">
+                      {pointsToRedeem < minRedemption
+                        ? `Use at least ${minRedemption.toLocaleString()} points.`
+                        : `${clampedPts.points.toLocaleString()} points take ${money(pointsValueNGN)} off.`}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className={clsx("ckc-card", isGift && "is-on")}>
+              <label className="ckc-tickrow">
+                <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
+                <span>
+                  <strong>This is a gift</strong>
+                  <small>Add a short message to go with it.</small>
+                </span>
+              </label>
+              {isGift ? (
+                <div className="ckc-indent">
+                  <label htmlFor="gift-message" className="ckc-lbl">
+                    Gift message
+                  </label>
+                  <textarea
+                    id="gift-message"
+                    className="ckc-in"
+                    maxLength={200}
+                    value={giftMessage}
+                    onChange={(e) => setGiftMessage(e.target.value)}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </section>
+        )}
+
+        {step === 2 && (
+          <section className="ckc-stage" aria-label="Delivery">
+            {savedAddresses.length > 0 ? (
+              <fieldset className="ckc-set">
+                <legend className="ckc-cap">Your addresses</legend>
+                <div className="ckc-stack">
+                  {savedAddresses.map((a) => (
+                    <label key={a.id} className={clsx("ckc-row", addressId === a.id && "is-on")}>
+                      <input type="radio" name="addr" checked={addressId === a.id} onChange={() => chooseSaved(a)} />
+                      <span>
+                        {a.firstName} {a.lastName}
+                        <small>{[a.street, a.city, a.state].filter(Boolean).join(", ")}</small>
+                      </span>
+                    </label>
+                  ))}
+                  <label className={clsx("ckc-row", !addressId && "is-on")}>
+                    <input type="radio" name="addr" checked={!addressId} onChange={() => setAddressId(null)} />
+                    <span>Use a different address</span>
+                  </label>
+                </div>
+              </fieldset>
+            ) : null}
+
+            {isGuest && otherRecipient ? (
+              <div className="ckc-grid">
                 <Input
                   id="guest-name"
-                  label="Full name"
+                  className="ckc-f"
+                  label="Your full name"
                   autoComplete="name"
-                  className="sm:col-span-2"
                   value={guestName}
                   error={errors.guestName}
                   onBlur={() => {
@@ -992,15 +1153,15 @@ export function CheckoutClient() {
                 />
                 <Input
                   id="guest-phone"
-                  label="Phone"
+                  className="ckc-f"
+                  label="Your phone"
                   type="tel"
-                  inputMode="numeric"
+                  inputMode="tel"
                   autoComplete="tel"
-                  className="sm:col-span-2"
                   value={guestPhone}
                   error={errors.guestPhone}
                   onBlur={() => {
-                    if (!guestPhone.trim() || guestPhone.replace(/\D/g, "").length < 7) {
+                    if (guestPhone.replace(/\D/g, "").length < 7) {
                       setFieldError("guestPhone", "Enter a phone number we can reach you on");
                     } else clearFieldError("guestPhone");
                   }}
@@ -1010,31 +1171,15 @@ export function CheckoutClient() {
                   }}
                 />
               </div>
-            )}
-            {savedAddresses.length > 0 && (
-              <div className="space-y-2">
-                {savedAddresses.map((a) => (
-                  <label key={a.id} className={clsx(
-                    "flex cursor-pointer gap-3 border p-4",
-                    addressId === a.id ? "border-choc bg-[rgba(68,41,19,0.04)]" : "border-border",
-                  )}>
-                    <input type="radio" name="addr" checked={addressId === a.id} onChange={() => setAddressId(a.id)} />
-                    <span className="text-sm">
-                      {a.firstName} {a.lastName} — {a.street}, {a.city}
-                    </span>
-                  </label>
-                ))}
-                <button type="button" className="text-sm text-choc" onClick={() => setAddressId(null)}>
-                  Use a different address
-                </button>
-              </div>
-            )}
-            {!addressId && (
-              <div className="grid gap-3 sm:grid-cols-2">
+            ) : null}
+
+            {!addressId ? (
+              <div className="ckc-grid">
                 <Input
                   id="addr-first-name"
-                  label="First name"
-                  autoComplete="given-name"
+                  className="ckc-f"
+                  label={otherRecipient ? "Their first name" : "First name"}
+                  autoComplete={otherRecipient ? "off" : "given-name"}
                   value={addr.firstName ?? ""}
                   error={errors.firstName}
                   onBlur={() => {
@@ -1048,8 +1193,9 @@ export function CheckoutClient() {
                 />
                 <Input
                   id="addr-last-name"
-                  label="Last name"
-                  autoComplete="family-name"
+                  className="ckc-f"
+                  label={otherRecipient ? "Their last name" : "Last name"}
+                  autoComplete={otherRecipient ? "off" : "family-name"}
                   value={addr.lastName ?? ""}
                   error={errors.lastName}
                   onBlur={() => {
@@ -1063,11 +1209,11 @@ export function CheckoutClient() {
                 />
                 <Input
                   id="addr-phone"
-                  label="Phone"
+                  className="ckc-f"
+                  label={otherRecipient ? "Their phone (for the rider)" : "Phone (for the rider)"}
                   type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  className="sm:col-span-2"
+                  inputMode="tel"
+                  autoComplete={otherRecipient ? "off" : "tel"}
                   value={addr.phone ?? ""}
                   error={errors.phone}
                   onBlur={() => {
@@ -1080,11 +1226,13 @@ export function CheckoutClient() {
                     clearFieldError("phone");
                   }}
                 />
-                <label className="block sm:col-span-2">
-                  <span className="mb-1 block font-body text-sm text-charcoal">Country</span>
+                <div>
+                  <label htmlFor="addr-country" className="ckc-lbl">
+                    Country
+                  </label>
                   <select
                     id="addr-country"
-                    className={fieldSelectClass}
+                    className="ckc-in"
                     value={addr.country ?? "NG"}
                     onChange={(e) => {
                       const country = e.target.value;
@@ -1103,13 +1251,15 @@ export function CheckoutClient() {
                     ))}
                   </select>
                   <FieldError message={errors.country} />
-                </label>
+                </div>
                 {addr.country === "NG" ? (
-                  <label className="block">
-                    <span className="mb-1 block font-body text-sm text-charcoal">State</span>
+                  <div>
+                    <label htmlFor="addr-state" className="ckc-lbl">
+                      State
+                    </label>
                     <select
                       id="addr-state"
-                      className={fieldSelectClass}
+                      className="ckc-in"
                       value={addr.state ?? ""}
                       onChange={(e) => {
                         setAddr((p) => ({ ...p, state: e.target.value }));
@@ -1124,11 +1274,12 @@ export function CheckoutClient() {
                       ))}
                     </select>
                     <FieldError message={errors.state} />
-                  </label>
+                  </div>
                 ) : (
                   <Input
                     id="addr-state"
-                    label="Region / state"
+                    className="ckc-f"
+                    label="Region or state"
                     autoComplete="address-level1"
                     value={addr.state ?? ""}
                     error={errors.state}
@@ -1139,262 +1290,231 @@ export function CheckoutClient() {
                   />
                 )}
                 {!isPickup ? (
-                  <>
-                {isDispatch ? null : (
-                <Input
-                  id="addr-line1"
-                  label="Address line 1"
-                  autoComplete="address-line1"
-                  className="sm:col-span-2"
-                  value={addr.line1 ?? ""}
-                  error={errors.line1}
-                  onBlur={() => {
-                    if (!addr.line1?.trim() || addr.line1.trim().length < 3) {
-                      setFieldError("line1", "Street address is required");
-                    } else clearFieldError("line1");
-                  }}
-                  onChange={(e) => {
-                    setAddr((p) => ({ ...p, line1: e.target.value }));
-                    clearFieldError("line1");
-                  }}
-                />
-                )}
-                <Input
-                  id="addr-city"
-                  label="City"
-                  autoComplete="address-level2"
-                  value={addr.city ?? ""}
-                  error={errors.city}
-                  onBlur={() => {
-                    if (!addr.city?.trim()) setFieldError("city", "City is required");
-                    else clearFieldError("city");
-                  }}
-                  onChange={(e) => {
-                    setAddr((p) => ({ ...p, city: e.target.value }));
-                    clearFieldError("city");
-                  }}
-                />
-                  </>
+                  <Input
+                    id="addr-city"
+                    className="ckc-f"
+                    label="City"
+                    autoComplete="address-level2"
+                    value={addr.city ?? ""}
+                    error={errors.city}
+                    onBlur={() => {
+                      if (!addr.city?.trim()) setFieldError("city", "City is required");
+                      else clearFieldError("city");
+                    }}
+                    onChange={(e) => {
+                      setAddr((p) => ({ ...p, city: e.target.value }));
+                      clearFieldError("city");
+                    }}
+                  />
                 ) : null}
-                {session?.user && (
-                  <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                {isGuest ? (
+                  <label className="ckc-check ckc-span">
                     <input
                       type="checkbox"
-                      checked={Boolean(addr.saveAddress)}
-                      onChange={(e) => setAddr((p) => ({ ...p, saveAddress: e.target.checked }))}
+                      checked={otherRecipient}
+                      onChange={(e) => setOtherRecipient(e.target.checked)}
                     />
-                    Save this address
+                    <span>Someone else will receive this order</span>
                   </label>
-                )}
-              </div>
-            )}
-            {offerOfficePickup || offerDispatchPickup ? (
-              <fieldset id="receive-choice">
-                <legend className="mb-2 font-body text-base font-medium">How would you like to receive your order?</legend>
-                {(
-                  [
-                    offerOfficePickup
-                      ? ["PICKUP", "Pick up at our office", "Collect from the atelier when your order is ready. No delivery fee."]
-                      : [
-                          "PICKUP",
-                          "Pick up at the dispatch office",
-                          "Collect from the courier's office in your city. The fee is the same as home delivery; no house address needed.",
-                        ],
-                    [
-                      "DELIVERY",
-                      offerOfficePickup ? "Deliver to my address" : "Home delivery",
-                      "We bring it to the house address above, so please check it is correct.",
-                    ],
-                  ] as [("PICKUP" | "DELIVERY"), string, string][]
-                ).map(([value, label, hint]) => (
-                  <label
-                    key={value}
-                    className={clsx(
-                      "mb-2 flex cursor-pointer gap-3 border p-4 transition-colors",
-                      receive === value ? "border-choc bg-[rgba(68,41,19,0.04)]" : "border-border hover:border-choc/40",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="receive"
-                      checked={receive === value}
-                      onChange={() => {
-                        setReceive(value);
-                        clearFieldError("dispatchOffice");
-                      }}
-                    />
-                    <span className="font-body text-base leading-6">
-                      {label}
-                      <span className="mt-1 block text-sm text-charcoal-mid">{hint}</span>
-                    </span>
-                  </label>
-                ))}
-                {isDispatch ? (
-                  <Input
-                    id="dispatch-office"
-                    label="Which dispatch office will you collect from?"
-                    hint="For example: GIG Logistics, Ring Road, Ibadan"
-                    value={dispatchOffice}
-                    error={errors.dispatchOffice}
-                    onChange={(e) => {
-                      setDispatchOffice(e.target.value);
-                      clearFieldError("dispatchOffice");
-                    }}
-                  />
                 ) : null}
-              </fieldset>
+              </div>
             ) : null}
-            <fieldset id="shipping-method">
-              <legend className="mb-2 font-body text-base font-medium">Shipping method</legend>
-              {shipLoading ? (
-                <div className="space-y-2" aria-busy="true" aria-label="Loading shipping methods">
-                  <div className="h-16 animate-pulse rounded-sm bg-sand/70" />
-                  <div className="h-16 animate-pulse rounded-sm bg-sand/50" />
-                </div>
-              ) : null}
-              {!shipLoading && shippingOpts.length === 0 && (
-                <p className="font-body text-base text-charcoal-mid">Enter your city and state to see shipping options.</p>
-              )}
-              {visibleShipOpts.map((z) => (
-                <label key={z.zoneId} className={clsx(
-                  "mb-2 flex cursor-pointer gap-3 border p-4 transition-colors",
-                  zoneId === z.zoneId ? "border-choc bg-[rgba(68,41,19,0.04)]" : "border-border hover:border-choc/40",
-                )}>
-                  <input type="radio" name="ship" checked={zoneId === z.zoneId} onChange={() => setZoneId(z.zoneId)} />
-                  <span className="font-body text-base leading-6">
-                    {/* A quoted option has no price yet; its 0 is a placeholder, not a cost. */}
-                    {z.kind === "QUOTE_PENDING" ? (
-                      <>{z.zoneName} · {z.estimatedDays}</>
-                    ) : (
-                      <>
-                        {z.zoneName} — {z.isFree ? <span className="text-gold">FREE</span> : `₦${z.costNGN.toLocaleString()}`} · {z.estimatedDays}
-                      </>
-                    )}
-                    {z.kind === "PICKUP" && (z.pickupAddress || z.description) ? (
-                      <span className="mt-1 block whitespace-pre-line text-sm text-charcoal-mid">
-                        {[z.pickupAddress, z.description].filter(Boolean).join("\n")}
-                      </span>
-                    ) : null}
-                    {z.requiresConsent ? <span className="mt-1 block text-sm text-charcoal-mid">{z.description}</span> : null}
-                  </span>
-                </label>
-              ))}
-              {needsConsent ? (
-                <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={shippingConsent}
-                    onChange={(e) => {
-                      setShippingConsent(e.target.checked);
-                      clearFieldError("consent");
-                    }}
-                  />
-                  <span>{quoteConsent}</span>
-                </label>
-              ) : null}
-              {needsConsent ? (
-                <fieldset className="mt-4">
-                  <legend className="mb-2 font-medium">How should we reach you about delivery?</legend>
-                  <p className="mb-2 text-xs text-charcoal-mid">
-                    We contact you once the piece is packed, to agree the courier and cost.
-                  </p>
-                  {(
-                    [
-                      ["WHATSAPP", "WhatsApp"],
-                      ["CALL", "Phone call"],
-                      ["EMAIL", "Email"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <label key={value} className="mb-1 flex cursor-pointer items-center gap-2 text-sm">
+
+            {offerOfficePickup || offerDispatchPickup ? (
+              <fieldset id="receive-choice" className="ckc-set">
+                <legend className="ckc-cap">How would you like to receive it?</legend>
+                <div className="ckc-ways">
+                  {ways.map(({ value, Icon, title, note, price }) => (
+                    <label key={value} className={clsx("ckc-way", receive === value && "is-on")}>
                       <input
                         type="radio"
-                        name="preferred-contact"
-                        checked={preferredContact === value}
-                        onChange={() => setPreferredContact(value)}
+                        name="receive"
+                        className="sr-only"
+                        checked={receive === value}
+                        onChange={() => {
+                          setReceive(value);
+                          clearFieldError("dispatchOffice");
+                        }}
                       />
-                      {label}
+                      <span className="ckc-ico">
+                        <Icon aria-hidden />
+                      </span>
+                      <strong>{title}</strong>
+                      <small>{note}</small>
+                      {price ? <span className={clsx("ckc-way-price", price === "Free" && "ckc-free")}>{price}</span> : null}
                     </label>
                   ))}
-                </fieldset>
+                </div>
+              </fieldset>
+            ) : null}
+
+            {isDispatch ? (
+              <Input
+                id="dispatch-office"
+                className="ckc-f"
+                label="Which dispatch office will you collect from?"
+                placeholder="For example: GIG Logistics, Ring Road, Ibadan"
+                value={dispatchOffice}
+                error={errors.dispatchOffice}
+                onChange={(e) => {
+                  setDispatchOffice(e.target.value);
+                  clearFieldError("dispatchOffice");
+                }}
+              />
+            ) : null}
+
+            {!addressId && !isPickup && !isDispatch ? (
+              <Input
+                id="addr-line1"
+                className="ckc-f"
+                label="Address"
+                placeholder="House number and street"
+                autoComplete="address-line1"
+                value={addr.line1 ?? ""}
+                error={errors.line1}
+                onBlur={() => {
+                  if (!addr.line1?.trim() || addr.line1.trim().length < 3) {
+                    setFieldError("line1", "Street address is required");
+                  } else clearFieldError("line1");
+                }}
+                onChange={(e) => {
+                  setAddr((p) => ({ ...p, line1: e.target.value }));
+                  clearFieldError("line1");
+                }}
+              />
+            ) : null}
+            {!addressId && session?.user ? (
+              <label className="ckc-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(addr.saveAddress)}
+                  onChange={(e) => setAddr((p) => ({ ...p, saveAddress: e.target.checked }))}
+                />
+                <span>Save this address</span>
+              </label>
+            ) : null}
+
+            <fieldset id="shipping-method" className="ckc-set">
+              <legend className="ckc-cap">{isPickup ? "Where to collect" : "Delivery options"}</legend>
+              <div className="ckc-stack">
+                {shipLoading && shippingOpts.length === 0 ? (
+                  <div aria-busy="true" aria-label="Loading delivery options">
+                    <div className="ckc-skel" style={{ height: 56 }} />
+                  </div>
+                ) : null}
+                {!shipLoading && shippingOpts.length === 0 ? (
+                  <p className="ckc-mut">
+                    {addr.country === "NG" && !addr.state
+                      ? "Choose your state to see delivery options and prices."
+                      : "No delivery option for this place yet. Please contact us."}
+                  </p>
+                ) : null}
+                {visibleShipOpts.map((z) => (
+                  <label key={z.zoneId} className={clsx("ckc-row", zoneId === z.zoneId && "is-on")}>
+                    <input type="radio" name="ship" checked={zoneId === z.zoneId} onChange={() => setZoneId(z.zoneId)} />
+                    <span>
+                      {z.zoneName}
+                      <small>{z.estimatedDays}</small>
+                      {z.kind === "PICKUP" && (z.pickupAddress || z.description) ? (
+                        <small className="whitespace-pre-line">
+                          {[z.pickupAddress, z.description].filter(Boolean).join("\n")}
+                        </small>
+                      ) : null}
+                      {z.requiresConsent && z.description !== quoteConsent ? <small>{z.description}</small> : null}
+                    </span>
+                    <span className="ckc-num">{shipPrice(z)}</span>
+                  </label>
+                ))}
+              </div>
+              {needsConsent ? (
+                <>
+                  <label className="ckc-check">
+                    <input
+                      type="checkbox"
+                      checked={shippingConsent}
+                      onChange={(e) => {
+                        setShippingConsent(e.target.checked);
+                        clearFieldError("consent");
+                      }}
+                    />
+                    <span>{quoteConsent}</span>
+                  </label>
+                  <fieldset className="ckc-reach">
+                    <legend>How should we reach you about delivery?</legend>
+                    <div className="ckc-seg">
+                      {(
+                        [
+                          ["WHATSAPP", "WhatsApp"],
+                          ["CALL", "Phone call"],
+                          ["EMAIL", "Email"],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <label key={value} className={clsx(preferredContact === value && "is-on")}>
+                          <input
+                            type="radio"
+                            name="preferred-contact"
+                            className="sr-only"
+                            checked={preferredContact === value}
+                            onChange={() => setPreferredContact(value)}
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="ckc-mut">We contact you once the piece is packed, to agree the courier and cost.</p>
+                  </fieldset>
+                </>
               ) : null}
               <FieldError message={errors.shipping} />
               <FieldError message={errors.consent} />
             </fieldset>
+
             {hasCustom && customNotReturnable ? (
-              <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={customReturnConsent}
-                  onChange={(e) => {
-                    setCustomReturnConsent(e.target.checked);
-                    setErrors((p) => {
-                      const next = { ...p };
-                      delete next.customReturn;
-                      return next;
-                    });
-                  }}
-                />
-                <span>{CUSTOM_RETURNS_COPY}</span>
-              </label>
+              <div id="custom-return">
+                <label className="ckc-check">
+                  <input
+                    type="checkbox"
+                    checked={customReturnConsent}
+                    onChange={(e) => {
+                      setCustomReturnConsent(e.target.checked);
+                      clearFieldError("customReturn");
+                    }}
+                  />
+                  <span>{CUSTOM_RETURNS_COPY}</span>
+                </label>
+                <FieldError message={errors.customReturn} />
+              </div>
             ) : null}
-            <FieldError message={errors.customReturn} />
+
             <div>
-              <label htmlFor="order-notes" className="mb-1 block font-body text-sm text-charcoal">
-                Order notes (optional)
+              <label htmlFor="order-notes" className="ckc-lbl">
+                Anything we should know? (optional)
               </label>
-              <textarea
-                id="order-notes"
-                className="w-full min-h-[96px] border-0 border-b border-border bg-transparent p-0 py-2 font-body text-base text-charcoal outline-none focus:border-b-2 focus:border-choc"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
+              <textarea id="order-notes" className="ckc-in" value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
-            <div className="flex gap-3">
-              <Button type="button" variant="ghost-light" className="flex-1" onClick={() => setStep(1)}>
-                Back
-              </Button>
-              <Button type="button" className="flex-1" onClick={goToPayment}>
-                Continue to payment
-              </Button>
-            </div>
-          </div>
+          </section>
         )}
 
         {step === 3 && (
-          <div className="space-y-8 pt-8">
-            <h2 className="sr-only">Payment</h2>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <section className="ckc-stage" aria-label="Payment">
+            <div className="ckc-payin">
               <div>
-                <p className="font-body text-sm text-charcoal-mid">Pay in</p>
-                <p className="mt-1 font-display text-2xl tabular-nums text-choc">
-                  {formatPrice(payableShopper, currency)}
-                </p>
+                <p className="ckc-mut">To pay</p>
+                <p className="ckc-payin-sum">{formatPrice(payableShopper, currency)}</p>
                 {currency !== "NGN" ? (
-                  <p className="mt-1 font-body text-sm text-charcoal-mid">
+                  <p className="ckc-mut">
                     About ₦{Math.round(payable).toLocaleString("en-NG")} at today’s atelier rate
                   </p>
                 ) : null}
               </div>
-              <div
-                className="inline-flex w-fit overflow-hidden rounded-none border border-border p-0.5"
-                role="group"
-                aria-label="Currency"
-              >
+              <div className="ckc-seg" role="group" aria-label="Currency">
                 {(["NGN", "USD", "GBP"] as ShopCurrency[]).map((c) => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => setCurrency(c)}
                     aria-pressed={currency === c}
-                    className={clsx(
-                      "min-h-10 min-w-[3.25rem] rounded-none px-3 font-body text-sm transition-colors",
-                      currency === c
-                        ? "bg-choc text-cream"
-                        : "text-charcoal-mid hover:text-choc",
-                    )}
+                    className={clsx(currency === c && "is-on")}
                   >
                     {c}
                   </button>
@@ -1403,7 +1523,7 @@ export function CheckoutClient() {
             </div>
 
             {payable > 0.01 ? (
-              <div id="payment-method" className="space-y-5">
+              <div id="payment-method" className="ckc-pay">
                 <PrudentPointsPayOption
                   isGuest={status !== "authenticated"}
                   availablePoints={availablePoints}
@@ -1411,21 +1531,7 @@ export function CheckoutClient() {
                   minRedemption={minRedemption}
                   pointsToRedeem={pointsToRedeem}
                   onChange={setPointsToRedeem}
-                  maxValueLabel={formatPrice(
-                    extrasAmountInCurrency(
-                      clampRedemption({
-                        requested: maxPts,
-                        availablePoints,
-                        subtotalNGN,
-                        discountNGN: discNGN,
-                        rateNGN: pointRate,
-                        minRedemption: 0,
-                      }).valueNGN,
-                      currency,
-                      rates,
-                    ),
-                    currency,
-                  )}
+                  maxValueLabel={money(maxPtsValue)}
                   remainingLabel={formatPrice(payableShopper, currency)}
                   applied={pointsValueNGN > 0}
                 />
@@ -1479,65 +1585,47 @@ export function CheckoutClient() {
                 <FieldError message={errors.receipt} />
               </div>
             ) : (
-              <p className="border-b border-border pb-6 font-body text-base leading-6 text-charcoal">
-                Prudent Points cover this order. Shipping is not included — collection and quoted shipping stay
-                payable separately when they apply.
+              <p className="ckc-card">
+                Prudent Points cover this order. Delivery is not included: collection and quoted delivery stay payable
+                separately when they apply.
               </p>
             )}
-            {isInternational && dduDisclosure ? (
-              <p className="font-body text-sm leading-6 text-charcoal-mid">{dduDisclosure}</p>
-            ) : null}
-            {rolla.panel}
-            {!stripeClientSecret && !rolla.active && (
-              <div className="flex flex-col-reverse gap-3 border-t border-border pt-8 sm:flex-row sm:items-center">
-                <button
-                  type="button"
-                  className="min-h-11 font-body text-sm text-charcoal-mid underline underline-offset-4 hover:text-choc"
-                  onClick={() => setStep(2)}
-                >
-                  Back to delivery
-                </button>
-                <Button
-                  type="button"
-                  className="sm:ml-auto sm:min-w-[14rem]"
-                  size="lg"
-                  disabled={submitting || (payable > 0.01 && !gateway)}
-                  aria-busy={submitting}
-                  onClick={() => void submitOrder()}
-                >
-                  {submitting
-                    ? "Please wait…"
-                    : payable <= 0.01
-                      ? "Place order"
-                      : gateway === "BANK_TRANSFER"
-                        ? "Confirm order"
-                        : gateway === "ROLLAPAY" && currency === "NGN" && rollaMode === "transfer"
-                          ? `Pay ${formatPrice(payableShopper, currency)} by transfer`
-                        : `Pay ${formatPrice(payableShopper, currency)}`}
-                </Button>
-              </div>
-            )}
+            {isInternational && dduDisclosure ? <p className="ckc-mut">{dduDisclosure}</p> : null}
+            <div ref={panelRef} className="ckc-panel">
+              {rolla.panel}
+            </div>
             {stripeClientSecret && stripePk && createdOrder && stripeReturnUrl && (
               <StripePayBlock clientSecret={stripeClientSecret} publishableKey={stripePk} returnUrl={stripeReturnUrl} />
             )}
+          </section>
+        )}
+
+        {/* One clear next action, always in the same place. */}
+        {step === 3 && paying ? null : (
+          <div className="ckc-bar">
+            {step > 1 ? (
+              <button type="button" className="ckc-btn is-big" disabled={submitting} onClick={() => setStep(step - 1)}>
+                Back
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={clsx("ckc-btn is-big is-go", step === 3 && "is-pay")}
+              disabled={step === 3 && (submitting || (payable > 0.01 && !gateway))}
+              aria-busy={step === 3 && submitting}
+              onClick={() => {
+                if (step === 1) goToDelivery();
+                else if (step === 2) goToPayment();
+                else void submitOrder();
+              }}
+            >
+              {step === 3 && submitting ? <span className="ckc-spin" aria-hidden /> : null}
+              {nextLabel}
+            </button>
+            <p className="ckc-bar-hint">{nextHint}</p>
           </div>
         )}
       </div>
-
-      <aside className="w-full min-w-0 shrink-0 lg:sticky lg:top-24 lg:w-[340px]">
-        <OrderSummary
-          items={items}
-          couponResult={couponResult}
-          pointsToRedeem={clampedPts.points}
-          pointsValueNGN={pointsValueNGN}
-          shippingCostNGN={shipCost}
-          shippingIsFree={Boolean(selectedShip?.isFree)}
-          shippingQuoted={Boolean(selectedShip?.requiresConsent || selectedShip?.kind === "QUOTE_PENDING")}
-          currency={currency}
-          step={step}
-          pointRate={pointRate}
-        />
-      </aside>
     </div>
   );
 }

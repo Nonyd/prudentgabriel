@@ -86,7 +86,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
           <JsonLd data={org} />
           {children}
         </main>
-        <div className="relative z-[1]">
+        <div className="storefront-foot relative z-[1]">
           <Footer cms={footerCms} />
         </div>
         <CartDrawer />

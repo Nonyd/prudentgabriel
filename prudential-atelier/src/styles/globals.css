@@ -11,6 +11,7 @@
 @import "./calm-file.css";
 @import "./calm-grids.css";
 @import "./calm-dialogs.css";
+@import "./calm-checkout.css";
 
 @tailwind base;
 @tailwind components;

@@ -1,14 +1,16 @@
 export default function CheckoutLoading() {
   return (
-    <div className="min-h-screen px-4 py-16">
-      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-4">
-          <div className="h-8 w-40 animate-pulse rounded-sm bg-sand/80" />
-          <div className="h-24 animate-pulse rounded-sm bg-sand/60" />
-          <div className="h-24 animate-pulse rounded-sm bg-sand/50" />
-          <div className="h-14 animate-pulse rounded-sm bg-sand/70" />
+    <div className="ckc" aria-busy="true" aria-label="Loading checkout">
+      <div className="ckc-top" />
+      <div className="ckc-room">
+        <div className="ckc-side">
+          <div className="ckc-skel" style={{ height: 320 }} />
         </div>
-        <div className="h-64 animate-pulse rounded-sm bg-sand/60" />
+        <div className="ckc-main">
+          <div className="ckc-skel" style={{ height: 44, width: 220 }} />
+          <div className="ckc-skel" style={{ height: 128 }} />
+          <div className="ckc-skel" style={{ height: 128 }} />
+        </div>
       </div>
     </div>
   );

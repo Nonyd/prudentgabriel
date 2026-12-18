@@ -132,33 +132,41 @@ export function PaymentMethodSelector({
     onRollaMode?.(currency === "NGN" ? "transfer" : "popup");
   }, [loaded, selected, gateways, currency, onSelect, onRollaMode]);
 
+  // A method chosen in one currency may not exist in the next one: move to the first that does.
+  useEffect(() => {
+    if (!loaded || !selected || gateways.length === 0 || gateways.includes(selected)) return;
+    onSelect(gateways[0]);
+    if (gateways[0] === "ROLLAPAY") onRollaMode?.(currency === "NGN" ? "transfer" : "popup");
+  }, [loaded, selected, gateways, currency, onSelect, onRollaMode]);
+
   function rollaOption(mode: RollaMode, title: string, subtitle: string, icon: "bank" | "card") {
     const isSelected = selected === "ROLLAPAY" && (currency !== "NGN" || rollaMode === mode);
     return (
       <button
         key={`ROLLAPAY-${mode}`}
         type="button"
+        aria-pressed={isSelected}
         onClick={() => {
           onSelect("ROLLAPAY");
           onRollaMode?.(mode);
         }}
         className={clsx(
-          "flex w-full items-start gap-3 rounded-none border p-4 text-left transition-colors",
+          "pay-opt flex w-full items-start gap-3 rounded-none border p-4 text-left transition-colors",
           isSelected ? "border-[1.5px] border-choc bg-[rgba(68,41,19,0.04)]" : "border-[0.5px] border-sand bg-bg-card",
         )}
       >
         <span
           className={clsx(
-            "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+            "pay-radio mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
             isSelected ? "border-nut bg-nut" : "border-sand",
           )}
         >
           {isSelected ? <span className="h-1.5 w-1.5 rounded-full bg-cream" /> : null}
         </span>
         {icon === "bank" ? (
-          <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
+          <Landmark className="pay-icon mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
         ) : (
-          <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
+          <CreditCard className="pay-icon mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
@@ -235,7 +243,7 @@ export function PaymentMethodSelector({
 
   return (
     <div>
-      <p className="font-display text-lg text-choc">How you&apos;ll pay</p>
+      <p className="pay-title font-display text-lg text-choc">How you&apos;ll pay</p>
       <div className="mt-4 space-y-3">
         {loaded && gateways.length === 0 ? (
           <p className="font-body text-sm text-text-mid">
@@ -256,9 +264,10 @@ export function PaymentMethodSelector({
               <div key={gw}>
                 <button
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => onSelect("BANK_TRANSFER")}
                   className={clsx(
-                    "flex w-full items-start gap-3 rounded-none border p-4 text-left transition-colors",
+                    "pay-opt flex w-full items-start gap-3 rounded-none border p-4 text-left transition-colors",
                     isSelected
                       ? "border-[1.5px] border-choc bg-[rgba(68,41,19,0.04)]"
                       : "border-[0.5px] border-sand bg-bg-card",
@@ -266,13 +275,13 @@ export function PaymentMethodSelector({
                 >
                   <span
                     className={clsx(
-                      "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+                      "pay-radio mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
                       isSelected ? "border-nut bg-nut" : "border-sand",
                     )}
                   >
                     {isSelected ? <span className="h-1.5 w-1.5 rounded-full bg-cream" /> : null}
                   </span>
-                  <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
+                  <Building2 className="pay-icon mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-body text-base text-choc">Direct Bank Transfer</p>
@@ -282,7 +291,7 @@ export function PaymentMethodSelector({
                   </div>
                 </button>
                 {isSelected && bank ? (
-                  <div className="mt-2 rounded-none border border-sand bg-[#FAF7F2] p-4">
+                  <div className="pay-bank mt-2 rounded-none border border-sand bg-[#FAF7F2] p-4">
                     <BankTransferDetails bank={bank} paymentReference={paymentReference} />
                     <p className="mt-2 font-serif text-lg text-choc">{formatPrice(amount, currency)}</p>
                     {currency !== "NGN" && amountNGN != null ? (
@@ -371,9 +380,10 @@ export function PaymentMethodSelector({
             <button
               key={gw}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelect(gw)}
               className={clsx(
-                "flex w-full items-start gap-3 rounded-none border p-4 text-left transition-colors",
+                "pay-opt flex w-full items-start gap-3 rounded-none border p-4 text-left transition-colors",
                 isSelected
                   ? "border-[1.5px] border-choc bg-[rgba(68,41,19,0.04)]"
                   : "border-[0.5px] border-sand bg-bg-card",
@@ -381,14 +391,14 @@ export function PaymentMethodSelector({
             >
               <span
                 className={clsx(
-                  "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+                  "pay-radio mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
                   isSelected ? "border-nut bg-nut" : "border-sand",
                 )}
               >
                 {isSelected ? <span className="h-1.5 w-1.5 rounded-full bg-cream" /> : null}
               </span>
               {bankStyle ? (
-                <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
+                <Landmark className="pay-icon mt-0.5 h-5 w-5 shrink-0 text-choc" strokeWidth={1.25} />
               ) : null}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
