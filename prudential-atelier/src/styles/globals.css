@@ -7,6 +7,11 @@
 @import "./calm-account.css";
 @import "./calm-ops.css";
 @import "./calm-catalogue.css";
+@import "./calm-client-dialogs.css";
+@import "./calm-file.css";
+@import "./calm-grids.css";
+@import "./calm-dialogs.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

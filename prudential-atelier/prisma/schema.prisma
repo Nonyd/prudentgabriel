@@ -36,6 +36,7 @@ model User {
   testimonials          Testimonial[]
   reviewHelpfulVotes    ReviewHelpfulVote[]
   pointsHistory         PointsTransaction[]
+  walletEntries         WalletEntry[]
   sessions              Session[]
   accounts              Account[]
   passwordResetTokens   PasswordResetToken[]
@@ -1834,6 +1835,36 @@ enum BespokeStatus {
   READY
   DELIVERED
   CANCELLED
+}
+
+/// The client's naira wallet: money the house owes her (a refund kept as credit, a goodwill
+/// credit) and what was used of it. Append-only: a correction is a new row. The balance is the
+/// SUM of amountNGN, never stored elsewhere. Writer: src/lib/wallet.ts only.
+model WalletEntry {
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  kind           WalletEntryKind
+  /// Positive adds to her wallet, negative takes from it.
+  amountNGN      Decimal         @db.Decimal(12, 2)
+  /// Shown to her, in plain words.
+  description    String
+  /// The shop order or commission it concerns, as she knows it (PA-RTW-…). Not a relation.
+  orderRef       String?
+  /// One per submission: pressing Save twice writes one row.
+  idempotencyKey String          @unique
+  createdById    String?
+  createdByName  String?
+  createdAt      DateTime        @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum WalletEntryKind {
+  REFUND
+  GOODWILL
+  USED
+  CORRECTION
 }
 
 enum PointsType {

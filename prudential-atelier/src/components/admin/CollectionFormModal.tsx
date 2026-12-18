@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +9,7 @@ import { X } from "lucide-react";
 import Image from "next/image";
 import { collectionAdminSchema } from "@/validations/collection";
 import type { z } from "zod";
-import { cn, slugifyText } from "@/lib/utils";
+import { slugifyText } from "@/lib/utils";
 import { uploadAdminAsset } from "@/lib/admin-upload-xhr";
 import { UploadProgressBar } from "@/components/admin/UploadProgressBar";
 import type { AdminCollectionRow } from "@/components/admin/CollectionsClient";
@@ -20,6 +20,28 @@ import { formatUnpublishImpactMessage, type UnpublishImpact } from "@/lib/collec
 type FormValues = z.input<typeof collectionAdminSchema>;
 
 type ManualPreview = { id: string; name: string; thumb: string | null };
+
+function SwitchRow({ title, hint, ...input }: { title: string; hint: string } & ComponentProps<"input">) {
+  const id = `collection-${input.name}`;
+  return (
+    <label className="calm-dialog-switchrow">
+      <span>
+        <b id={id}>{title}</b>
+        <span className="calm-dialog-hint" id={`${id}-hint`}>
+          {hint}
+        </span>
+      </span>
+      <input
+        {...input}
+        type="checkbox"
+        role="switch"
+        aria-labelledby={id}
+        aria-describedby={`${id}-hint`}
+        className="calm-dialog-switch"
+      />
+    </label>
+  );
+}
 
 export function CollectionFormModal({
   open,
@@ -70,6 +92,15 @@ export function CollectionFormModal({
   const watchName = form.watch("name");
   const watchAutoTag = form.watch("autoTag");
   const watchCover = form.watch("coverImage");
+  const watchPublished = form.watch("isPublished");
+  const errors = form.formState.errors;
+  const invalid = (name: keyof FormValues) => (errors[name] ? true : undefined);
+  const fieldError = (name: keyof FormValues) =>
+    errors[name]?.message ? (
+      <span className="calm-dialog-error" role="alert">
+        {errors[name]?.message}
+      </span>
+    ) : null;
 
   useEffect(() => {
     if (!open) return;
@@ -195,7 +226,7 @@ export function CollectionFormModal({
   const addManual = (p: ProductListItem) => {
     if (manualIds.includes(p.id)) return;
     if (manualIds.length >= 100) {
-      toast.error("Maximum 100 manual products");
+      toast.error("You can add up to 100 pieces by hand.");
       return;
     }
     setManualIds((prev) => [...prev, p.id]);
@@ -268,7 +299,7 @@ export function CollectionFormModal({
       return "error";
     }
     await syncManualProducts(collectionId, baselineManual);
-    toast.success("Collection saved ✓");
+    toast.success("Collection saved");
     onSaved();
     return "ok";
   };
@@ -305,7 +336,7 @@ export function CollectionFormModal({
         });
         if (!pr.ok) throw new Error("assign product failed");
       }
-      toast.success("Collection saved ✓");
+      toast.success("Collection saved");
       onSaved();
     } catch {
       toast.error("Save failed");
@@ -316,238 +347,320 @@ export function CollectionFormModal({
     <>
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[101] flex max-h-[92vh] w-[700px] max-w-[96vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden glass-3 glass-panel">
-          <div className="flex shrink-0 items-center justify-between border-b border-sand px-6 py-4">
-            <Dialog.Title className="font-display text-xl text-ink">
-              {isEdit ? `Edit: ${editing?.name ?? ""}` : "Create collection"}
-            </Dialog.Title>
-            <Dialog.Close className="text-text-mid hover:text-ink" aria-label="Close">
-              <X size={20} />
+        {/* One step below the unpublish warning, so the warning dims this dialog. */}
+        <Dialog.Overlay className="calm-dialog-veil z-[96]" />
+        <Dialog.Content className="calm-dialog-panel z-[97]" data-size="two" data-lenis-prevent>
+          <div className="calm-dialog-head">
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="calm-dialog-title">{isEdit ? "Edit collection" : "New collection"}</Dialog.Title>
+              <Dialog.Description className="calm-dialog-sub">
+                {isEdit ? editing?.name : "A group of pieces with its own page"}
+              </Dialog.Description>
+            </div>
+            <Dialog.Close className="calm-dialog-x" aria-label="Close">
+              <X size={18} aria-hidden />
             </Dialog.Close>
           </div>
 
-          <form noValidate onSubmit={onSubmit} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <div className="grid gap-0 pb-4 md:grid-cols-[3fr_2fr]">
-            <div className="space-y-6 border-b border-sand p-6 md:border-b-0 md:border-r">
-              <div>
-                <label className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">
-                  Collection name *
-                </label>
-                <input
-                  {...form.register("name")}
-                  onBlur={onNameBlur}
-                  className="mt-1 w-full border border-sand px-3 py-2 text-13px"
-                />
-                {form.formState.errors.name ? (
-                  <p className="mt-1 text-11px text-error">{form.formState.errors.name.message}</p>
-                ) : null}
-              </div>
-
-              <div>
-                <label className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">
-                  Slug
-                </label>
-                <input {...form.register("slug")} className="mt-1 w-full border border-sand px-3 py-2 font-mono text-12px" />
-                <p className="mt-1 text-11px text-text-light">prudentgabriel.com/collections/{slugPreview}</p>
-                {form.formState.errors.slug ? (
-                  <p className="mt-1 text-11px text-error">{form.formState.errors.slug.message}</p>
-                ) : null}
-              </div>
-
-              <div>
-                <label className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">
-                  Tagline / excerpt
-                </label>
-                <input {...form.register("excerpt")} maxLength={200} className="mt-1 w-full border border-sand px-3 py-2 text-13px" />
-              </div>
-
-              <div>
-                <label className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">
-                  Description
-                </label>
-                <textarea {...form.register("description")} rows={4} maxLength={2000} className="mt-1 w-full border border-sand px-3 py-2 text-13px" />
-              </div>
-
-              <div className="flex flex-wrap gap-4">
-                <div className="min-w-[100px] flex-1">
-                  <label className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">Season</label>
-                  <input {...form.register("season")} maxLength={40} className="mt-1 w-full border border-sand px-3 py-2 text-13px" />
-                </div>
-                <div className="w-28">
-                  <label className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">Year</label>
-                  <input
-                    type="number"
-                    {...form.register("year", {
-                      setValueAs: (v) => {
-                        if (v === "" || v === null || v === undefined) return null;
-                        const n = Number(v);
-                        return Number.isFinite(n) ? n : null;
-                      },
-                    })}
-                    className="mt-1 w-full border border-sand px-3 py-2 text-13px"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <p className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">Auto-tag</p>
-                <input {...form.register("autoTag")} className="mt-1 w-full border border-sand px-3 py-2 text-13px" placeholder="e.g. rich-regal" />
-                <p className="mt-1 text-11px text-text-light">All products with this tag are automatically included.</p>
-                {tagMatchCount !== null ? (
-                  <p className="mt-1 font-body text-12px text-olive">Currently matches {tagMatchCount} published products</p>
-                ) : null}
-              </div>
-
-              <div>
-                <p className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">Also include these products</p>
-                <input
-                  value={searchQ}
-                  onChange={(e) => setSearchQ(e.target.value)}
-                  className="mt-1 w-full border border-sand px-3 py-2 text-13px"
-                  placeholder="Search products…"
-                />
-                {searchHits.length > 0 ? (
-                  <ul className="mt-2 max-h-48 overflow-auto border border-sand bg-bg-page">
-                    {searchHits.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          onClick={() => addManual(p)}
-                          className="flex w-full items-center gap-2 px-2 py-2 text-left text-12px hover:bg-bg-card"
-                        >
-                          {p.images[0]?.url ? (
-                            <span className="relative h-10 w-8 shrink-0 overflow-hidden bg-[#EEE]">
-                              <Image src={p.images[0].url} alt="" fill className="object-cover" sizes="32px" />
-                            </span>
-                          ) : null}
-                          <span>{p.name}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {manualIds.map((id) => {
-                    const pr = manualPreview[id];
-                    return (
-                      <span
-                        key={id}
-                        className="inline-flex items-center gap-1 border border-sand bg-bg-page px-2 py-1 text-11px"
-                      >
-                        {pr?.name ?? id}
-                        <button type="button" className="text-error" onClick={() => removeManual(id)} aria-label="Remove">
-                          ×
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-                <p className="mt-2 text-11px text-text-light">Manually added products appear before auto-tagged ones (max 100).</p>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-6 p-6">
-              <div>
-                <p className="font-body text-11px font-medium uppercase tracking-wide text-text-mid">Cover image</p>
-                <div className="relative mt-2 aspect-[3/4] w-full max-w-[220px] bg-[#F2F2F0]">
-                  {watchCover ? (
-                    <Image src={watchCover} alt="" fill className="object-cover" sizes="220px" />
-                  ) : null}
-                </div>
-                <label className="mt-2 inline-block cursor-pointer border border-[#37392d] px-3 py-1.5 font-body text-11px uppercase tracking-wide text-ink">
-                  {uploading ? "Uploading…" : "Upload image"}
-                  <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={onPickFile} />
-                </label>
-                <input
-                  type="text"
-                  inputMode="url"
-                  autoComplete="off"
-                  {...form.register("coverImage")}
-                  aria-invalid={form.formState.errors.coverImage ? true : undefined}
-                  className={cn(
-                    "mt-2 w-full border px-2 py-1 font-mono text-11px",
-                    form.formState.errors.coverImage ? "border-[var(--error)]" : "border-sand",
-                  )}
-                  placeholder="Or paste image URL"
-                />
-                {form.formState.errors.coverImage ? (
-                  <p className="mt-1 text-11px text-error">{form.formState.errors.coverImage.message}</p>
-                ) : null}
-                <input {...form.register("coverImageAlt")} className="mt-2 w-full border border-sand px-2 py-1 text-12px" placeholder="Alt text" />
-                <p className="mt-1 text-10px text-text-light">Portrait editorial (3:4) works best.</p>
-                <div className="mt-2 max-w-[220px]">
-                  <UploadProgressBar value={uploadProgress} />
-                </div>
-              </div>
-
-              <div className="space-y-3 border-t border-sand pt-4">
-                <label className="flex items-center gap-2 font-body text-13px">
-                  <input type="checkbox" {...form.register("isPublished")} className="accent-olive" />
-                  Published
-                </label>
-                <p className="font-body text-11px text-text-light">
-                  Leave unchecked until launch. Unpublishing asks you to confirm before hiding products,
-                  including pieces that also sit in other collections.
-                </p>
-                <label className="flex items-center gap-2 font-body text-13px">
-                  <input type="checkbox" {...form.register("isFeatured")} className="accent-olive" />
-                  Featured on homepage
-                </label>
-                <div>
-                  <label className="font-body text-11px uppercase text-text-mid">Display order</label>
-                  <input
-                    type="number"
-                    {...form.register("displayOrder", {
-                      setValueAs: (v) => {
-                        if (v === "" || v === null || v === undefined) return 0;
-                        const n = Number(v);
-                        return Number.isFinite(n) ? n : 0;
-                      },
-                    })}
-                    className="mt-1 w-full border border-sand px-2 py-1"
-                  />
-                </div>
-              </div>
-
-              <div className="border-t border-sand pt-4">
-                <button
-                  type="button"
-                  onClick={() => setSeoOpen((v) => !v)}
-                  className="font-body text-11px font-medium uppercase tracking-wide text-olive"
-                >
-                  SEO {seoOpen ? "−" : "+"}
-                </button>
-                {seoOpen ? (
-                  <div className="mt-3 space-y-2">
-                    <input {...form.register("metaTitle")} maxLength={60} className="w-full border border-sand px-2 py-1 text-12px" placeholder="Meta title" />
-                    <textarea
-                      {...form.register("metaDescription")}
-                      maxLength={160}
-                      rows={3}
-                      className="max-h-40 min-h-[4.5rem] w-full resize-y border border-sand px-2 py-1 text-12px"
-                      placeholder="Meta description"
-                    />
+          <form noValidate onSubmit={onSubmit} className="calm-dialog-form">
+            <div className="calm-dialog-body">
+              <div className="calm-dialog-cols">
+                <div className="calm-dialog-col">
+                  <div>
+                    <div className="calm-dialog-grid">
+                      <label className="calm-dialog-field">
+                        Collection name
+                        <input
+                          {...form.register("name", { onBlur: onNameBlur })}
+                          aria-required
+                          aria-invalid={invalid("name")}
+                          className="calm-dialog-input"
+                        />
+                        {fieldError("name")}
+                      </label>
+                      <label className="calm-dialog-field">
+                        Web address
+                        <input
+                          {...form.register("slug")}
+                          autoComplete="off"
+                          spellCheck={false}
+                          aria-invalid={invalid("slug")}
+                          className="calm-dialog-input"
+                        />
+                        {fieldError("slug")}
+                      </label>
+                    </div>
+                    <p className="calm-dialog-hint mt-1.5">prudentgabriel.com/collections/{slugPreview}</p>
                   </div>
-                ) : null}
-              </div>
-            </div>
+
+                  <label className="calm-dialog-field">
+                    One line about it
+                    <input {...form.register("excerpt")} maxLength={200} className="calm-dialog-input" />
+                    {fieldError("excerpt")}
+                  </label>
+
+                  <label className="calm-dialog-field">
+                    Description
+                    <textarea {...form.register("description")} rows={3} maxLength={2000} className="calm-dialog-input" />
+                    {fieldError("description")}
+                  </label>
+
+                  <div className="calm-dialog-grid">
+                    <label className="calm-dialog-field">
+                      Season
+                      <input {...form.register("season")} maxLength={40} className="calm-dialog-input" />
+                      {fieldError("season")}
+                    </label>
+                    <label className="calm-dialog-field">
+                      Year
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        {...form.register("year", {
+                          setValueAs: (v) => {
+                            if (v === "" || v === null || v === undefined) return null;
+                            const n = Number(v);
+                            return Number.isFinite(n) ? n : null;
+                          },
+                        })}
+                        aria-invalid={invalid("year")}
+                        className="calm-dialog-input"
+                      />
+                      {fieldError("year")}
+                    </label>
+                  </div>
+
+                  <div className="calm-dialog-rule">
+                    <h3 className="calm-dialog-h3">Pieces in it</h3>
+                    <div>
+                      <label className="calm-dialog-field">
+                        Bring in everything tagged
+                        <input
+                          {...form.register("autoTag")}
+                          aria-invalid={invalid("autoTag")}
+                          className="calm-dialog-input"
+                          placeholder="e.g. rich-regal"
+                        />
+                        {fieldError("autoTag")}
+                      </label>
+                      <p
+                        className="calm-dialog-hint mt-1.5"
+                        data-tone={tagMatchCount ? "ok" : undefined}
+                        aria-live="polite"
+                      >
+                        {tagMatchCount === null
+                          ? "Every product with this tag joins by itself."
+                          : tagMatchCount === 1
+                            ? "1 published piece matches this tag"
+                            : `${tagMatchCount} published pieces match this tag`}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="calm-dialog-field">
+                        Add more by hand
+                        <input
+                          type="search"
+                          value={searchQ}
+                          onChange={(e) => setSearchQ(e.target.value)}
+                          onKeyDown={(e) => {
+                            // Enter here searches; it must not save the collection.
+                            if (e.key === "Enter") e.preventDefault();
+                          }}
+                          className="calm-dialog-input"
+                          placeholder="Search products"
+                        />
+                      </label>
+                      {searchHits.length > 0 ? (
+                        <ul className="calm-dialog-hits" aria-label="Products found">
+                          {searchHits.map((p) => {
+                            const added = manualIds.includes(p.id);
+                            return (
+                              <li key={p.id}>
+                                <button
+                                  type="button"
+                                  disabled={added}
+                                  onClick={() => addManual(p)}
+                                  className="calm-dialog-hit"
+                                >
+                                  <span className="calm-dialog-thumb">
+                                    {p.images[0]?.url ? (
+                                      <Image src={p.images[0].url} alt="" fill className="object-cover" sizes="34px" />
+                                    ) : null}
+                                  </span>
+                                  <span className="min-w-0 flex-1">{p.name}</span>
+                                  {added ? <span className="calm-dialog-hint">Added</span> : null}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
+                      {manualIds.length ? (
+                        <ul className="calm-dialog-picks" aria-label="Pieces added by hand">
+                          {manualIds.map((id) => {
+                            const pr = manualPreview[id];
+                            return (
+                              <li key={id} className="calm-dialog-chip">
+                                <span className="calm-dialog-thumb">
+                                  {pr?.thumb ? (
+                                    <Image src={pr.thumb} alt="" fill className="object-cover" sizes="34px" />
+                                  ) : null}
+                                </span>
+                                <span className="calm-dialog-chip-name">{pr?.name ?? id}</span>
+                                <button
+                                  type="button"
+                                  className="calm-dialog-chip-x"
+                                  onClick={() => removeManual(id)}
+                                  aria-label={`Remove ${pr?.name ?? "this piece"}`}
+                                >
+                                  <span aria-hidden>
+                                    <X size={13} />
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
+                      <p className="calm-dialog-hint">
+                        Pieces added by hand show first. {manualIds.length} of 100 added.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="calm-dialog-col">
+                  <div className="calm-dialog-cover">
+                    <div className="calm-dialog-cover-pic">
+                      {watchCover ? (
+                        <Image src={watchCover} alt="" fill className="object-cover" sizes="132px" />
+                      ) : (
+                        <span className="calm-dialog-hint">No picture yet</span>
+                      )}
+                    </div>
+                    <div className="calm-dialog-cover-side">
+                      <p className="font-medium">Cover picture</p>
+                      <p className="calm-dialog-hint">An upright picture works best (3 by 4).</p>
+                      <label className="calm-dialog-btn">
+                        {uploading ? "Uploading…" : watchCover ? "Change picture" : "Add picture"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                          className="sr-only"
+                          disabled={uploading}
+                          onChange={onPickFile}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <UploadProgressBar value={uploadProgress} />
+                  <label className="calm-dialog-field">
+                    Or paste a picture link
+                    <input
+                      type="text"
+                      inputMode="url"
+                      autoComplete="off"
+                      {...form.register("coverImage")}
+                      aria-invalid={invalid("coverImage")}
+                      className="calm-dialog-input"
+                      placeholder="https://"
+                    />
+                    {fieldError("coverImage")}
+                  </label>
+                  <label className="calm-dialog-field">
+                    Describe the picture
+                    <input
+                      {...form.register("coverImageAlt")}
+                      aria-invalid={invalid("coverImageAlt")}
+                      className="calm-dialog-input"
+                    />
+                    {fieldError("coverImageAlt")}
+                  </label>
+
+                  <div className="calm-dialog-rule">
+                    <SwitchRow
+                      title="On the website"
+                      hint={
+                        watchPublished
+                          ? editing?.isPublished
+                            ? "Clients can see it now."
+                            : "Clients can see it once you save."
+                          : editing?.isPublished
+                            ? "Saving asks you to confirm before pieces are hidden, including pieces that also sit in other collections."
+                            : "Leave this off until launch."
+                      }
+                      {...form.register("isPublished")}
+                    />
+                    <SwitchRow
+                      title="Featured on the homepage"
+                      hint="Shows with your other featured collections."
+                      {...form.register("isFeatured")}
+                    />
+                    <label className="calm-dialog-field">
+                      Place in the list
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        {...form.register("displayOrder", {
+                          setValueAs: (v) => {
+                            if (v === "" || v === null || v === undefined) return 0;
+                            const n = Number(v);
+                            return Number.isFinite(n) ? n : 0;
+                          },
+                        })}
+                        aria-invalid={invalid("displayOrder")}
+                        className="calm-dialog-input"
+                      />
+                      {fieldError("displayOrder")}
+                    </label>
+                  </div>
+
+                  <div className="calm-dialog-rule">
+                    <button
+                      type="button"
+                      onClick={() => setSeoOpen((v) => !v)}
+                      aria-expanded={seoOpen}
+                      className="calm-dialog-fold"
+                    >
+                      How it looks on Google
+                      <span aria-hidden>{seoOpen ? "Hide" : "Show"}</span>
+                    </button>
+                    {seoOpen ? (
+                      <div className="calm-dialog-folded">
+                        <label className="calm-dialog-field">
+                          Title
+                          <input {...form.register("metaTitle")} maxLength={60} className="calm-dialog-input" />
+                        </label>
+                        <label className="calm-dialog-field">
+                          Short description
+                          <textarea
+                            {...form.register("metaDescription")}
+                            maxLength={160}
+                            rows={3}
+                            className="calm-dialog-input"
+                          />
+                        </label>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="relative z-20 flex shrink-0 justify-end gap-3 border-t border-sand bg-bg-card px-6 py-4">
+            <div className="calm-dialog-foot">
               <Dialog.Close asChild>
-                <button type="button" className="border border-sand px-4 py-2 font-body text-12px">
+                <button type="button" className="calm-dialog-btn">
                   Cancel
                 </button>
               </Dialog.Close>
               <button
                 type="submit"
-                disabled={isEdit && editLoading}
-                className="bg-[#37392d] px-5 py-2 font-body text-12px font-medium uppercase tracking-wide text-white disabled:opacity-50"
+                data-main
+                disabled={form.formState.isSubmitting || (isEdit && editLoading)}
+                className="calm-dialog-btn"
               >
-                Save collection
+                {form.formState.isSubmitting ? "Saving…" : "Save collection"}
               </button>
             </div>
           </form>

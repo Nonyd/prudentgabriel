@@ -95,6 +95,8 @@
     "test:post-delivery": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-post-delivery.ts",
     "test:payment-bind": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-payment-bind.ts",
     "test:rollapay": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-rollapay.ts",
+    "test:wallet": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-wallet.ts",
+    "test:dashboard-features": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-dashboard-features.ts",
     "test:bespoke-balance-bind": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-bespoke-balance-bind.ts",
     "test:token-rate-limits": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-token-rate-limits.ts",
     "test:not-found-status": "tsx --tsconfig tsconfig.scripts.json --import ./scripts/test-db-guard.ts scripts/test-not-found-status.ts",

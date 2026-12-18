@@ -6,6 +6,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { AUTH_WINDOW_MS, accountKey } from "@/lib/auth-limits";
 import {
   CHAT_MESSAGE_INCLUDE,
+  chatContextChange,
   chatCookieMaxAgeSec,
   chatCookieOptions,
   chatMessageView,
@@ -163,10 +164,12 @@ export async function POST(req: NextRequest) {
   // She already has a conversation (cookie or account): this is another message in it.
   if (visitor.conversation) {
     const c = visitor.conversation;
+    const about = await chatContextChange(c, { path: data.path, userId: visitor.user?.id });
     await prisma.chatMessage.create({ data: { conversationId: c.id, author: ChatAuthor.VISITOR, body: data.message, createdAt: now } });
     const updated = await prisma.chatConversation.update({
       where: { id: c.id },
       data: {
+        ...about,
         lastMessageAt: now,
         visitorSeenAt: now,
         status: ChatStatus.OPEN,

@@ -1,13 +1,17 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ChevronRight, PenLine } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { isGeneralAdminRole, resolveSessionAccess } from "@/lib/admin-auth";
-import { AdminEmailTemplatesClient } from "@/components/admin/content/AdminEmailTemplatesClient";
+import { EMAIL_TEMPLATE_BY_KEY, type EmailTemplateKey } from "@/lib/admin-email-catalog";
 import { getAllEmailTemplates } from "@/lib/admin-email-template-store";
-import Link from "next/link";
-import { ChevronRight, PenLine } from "lucide-react";
 import { CalmPageHeader } from "@/components/admin/calm-house/CalmHouse";
+import { AdminEmailTemplatesClient } from "@/components/admin/content/AdminEmailTemplatesClient";
+import { EMAIL_SENT_WHEN, emailGroupOf } from "@/components/admin/content/email-template-when";
 
-export default async function AdminEmailTemplatesPage() {
+type Props = { searchParams: Promise<{ template?: string; key?: string }> };
+
+export default async function AdminEmailTemplatesPage({ searchParams }: Props) {
   const session = await auth();
   // The viewed-as role while the Super Admin views as someone, so she sees what they see.
   const access = session?.user ? await resolveSessionAccess(session) : null;
@@ -15,13 +19,28 @@ export default async function AdminEmailTemplatesPage() {
     redirect("/admin");
   }
 
+  // A link that names a template opens its page.
+  const asked = await searchParams;
+  const wanted = asked.template ?? asked.key;
+  if (wanted && Object.hasOwn(EMAIL_TEMPLATE_BY_KEY, wanted)) {
+    redirect(`/admin/content/email-templates/${wanted}`);
+  }
+
   const templates = await getAllEmailTemplates();
+  const rows = Object.values(templates).map((t) => ({
+    key: t.key as EmailTemplateKey,
+    label: t.label,
+    subject: t.subject,
+    group: emailGroupOf(t),
+    when: EMAIL_SENT_WHEN[t.key],
+    lastEdited: t.lastEdited,
+  }));
 
   return (
     <div className="space-y-6">
       <CalmPageHeader
         title="Email templates"
-        subtitle="Every email the house sends, in our voice. Saving a template changes what customers actually receive."
+        subtitle="The emails the house sends, in our voice. Saving a template changes what people actually receive."
       />
       {access.role === "SUPER_ADMIN" ? (
         <div className="calm-card card-surface relative flex items-center gap-4 rounded-2xl px-5 py-4">
@@ -44,10 +63,7 @@ export default async function AdminEmailTemplatesPage() {
           </span>
         </div>
       ) : null}
-      <AdminEmailTemplatesClient
-        templates={templates}
-        adminEmail={session.user.email ?? ""}
-      />
+      <AdminEmailTemplatesClient rows={rows} />
     </div>
   );
 }

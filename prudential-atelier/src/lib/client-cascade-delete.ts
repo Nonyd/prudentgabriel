@@ -230,6 +230,7 @@ async function loadClientPlan(profile: {
     reviews,
     testimonials,
     pointsEntries,
+    walletEntries,
     measurements,
     moodboards,
     eventDates,
@@ -253,6 +254,7 @@ async function loadClientPlan(profile: {
     prisma.review.count({ where: { OR: [{ userId: user.id }, { consultationId: { in: bookingIds } }] } }),
     prisma.testimonial.count({ where: { userId: user.id } }),
     prisma.pointsTransaction.count({ where: { OR: [{ userId: user.id }, { orderId: { in: orderIds } }] } }),
+    prisma.walletEntry.count({ where: { userId: user.id } }),
     prisma.measurement.count({ where: { clientId: profile.id } }),
     prisma.moodboard.count({ where: { clientId: profile.id } }),
     prisma.eventDate.count({ where: { clientId: profile.id } }),
@@ -282,6 +284,7 @@ async function loadClientPlan(profile: {
     reviews,
     testimonials,
     pointsEntries,
+    walletEntries,
     measurements,
     moodboards,
     eventDates,
@@ -437,6 +440,7 @@ async function deleteClientGraph(tx: Prisma.TransactionClient, plan: ClientPlan)
     },
   });
   await tx.pointsTransaction.deleteMany({ where: { OR: [{ userId }, { orderId: { in: orderIds } }] } });
+  await tx.walletEntry.deleteMany({ where: { userId } });
   await tx.checkoutSession.deleteMany({
     where: { OR: [{ userId }, { email: ci(email) }, { orderId: { in: orderIds } }] },
   });

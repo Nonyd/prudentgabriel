@@ -102,9 +102,9 @@ export function AdminSettingsGroupClient({ groupSlug }: { groupSlug: AdminSettin
               Developer settings
             </Link>
             . Transactional copy is edited under{" "}
-            <a href="/admin/content/email-templates" className="text-choc underline underline-offset-2 hover:text-ink">
+            <Link href="/admin/content/email-templates" className="text-choc underline underline-offset-2 hover:text-ink">
               Content → Email templates
-            </a>
+            </Link>
             .
           </p>
           <SettingsGroupCard title="From address" group="EMAIL" rows={rowsFor("EMAIL")} onSaved={load} />

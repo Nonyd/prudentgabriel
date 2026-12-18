@@ -1,6 +1,7 @@
-import { ChatContextKind, type ChatAuthor } from "@prisma/client";
+import { ChatContextKind, type ChatAuthor, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
+import { provenEmail } from "@/lib/email-verification";
 import { CHAT_NOTIFY_BELL_KEY, CHAT_NOTIFY_EMAIL_KEY } from "@/lib/admin-alerts";
 import { PUBLIC_PRODUCT_WHERE } from "@/lib/product-visibility";
 import { generateCapabilityToken, hashCapabilityToken, isLegacyCuidToken } from "@/lib/capability-token";
@@ -156,6 +157,22 @@ export async function resolveChatContext(input: {
     });
     if (order) return { ...base, kind: ChatContextKind.ORDER, label: `Order ${order.orderNumber}`, orderRef: order.orderNumber };
   }
+  // /account/orders/bespoke/<id>: the same rule as that page, hers or filed under her proven email.
+  const commission = path.match(/^\/account\/orders\/bespoke\/([a-z0-9]{10,40})\/?$/i);
+  if (commission && input.userId) {
+    const email = await provenEmail(input.userId);
+    const order = await prisma.bespokeOrder.findFirst({
+      where: {
+        id: commission[1],
+        OR: [
+          { clientProfile: { userId: input.userId } },
+          ...(email ? [{ clientEmail: { equals: email, mode: "insensitive" as const } }] : []),
+        ],
+      },
+      select: { orderRef: true },
+    });
+    if (order) return { ...base, kind: ChatContextKind.ORDER, label: `Commission ${order.orderRef}`, orderRef: order.orderRef };
+  }
   if (/^\/(track|account)(\/|$)/.test(path)) {
     if (orderRef) return { ...base, kind: ChatContextKind.ORDER, label: `Order ${orderRef}`, orderRef };
     return { ...base, kind: ChatContextKind.GENERAL };
@@ -163,6 +180,20 @@ export async function resolveChatContext(input: {
 
   if (/^\/(shop|cart|checkout|rtw|kids|collections)(\/|$)/.test(path)) return { ...base, kind: ChatContextKind.SHOP };
   return { ...base, kind: ChatContextKind.GENERAL };
+}
+
+/**
+ * She wrote again from the page of one of her own orders: point the conversation at that order, so
+ * the studio sees which piece she means. Any other page leaves the conversation as it was.
+ */
+export async function chatContextChange(
+  convo: { orderRef: string | null },
+  input: { path?: string; userId?: string | null },
+): Promise<Partial<Pick<Prisma.ChatConversationUncheckedUpdateInput, "contextKind" | "contextPath" | "contextLabel" | "orderRef">>> {
+  if (!input.userId || !input.path?.startsWith("/account/orders/")) return {};
+  const ctx = await resolveChatContext({ path: input.path, userId: input.userId });
+  if (ctx.kind !== ChatContextKind.ORDER || ctx.orderRef === convo.orderRef) return {};
+  return { contextKind: ctx.kind, contextPath: ctx.path, contextLabel: ctx.label, orderRef: ctx.orderRef };
 }
 
 /** The house's opening line for a conversation, by context. Never a price. */

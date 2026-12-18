@@ -22,7 +22,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="card-surface calm-catalogue-kpi rounded-2xl p-6 print:break-inside-avoid">
       <h2 className="flex items-center gap-3 font-display text-[24px] font-semibold text-ink">
-        <span className="calm-catalogue-step-no flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sand/40 font-sans text-sm font-medium text-ink">
+        <span className="calm-steps-no">
           {n}
         </span>
         {title}
@@ -34,9 +34,9 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 export function ProductUploadGuide() {
   return (
-    <article className="mx-auto max-w-3xl space-y-6 pb-16 font-sans">
+    <article className="calm-steps-root calm-steps-guide mx-auto max-w-3xl space-y-6 pb-16 font-sans">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0 flex-1 basis-72">
           <Link
             href="/admin/products"
             className="mb-2 inline-flex items-center gap-1.5 font-sans text-13px text-text-mid hover:text-ink print:hidden"

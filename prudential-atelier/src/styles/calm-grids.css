@@ -1,0 +1,370 @@
+/*
+ * Direction A · Atelier Calm: the attendance grids, the store's daily bars and the
+ * order address labels. Prefixes: calm-grid-, calm-bars-, calm-label-. Light-only
+ * colours sit behind :root:not([data-theme="dark"]). Solid status fills carry their
+ * own ink, so they read the same in both themes.
+ */
+
+/* ---------- Attendance grid ---------- */
+
+/* Relative, so the screen-reader text inside scrolls with it and never widens the page. */
+.calm-grid-scroll {
+  position: relative;
+  margin-top: 0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.calm-grid-scroll:focus-visible,
+.calm-bars-scroll:focus-visible,
+.calm-grid-nav:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+.calm-grid-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+}
+.calm-grid-table thead th {
+  padding: 0.4rem 3px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--text-mid);
+}
+.calm-grid-table thead th[data-today] {
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.calm-grid-table tbody th,
+.calm-grid-table tbody td {
+  border-top: 1px solid rgb(212 187 172 / 0.35);
+  padding: 5px 3px;
+}
+
+/* Names stay put while the days slide under them. */
+.calm-grid-table tr > .calm-grid-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 170px;
+  min-width: 112px;
+  max-width: 170px;
+  padding-left: 0;
+  padding-right: 10px;
+  text-align: left;
+  background: var(--bg-card);
+}
+.calm-grid-person {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 500;
+}
+.calm-grid-note {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-light);
+}
+.calm-grid-table tr > .calm-grid-total {
+  min-width: 64px;
+  padding-left: 10px;
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-mid);
+}
+.calm-grid-table tbody .calm-grid-total {
+  font-size: 14px;
+}
+
+.calm-grid-cell {
+  display: flex;
+  min-width: 78px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  background: rgb(212 187 172 / 0.16);
+}
+.calm-grid-table[data-view="month"] .calm-grid-cell {
+  min-width: 30px;
+}
+.calm-grid-cell[data-status="on_time"],
+.calm-grid-swatch[data-status="on_time"] {
+  background: #2f5e3d;
+  color: #fff;
+}
+.calm-grid-cell[data-status="late"],
+.calm-grid-swatch[data-status="late"] {
+  background: #c9a84c;
+  color: #2a1a0e;
+}
+.calm-grid-cell[data-status="absent"],
+.calm-grid-swatch[data-status="absent"] {
+  background: #8b3040;
+  color: #fff;
+}
+
+.calm-grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-mid);
+}
+.calm-grid-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.calm-grid-swatch {
+  display: inline-flex;
+  height: 18px;
+  width: 18px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.calm-grid-foot {
+  margin-top: 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.calm-grid-nav {
+  display: inline-flex;
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--sand);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  transition: border-color 180ms var(--ease-glass);
+}
+:root:not([data-theme="dark"]) .calm-grid-nav {
+  border-color: #d9c3ad;
+  color: #442913;
+}
+.calm-grid-nav:hover:not(:disabled),
+:root:not([data-theme="dark"]) .calm-grid-nav:hover:not(:disabled) {
+  border-color: var(--lightbr);
+}
+.calm-grid-nav:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.calm-grid-tools button.calm-catalogue-btn,
+.calm-grid-tools button.calm-catalogue-filter {
+  min-height: 44px;
+}
+
+/* ---------- Store: issued each day ---------- */
+
+.calm-bars-scroll {
+  position: relative;
+  margin-top: 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+.calm-bars-scroll > .sr-only {
+  top: 0;
+  left: 0;
+}
+.calm-bars-plot {
+  display: flex;
+  min-width: 480px;
+  height: 250px;
+  gap: 10px;
+  padding-top: 6px;
+}
+.calm-bars-col {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--text-mid);
+}
+.calm-bars-value {
+  font-variant-numeric: tabular-nums;
+}
+/* 62px is the number above and the two-line day below, with their gaps. */
+.calm-bars-bar {
+  width: 100%;
+  max-width: 44px;
+  height: calc((100% - 62px) * var(--calm-bar, 0));
+  min-height: 3px;
+  border-radius: 8px 8px 3px 3px;
+  background: #98755b;
+  transform-origin: bottom center;
+  animation: calm-bars-grow 0.6s var(--ease-out) backwards;
+}
+[data-theme="dark"] .calm-bars-bar {
+  background: #c9a88a;
+}
+.calm-bars-bar[data-zero],
+[data-theme="dark"] .calm-bars-bar[data-zero] {
+  border-radius: 3px;
+  background: rgb(212 187 172 / 0.5);
+}
+
+@keyframes calm-bars-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.calm-bars-empty {
+  margin-top: 1rem;
+  border-radius: 12px;
+  border: 1px dashed var(--sand);
+  padding: 2rem 1.25rem;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text-mid);
+}
+
+.calm-bars-low {
+  margin-top: 0.5rem;
+  font-family: var(--font-ui);
+}
+.calm-bars-low > li {
+  padding: 10px 0;
+}
+.calm-bars-low > li + li {
+  border-top: 1px solid rgb(212 187 172 / 0.35);
+}
+
+/* ---------- Orders: tap targets on the pills these features add or share ---------- */
+
+.calm-ops-btn.calm-label-tap,
+.calm-ops-field.calm-label-tap,
+.calm-ops-bulkbar button.calm-label-tap {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* On phones the orders bar sits above the tab bar, or its buttons cannot be pressed. */
+@media (max-width: 1023px) {
+  .calm-ops-bulkbar:has(.calm-label-tap) {
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    width: max-content;
+    border-radius: 28px;
+  }
+}
+
+/* ---------- Address labels (always dark ink on white: they are paper) ---------- */
+
+.calm-label-sheet {
+  display: grid;
+  gap: 12px;
+  max-width: 860px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) {
+  .calm-label-sheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.calm-label-card {
+  display: flex;
+  min-height: 250px;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #98755b;
+  border-radius: 10px;
+  background: #fff;
+  padding: 16px 18px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.4;
+  color: #1a0f08;
+  overflow-wrap: anywhere;
+}
+.calm-label-order {
+  font-size: 14px;
+}
+.calm-label-small {
+  font-size: 12px;
+  color: #4a3424;
+}
+.calm-label-name {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.calm-label-to address {
+  margin-top: 4px;
+  font-style: normal;
+}
+.calm-label-to address span {
+  display: block;
+}
+.calm-label-phone {
+  margin-top: 4px;
+  font-weight: 600;
+}
+.calm-label-from {
+  margin-top: auto;
+  border-top: 1px solid #d4bbac;
+  padding-top: 8px;
+  font-size: 13px;
+}
+
+@media print {
+  /* Grid rows split across pages in some browsers; inline blocks do not. */
+  .calm-label-sheet {
+    display: block;
+    max-width: none;
+    font-size: 0;
+  }
+  .calm-label-card {
+    display: inline-flex;
+    width: 48.5%;
+    min-height: 62mm;
+    margin: 0 1.5% 5mm 0;
+    vertical-align: top;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-bars-bar {
+    animation: none;
+  }
+  .calm-grid-nav {
+    transition: none;
+  }
+}

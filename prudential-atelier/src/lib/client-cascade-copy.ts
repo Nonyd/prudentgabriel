@@ -36,6 +36,7 @@ export type ClientCascadeCounts = {
   reviews: number;
   testimonials: number;
   pointsEntries: number;
+  walletEntries: number;
   measurements: number;
   moodboards: number;
   eventDates: number;
@@ -126,6 +127,7 @@ export function clientCountsSummary(c: ClientCascadeCounts, receivedNGN: number)
   if (c.eventDates) parts.push(plural(c.eventDates, "event date", "event dates"));
   if (c.clientNotes) parts.push(plural(c.clientNotes, "client note", "client notes"));
   if (c.pointsEntries) parts.push(plural(c.pointsEntries, "points entry", "points entries"));
+  if (c.walletEntries) parts.push(plural(c.walletEntries, "wallet entry", "wallet entries"));
   if (c.reviews) parts.push(plural(c.reviews, "review", "reviews"));
   if (c.testimonials) parts.push(plural(c.testimonials, "testimonial", "testimonials"));
   if (c.addresses) parts.push(plural(c.addresses, "address", "addresses"));

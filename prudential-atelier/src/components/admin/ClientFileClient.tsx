@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import type { BespokeStage } from "@prisma/client";
 import toast from "react-hot-toast";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { avatarTone, formatDate, formatPrice, formatNGN, getInitials } from "@/lib/utils";
@@ -9,15 +10,26 @@ import { ClientMeasurementsPanel, type MeasurementData } from "@/components/admi
 import { CommissionMeasurementsCard } from "@/components/admin/CommissionFilePanels";
 import { UploadProgressBar } from "@/components/admin/UploadProgressBar";
 import { xhrPostFormData } from "@/lib/admin-upload-xhr";
+import {
+  ClientFileNav,
+  ClientFileStageBar,
+  ClientFileSummary,
+  isSectionId,
+  sectionInfos,
+  type SectionId,
+} from "@/components/admin/ClientFileSections";
 import { NOTE_MAX, NOTE_SECTION_LABELS, type NoteSection } from "@/lib/atelier/commission-notes-shared";
 
 /**
- * Slice BC1 — the client file. Everything about her gown on one page, in the
- * order Mrs. Prudent described it. What each viewer gets is decided by the API
+ * Slice BC1 — the client file. Everything about her gown in one place: a side menu
+ * with one section open at a time, her pictures first. What each viewer gets is decided by the API
  * (GET /api/clients/:id/file); a section that is not theirs arrives as a reason,
  * never as data, and is shown as such rather than left blank.
  *
  * Slice BD3 — the sections as the house named them on 12 October.
+ *
+ * Every section stays mounted and is only hidden, so words typed in one are still
+ * there when she comes back to it. The open section is the page's #hash.
  */
 
 type Hidden = { visible: false; reason: string };
@@ -172,7 +184,17 @@ type Cost = {
   } | null;
 }[];
 
-type ClientFile = {
+export type Commission = {
+  id: string;
+  orderRef: string;
+  title: string;
+  currentStage: BespokeStage;
+  currentStageLabel: string | null;
+  status: string;
+  createdAt: string;
+};
+
+export type ClientFile = {
   client: { id: string; firstName: string | null; name?: string | null; email?: string; phone?: string | null; loyaltyTier?: string };
   scope: "house" | "workroom";
   contactHidden: boolean;
@@ -188,7 +210,7 @@ type ClientFile = {
   canUploadSketches?: boolean;
   canChangeEmail?: boolean;
   accountUserId?: string | null;
-  commissions: { id: string; orderRef: string; title: string; currentStageLabel: string | null; status: string; createdAt: string }[];
+  commissions: Commission[];
   sections: {
     consultation: Section<Consultation>;
     measurements: Section<Measurements>;
@@ -280,7 +302,7 @@ function ChangeClientEmail({ userId, currentEmail, onDone }: { userId: string; c
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink hover:border-nut"
+        className="inline-flex min-h-[44px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink hover:border-nut"
       >
         Change sign-in email
       </button>
@@ -309,11 +331,11 @@ function ChangeClientEmail({ userId, currentEmail, onDone }: { userId: string; c
           type="button"
           disabled={busy}
           onClick={() => void save()}
-          className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
         >
           {busy ? "Saving…" : "Change email"}
         </button>
-        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-[40px] px-3 font-sans text-sm text-text-mid underline underline-offset-2">
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-[44px] px-3 font-sans text-sm text-text-mid underline underline-offset-2">
           Cancel
         </button>
       </div>
@@ -325,11 +347,14 @@ export function ClientFileClient({
   clientId,
   portal = "admin",
   tabs,
+  active = true,
 }: {
   clientId: string;
   portal?: "admin" | "staff";
   /** The admin page's switch between the file and the record, shown under the header. */
   tabs?: React.ReactNode;
+  /** False while the admin page shows the record instead; the file reloads when it is shown again. */
+  active?: boolean;
 }) {
   const [file, setFile] = useState<ClientFile | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -343,9 +368,26 @@ export function ClientFileClient({
     setFile((await res.json()) as ClientFile);
   }, [clientId]);
 
+  const wasActive = useRef(false);
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (active && !wasActive.current) void load();
+    wasActive.current = active;
+  }, [active, load]);
+
+  const { section, chosenRef, openSection, chooseCommission } = useFileLocation(active);
+
+  // Her newest piece still being made, unless the link names another.
+  const commission = useMemo(() => {
+    const list = file?.commissions ?? [];
+    const newest = (rows: Commission[]) =>
+      [...rows].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+    return (
+      list.find((c) => c.orderRef === chosenRef) ??
+      newest(list.filter((c) => c.status !== "DELIVERED" && c.status !== "CANCELLED")) ??
+      newest(list) ??
+      null
+    );
+  }, [file, chosenRef]);
 
   if (error || !file) {
     return (
@@ -363,13 +405,15 @@ export function ClientFileClient({
   const { sections: s } = file;
   const orderHref = (id: string) => (portal === "admin" ? `/admin/bespoke/${id}` : `/staff/orders/${id}`);
   const clientName = file.client.name ?? file.client.firstName ?? "Client";
-  const pictures = collectPictures(s);
+  const pictures = collectPictures(s, commission?.orderRef ?? null);
   const canAddPictures = portal === "admin" && file.scope === "house";
+  const infos = sectionInfos(s, commission?.orderRef ?? null, pictures.length);
 
   // Admins edit from the file (the notes routes and the order page check again).
   const edit: FileEdit = {
     canEdit: portal === "admin" && file.scope === "house",
     commissions: file.commissions.map((c) => ({ id: c.id, orderRef: c.orderRef })),
+    chosenRef: commission?.orderRef ?? null,
     reload: () => void load(),
   };
 
@@ -382,300 +426,406 @@ export function ClientFileClient({
 
   return (
     <FileEditContext.Provider value={edit}>
-    <div className="space-y-8">
-      <div className="space-y-6">
-        <header className="flex flex-wrap items-center gap-4 sm:gap-5">
-          <span className="calm-avatar calm-client-avatar" data-tone={avatarTone(clientName)} aria-hidden>
-            {getInitials(clientName)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display leading-tight text-ink">{clientName}</h1>
-            {file.contactHidden ? (
-              <p className="mt-1 font-sans text-sm text-text-mid">Contact details are kept for the client desk.</p>
-            ) : contact ? (
-              <p className="mt-1 break-words font-sans text-sm text-text-mid">{contact}</p>
-            ) : null}
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              {file.client.loyaltyTier ? <span className="calm-tag">{file.client.loyaltyTier}</span> : null}
-              <span className="calm-chip" data-tone="neutral">
-                {file.commissions.length === 0
-                  ? "No commissions yet"
-                  : `${file.commissions.length} commission${file.commissions.length === 1 ? "" : "s"}`}
-              </span>
-              {pictures.length ? (
-                <span className="calm-chip" data-tone="neutral">
-                  {pictures.length} picture{pictures.length === 1 ? "" : "s"}
-                </span>
-              ) : null}
-              {file.readOnly ? (
-                <span className="calm-chip" data-tone="needs">
-                  View only{file.canUploadSketches ? " · you can add sketches under Illustrations" : ""}
-                </span>
-              ) : null}
-            </div>
-          </div>
-          {showViewAs || emailChange ? (
-            <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto sm:justify-end">
-              {emailChange ? (
-                <ChangeClientEmail userId={emailChange.userId} currentEmail={emailChange.email} onDone={() => void load()} />
-              ) : null}
-              {showViewAs ? <ViewAsClientButton clientId={clientId} /> : null}
-            </div>
+    <OpenSectionContext.Provider value={section}>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center gap-4 sm:gap-5">
+        <span className="calm-avatar calm-client-avatar" data-tone={avatarTone(clientName)} aria-hidden>
+          {getInitials(clientName)}
+        </span>
+        <div className="calm-file-heading min-w-0">
+          <h1 className="break-words font-display leading-tight text-ink">{clientName}</h1>
+          {commission ? (
+            <p className="mt-1 break-words font-sans text-sm text-ink">
+              {commission.title} <span className="text-text-mid">· {commission.orderRef}</span>
+            </p>
           ) : null}
-        </header>
-
-        {tabs}
-      </div>
-
-      {/* The owner, 18 December: her pictures and mood boards come first, they are what remind the house who she is. */}
-      <PictureStrip pictures={pictures} canAdd={canAddPictures} />
-
-      {/* BD6: one header, every job she has commissioned, each its own file. */}
-      <section aria-labelledby="client-commissions-title">
-        <h2
-          id="client-commissions-title"
-          className="font-sans text-11px font-semibold uppercase tracking-[0.14em] text-text-light"
-        >
-          Her commissions
-        </h2>
-        {file.commissions.length === 0 ? (
-          <p className="mt-3 font-sans text-sm text-text-mid">No commissions yet.</p>
-        ) : (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {file.commissions.map((c) => (
-              <li key={c.id} className="calm-card card-surface relative flex items-center gap-3 p-4 sm:p-5">
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-11px text-text-light">{c.orderRef}</p>
-                  <Link
-                    href={orderHref(c.id)}
-                    className="mt-0.5 block truncate font-sans text-base font-medium text-ink after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none"
-                  >
-                    {c.title}
-                  </Link>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <CommissionChip status={c.status} stageLabel={c.currentStageLabel} />
-                    <span className="font-sans text-xs text-text-mid">Since {date(c.createdAt)}</span>
-                  </div>
-                </div>
-                <span className="pill-chevron shrink-0" aria-hidden>
-                  <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <SectionJumpBar sections={s} />
-
-      {/* Her pictures first: sketches, mood boards and every step's photos are what the house opens a file for. */}
-      <FileSection id="illustrations" title="Illustration, mood board and photos" section={s.illustrations}>
-        {(d) => (
-          <IllustrationsView
-            data={d}
-            clientId={clientId}
-            canAdd={portal === "admin" && file.scope === "house"}
-            canRemove={portal === "admin" && Boolean(file.canRemovePictures)}
-            picturesOnly={Boolean(file.picturesOnly)}
-            canUploadSketches={Boolean(file.canUploadSketches)}
-            onAdded={() => void load()}
-          />
-        )}
-      </FileSection>
-
-      <FileSection id="consultation" title="Consultation" section={s.consultation}>
-        {(d) => (
-          <>
-            <ConsultationView data={d} />
-            <CardTools section="consultation" placeholder="Add to the consultation — what she said, a call, a decision…" />
-          </>
-        )}
-      </FileSection>
-
-      {/* The brief sits under the consultation: what she asked for, then everything since. */}
-      <FileSection id="brief" title="Production brief" section={s.brief}>
-        {(d) => (
-          <PerCommission rows={d}>
-            {(g) => (
-              <>
-                {g.brief ? <p className="whitespace-pre-line font-sans text-sm text-ink">{g.brief}</p> : <Empty>No brief written yet.</Empty>}
-                <Notes notes={g.notes} />
-                {portal === "admin" ? (
-                  <AddNote
-                    section="brief"
-                    commissions={[{ id: g.orderId, orderRef: g.orderRef }]}
-                    placeholder="Add a note to the brief — a change she asked for, a call, a decision…"
-                    onAdded={() => void load()}
-                  />
-                ) : null}
-              </>
-            )}
-          </PerCommission>
-        )}
-      </FileSection>
-
-      <FileSection id="measurements" title="Measurements" section={s.measurements}>
-        {(d) => (
-          <>
-            <MeasurementsView data={d} />
-            {portal === "admin" ? (
-              <MeasurementsEntry
-                clientId={file.client.id}
-                clientName={file.client.name ?? file.client.firstName ?? "the client"}
-                commissions={file.commissions}
-                profile={d.profile}
-                onSaved={() => void load()}
-              />
+          {file.contactHidden ? (
+            <p className="mt-1 font-sans text-sm text-text-mid">Contact details are kept for the client desk.</p>
+          ) : contact ? (
+            <p className="mt-1 break-words font-sans text-sm text-text-mid">{contact}</p>
+          ) : null}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            {file.client.loyaltyTier ? <span className="calm-tag">{file.client.loyaltyTier}</span> : null}
+            <span className="calm-chip" data-tone="neutral">
+              {file.commissions.length === 0
+                ? "No commissions yet"
+                : `${file.commissions.length} commission${file.commissions.length === 1 ? "" : "s"}`}
+            </span>
+            {file.readOnly ? (
+              <span className="calm-chip" data-tone="needs">
+                View only{file.canUploadSketches ? " · you can add sketches under Photos & mood board" : ""}
+              </span>
             ) : null}
-          </>
-        )}
-      </FileSection>
+          </div>
+        </div>
+        <div className="flex w-full flex-wrap items-start gap-2 xl:w-auto xl:justify-end">
+          {emailChange ? (
+            <ChangeClientEmail userId={emailChange.userId} currentEmail={emailChange.email} onDone={() => void load()} />
+          ) : null}
+          {showViewAs ? <ViewAsClientButton clientId={clientId} /> : null}
+          {commission ? (
+            <Link
+              href={orderHref(commission.id)}
+              className="inline-flex min-h-[44px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90"
+            >
+              Open the order
+            </Link>
+          ) : null}
+        </div>
+      </header>
 
-      <FileSection id="about" title="About the dress" section={s.about}>
-        {(d) => (
-          <>
-          <PerCommission rows={d}>
-            {(g) => (
-              <>
-                <p className="font-sans text-sm text-ink">
-                  {[g.occasion, g.garment].filter(Boolean).join(" · ") || "Occasion not recorded"}
-                </p>
-                {g.features.length ? (
-                  <ul className="mt-2 flex flex-wrap gap-2">
-                    {g.features.map((f) => (
-                      <li key={f.key} className="border border-sand px-3 py-1.5 font-sans text-sm text-ink">
-                        {f.label}
-                        {f.note ? <span className="text-text-mid"> — {f.note}</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {g.description ? <p className="mt-2 whitespace-pre-line font-sans text-sm text-text-mid">{g.description}</p> : null}
-                <Notes notes={g.notes} />
-              </>
-            )}
-          </PerCommission>
-          <CardTools section="about_dress" editWhat="the dress, its features and description" placeholder="Add about the dress…" />
-          </>
-        )}
-      </FileSection>
+      {tabs}
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <FileSection id="quotation" title="Quotation — what was agreed" section={s.quotation}>
-          {(d) => (
-            <>
-              <QuotationView data={d} />
-              <CardTools editWhat="the quotation" />
-            </>
-          )}
-        </FileSection>
-        <FileSection id="invoice" title="Invoice" section={s.invoice}>
-          {(d) => (
-            <>
-              <InvoiceView data={d} />
-              <CardTools editWhat="the invoice" />
-            </>
-          )}
-        </FileSection>
-      </div>
+      {file.commissions.length > 1 && commission ? (
+        <CommissionSwitch commissions={file.commissions} current={commission.orderRef} onChoose={chooseCommission} />
+      ) : null}
 
-      <FileSection id="balance" title="Balance" section={s.balance}>
-        {(d) => (
-          <>
-            <BalanceView data={d} />
-            <CardTools editWhat="the price and payments" />
-          </>
-        )}
-      </FileSection>
+      {commission ? <ClientFileStageBar commission={commission} /> : null}
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <FileSection id="beads" title="Beads needed" section={s.beads}>
-          {(d) => (
-            <>
-              <SpecView data={d} empty="No beads specified yet." />
-              <CardTools section="beads" editWhat="the beads" placeholder="Add about the beads…" />
-            </>
-          )}
-        </FileSection>
-        <FileSection id="fabric" title="Fabric type" section={s.fabric}>
-          {(d) => (
-            <>
-              <SpecView data={d} empty="No fabric specified yet." />
-              <CardTools section="fabric" editWhat="the fabric" placeholder="Add about the fabric…" />
-            </>
-          )}
-        </FileSection>
-      </div>
+      <div className="calm-file-layout">
+        <ClientFileNav infos={infos} current={section} onSelect={(id) => openSection(id)} />
 
-      <FileSection id="fitting" title="Fitting and alteration" section={s.fitting}>
-        {(d) => (
-          <>
-            <FittingView data={d} />
-            <CardTools section="fitting" editWhat="the fittings" placeholder="Add about a fitting or an alteration…" />
-          </>
-        )}
-      </FileSection>
+        <div className="min-w-0">
+          <div id="overview" hidden={section !== "overview"} className="calm-file-panel scroll-mt-24">
+            <div className="card-surface space-y-5 rounded-2xl p-5 md:p-6">
+              {/* The owner, 18 December: her pictures and mood boards come first, they are what remind the house who she is. */}
+              <PictureStrip pictures={pictures} canAdd={canAddPictures} onAll={() => openSection("illustrations", true)} />
+              <ClientFileSummary
+                file={file}
+                orderRef={commission?.orderRef ?? null}
+                infos={infos}
+                canAdd={edit.canEdit}
+                onSelect={(id) => openSection(id, true)}
+              />
+            </div>
 
-      <FileSection id="making" title="Who is making it" section={s.making}>
-        {(d) => (
-          <>
-          <PerCommission rows={d} head={(g) => `${g.orderRef} · now at ${g.currentStageLabel}`}>
-            {(g) =>
-              g.people.length === 0 ? (
-                <Empty>Nobody assigned yet.</Empty>
+            {/* BD6: every job she has commissioned, each its own file. */}
+            <section aria-labelledby="client-commissions-title" className="mt-6">
+              <h2 id="client-commissions-title" className="font-display text-24px font-semibold leading-tight text-ink">
+                Her commissions
+              </h2>
+              {file.commissions.length === 0 ? (
+                <p className="mt-3 font-sans text-sm text-text-mid">No commissions yet.</p>
               ) : (
-                <ul className="space-y-1 font-sans text-sm">
-                  {g.people.map((p, i) => (
-                    <li key={`${p.name}-${i}`}>
-                      <span className="text-ink">{p.name}</span>{" "}
-                      <span className="text-text-mid">
-                        — {p.roleLabel}, on {p.stageLabel ?? "—"}
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {file.commissions.map((c) => (
+                    <li key={c.id} className="calm-card card-surface relative flex items-center gap-3 p-4 sm:p-5">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-11px text-text-light">{c.orderRef}</p>
+                        <Link
+                          href={orderHref(c.id)}
+                          className="mt-0.5 block truncate font-sans text-base font-medium text-ink after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none"
+                        >
+                          {c.title}
+                        </Link>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <CommissionChip status={c.status} stageLabel={c.currentStageLabel} />
+                          <span className="font-sans text-xs text-text-mid">Since {date(c.createdAt)}</span>
+                        </div>
+                      </div>
+                      <span className="pill-chevron shrink-0" aria-hidden>
+                        <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                       </span>
                     </li>
                   ))}
                 </ul>
-              )
-            }
-          </PerCommission>
-          <CardTools editWhat="who is making it" />
-          </>
-        )}
-      </FileSection>
+              )}
+            </section>
+          </div>
 
-      <FileSection id="delivery" title="Delivery" section={s.delivery}>
-        {(d) => (
-          <>
-          <PerCommission rows={d} head={(g) => `${g.orderRef} · ${g.expectedDate ? date(g.expectedDate) : "no date"}`}>
-            {(g) => (
-              <div className="font-sans text-sm">
-                <p className="text-text-mid">{CONFIRMATION_LABEL[g.confirmation]}</p>
-                {g.address ? (
-                  <p className="mt-1 text-ink">
-                    {g.address.saved ?? g.address.clientLocation ?? "No address on file"}
-                    {g.address.eventLocation ? <span className="text-text-mid"> · Event: {g.address.eventLocation}</span> : null}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-xs text-text-light">The address is kept for the client desk.</p>
-                )}
-                <Notes notes={g.notes ?? []} />
-              </div>
+          <FileSection id="illustrations" title="Illustration, mood board and photos" section={s.illustrations}>
+            {(d) => (
+              <IllustrationsView
+                data={d}
+                clientId={clientId}
+                canAdd={portal === "admin" && file.scope === "house"}
+                canRemove={portal === "admin" && Boolean(file.canRemovePictures)}
+                picturesOnly={Boolean(file.picturesOnly)}
+                canUploadSketches={Boolean(file.canUploadSketches)}
+                onAdded={() => void load()}
+              />
             )}
-          </PerCommission>
-          <CardTools section="delivery" editWhat="the delivery date and address" placeholder="Add about the delivery…" />
-          </>
-        )}
-      </FileSection>
+          </FileSection>
 
-      <FileSection id="cost" title="Cost of production" section={s.cost}>
-        {(d) => (
-          <>
-            <CostView data={d} />
-            <CardTools editWhat="the costs" />
-          </>
-        )}
-      </FileSection>
+          <FileSection id="consultation" title="Consultation" section={s.consultation}>
+            {(d) => (
+              <>
+                <ConsultationView data={d} />
+                <CardTools section="consultation" placeholder="Add to the consultation — what she said, a call, a decision…" />
+              </>
+            )}
+          </FileSection>
+
+          {/* The brief sits under the consultation: what she asked for, then everything since. */}
+          <FileSection id="brief" title="Production brief" section={s.brief}>
+            {(d) => (
+              <PerCommission rows={d}>
+                {(g) => (
+                  <>
+                    {g.brief ? <p className="whitespace-pre-line font-sans text-sm text-ink">{g.brief}</p> : <Empty>No brief written yet.</Empty>}
+                    <Notes notes={g.notes} />
+                    {portal === "admin" ? (
+                      <AddNote
+                        section="brief"
+                        commissions={[{ id: g.orderId, orderRef: g.orderRef }]}
+                        placeholder="Add a note to the brief — a change she asked for, a call, a decision…"
+                        onAdded={() => void load()}
+                      />
+                    ) : null}
+                  </>
+                )}
+              </PerCommission>
+            )}
+          </FileSection>
+
+          <FileSection id="measurements" title="Measurements" section={s.measurements}>
+            {(d) => (
+              <>
+                <MeasurementsView data={d} />
+                {portal === "admin" ? (
+                  <MeasurementsEntry
+                    clientId={file.client.id}
+                    clientName={file.client.name ?? file.client.firstName ?? "the client"}
+                    commissions={file.commissions}
+                    profile={d.profile}
+                    onSaved={() => void load()}
+                  />
+                ) : null}
+              </>
+            )}
+          </FileSection>
+
+          <FileSection id="about" title="About the dress" section={s.about}>
+            {(d) => (
+              <>
+              <PerCommission rows={d}>
+                {(g) => (
+                  <>
+                    <p className="font-sans text-sm text-ink">
+                      {[g.occasion, g.garment].filter(Boolean).join(" · ") || "Occasion not recorded"}
+                    </p>
+                    {g.features.length ? (
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {g.features.map((f) => (
+                          <li key={f.key} className="border border-sand px-3 py-1.5 font-sans text-sm text-ink">
+                            {f.label}
+                            {f.note ? <span className="text-text-mid"> — {f.note}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {g.description ? <p className="mt-2 whitespace-pre-line font-sans text-sm text-text-mid">{g.description}</p> : null}
+                    <Notes notes={g.notes} />
+                  </>
+                )}
+              </PerCommission>
+              <CardTools section="about_dress" editWhat="the dress, its features and description" placeholder="Add about the dress…" />
+              </>
+            )}
+          </FileSection>
+
+            <FileSection id="quotation" title="Quotation — what was agreed" section={s.quotation}>
+              {(d) => (
+                <>
+                  <QuotationView data={d} />
+                  <CardTools editWhat="the quotation" />
+                </>
+              )}
+            </FileSection>
+            <FileSection id="invoice" title="Invoice" section={s.invoice}>
+              {(d) => (
+                <>
+                  <InvoiceView data={d} />
+                  <CardTools editWhat="the invoice" />
+                </>
+              )}
+            </FileSection>
+
+          <FileSection id="balance" title="Balance" section={s.balance}>
+            {(d) => (
+              <>
+                <BalanceView data={d} />
+                <CardTools editWhat="the price and payments" />
+              </>
+            )}
+          </FileSection>
+
+            <FileSection id="beads" title="Beads needed" section={s.beads}>
+              {(d) => (
+                <>
+                  <SpecView data={d} empty="No beads specified yet." />
+                  <CardTools section="beads" editWhat="the beads" placeholder="Add about the beads…" />
+                </>
+              )}
+            </FileSection>
+            <FileSection id="fabric" title="Fabric type" section={s.fabric}>
+              {(d) => (
+                <>
+                  <SpecView data={d} empty="No fabric specified yet." />
+                  <CardTools section="fabric" editWhat="the fabric" placeholder="Add about the fabric…" />
+                </>
+              )}
+            </FileSection>
+
+          <FileSection id="fitting" title="Fitting and alteration" section={s.fitting}>
+            {(d) => (
+              <>
+                <FittingView data={d} />
+                <CardTools section="fitting" editWhat="the fittings" placeholder="Add about a fitting or an alteration…" />
+              </>
+            )}
+          </FileSection>
+
+          <FileSection id="making" title="Who is making it" section={s.making}>
+            {(d) => (
+              <>
+              <PerCommission rows={d} head={(g) => `${g.orderRef} · now at ${g.currentStageLabel}`}>
+                {(g) =>
+                  g.people.length === 0 ? (
+                    <Empty>Nobody assigned yet.</Empty>
+                  ) : (
+                    <ul className="space-y-1 font-sans text-sm">
+                      {g.people.map((p, i) => (
+                        <li key={`${p.name}-${i}`}>
+                          <span className="text-ink">{p.name}</span>{" "}
+                          <span className="text-text-mid">
+                            — {p.roleLabel}, on {p.stageLabel ?? "—"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                }
+              </PerCommission>
+              <CardTools editWhat="who is making it" />
+              </>
+            )}
+          </FileSection>
+
+          <FileSection id="delivery" title="Delivery" section={s.delivery}>
+            {(d) => (
+              <>
+              <PerCommission rows={d} head={(g) => `${g.orderRef} · ${g.expectedDate ? date(g.expectedDate) : "no date"}`}>
+                {(g) => (
+                  <div className="font-sans text-sm">
+                    <p className="text-text-mid">{CONFIRMATION_LABEL[g.confirmation]}</p>
+                    {g.address ? (
+                      <p className="mt-1 text-ink">
+                        {g.address.saved ?? g.address.clientLocation ?? "No address on file"}
+                        {g.address.eventLocation ? <span className="text-text-mid"> · Event: {g.address.eventLocation}</span> : null}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-text-light">The address is kept for the client desk.</p>
+                    )}
+                    <Notes notes={g.notes ?? []} />
+                  </div>
+                )}
+              </PerCommission>
+              <CardTools section="delivery" editWhat="the delivery date and address" placeholder="Add about the delivery…" />
+              </>
+            )}
+          </FileSection>
+
+          <FileSection id="cost" title="Cost of production" section={s.cost}>
+            {(d) => (
+              <>
+                <CostView data={d} />
+                <CardTools editWhat="the costs" />
+              </>
+            )}
+          </FileSection>
+        </div>
+      </div>
     </div>
+    </OpenSectionContext.Provider>
     </FileEditContext.Provider>
+  );
+}
+
+/** The #hash names the open section and ?commission= the piece, so links, Back and refresh keep both. */
+function useFileLocation(active: boolean) {
+  const [section, setSection] = useState<SectionId>("overview");
+  const [chosenRef, setChosenRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const read = () => {
+      const id = window.location.hash.slice(1);
+      setSection(isSectionId(id) ? id : "overview");
+      setChosenRef(new URLSearchParams(window.location.search).get("commission"));
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    window.addEventListener("popstate", read);
+    return () => {
+      window.removeEventListener("hashchange", read);
+      window.removeEventListener("popstate", read);
+    };
+  }, [active]);
+
+  /** `moveFocus`: opened from inside a section, whose own button is about to be hidden. */
+  const openSection = useCallback((id: SectionId, moveFocus = false) => {
+    setSection(id);
+    if (window.location.hash.slice(1) !== id) window.history.pushState(null, "", `#${id}`);
+    requestAnimationFrame(() => {
+      const panel = document.getElementById(id);
+      if (!panel) return;
+      if (moveFocus) panel.querySelector<HTMLElement>("[data-file-title]")?.focus({ preventScroll: true });
+      // The menu stays in view; only bring the section back if its top has scrolled away or is far down.
+      const top = panel.getBoundingClientRect().top;
+      if (top < 80 || top > window.innerHeight * 0.6) {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        panel.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      }
+    });
+  }, []);
+
+  // On a phone the menu is a row: slide the chosen chip into view without moving the page.
+  useEffect(() => {
+    const chip = document.getElementById(`file-nav-${section}`);
+    const strip = chip?.closest<HTMLElement>(".calm-file-nav");
+    if (chip && strip && strip.scrollWidth > strip.clientWidth) {
+      const left = chip.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
+      strip.scrollTo({ left: Math.max(0, left - 16) });
+    }
+  }, [section]);
+
+  const chooseCommission = useCallback((orderRef: string) => {
+    setChosenRef(orderRef);
+    const url = new URL(window.location.href);
+    url.searchParams.set("commission", orderRef);
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  return { section, chosenRef, openSection, chooseCommission };
+}
+
+/** Which of her pieces the file is showing. */
+function CommissionSwitch({
+  commissions,
+  current,
+  onChoose,
+}: {
+  commissions: Commission[];
+  current: string;
+  onChoose: (orderRef: string) => void;
+}) {
+  return (
+    <div role="group" aria-label="Choose a commission" className="calm-file-switch">
+      {commissions.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          aria-pressed={c.orderRef === current}
+          title={`${c.title} · ${c.orderRef}`}
+          onClick={() => onChoose(c.orderRef)}
+          className="calm-file-switch-btn font-sans text-sm"
+        >
+          {c.title}
+          {commissions.some((o) => o !== c && o.title === c.title) ? ` · ${c.orderRef}` : ""}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -695,9 +845,10 @@ type StripPicture = { url: string; caption: string };
 /**
  * Every picture already on her file, mood boards and sketches first, then each
  * step's photos, then what came in with the consultation. Videos stay in their
- * section. Each picture once, under the first name it was found with.
+ * section. Each picture once, under the first name it was found with. The piece
+ * being shown leads; pictures from her other pieces follow.
  */
-function collectPictures(s: ClientFile["sections"]): StripPicture[] {
+function collectPictures(s: ClientFile["sections"], firstRef: string | null): StripPicture[] {
   const out: StripPicture[] = [];
   const seen = new Set<string>();
   const add = (urls: string[], caption: string) => {
@@ -709,8 +860,11 @@ function collectPictures(s: ClientFile["sections"]): StripPicture[] {
   };
   const ill = s.illustrations?.visible ? s.illustrations.data : null;
   const con = s.consultation?.visible ? s.consultation.data : null;
+  const pieces = [...(ill?.commissions ?? [])].sort(
+    (a, b) => Number(b.orderRef === firstRef) - Number(a.orderRef === firstRef),
+  );
   if (ill) {
-    for (const g of ill.commissions) {
+    for (const g of pieces) {
       add(
         g.sketches.filter((m) => m.kind !== "VIDEO").map((m) => m.url),
         g.designApproval.status === "APPROVED" ? `Sketch, approved by her · ${g.orderRef}` : `Sketch · ${g.orderRef}`,
@@ -730,7 +884,7 @@ function collectPictures(s: ClientFile["sections"]): StripPicture[] {
     for (const e of con.enquiries) add(e.moodboardImages, `From her enquiry · ${e.enquiryNumber}`);
   }
   if (ill) {
-    for (const g of ill.commissions) {
+    for (const g of pieces) {
       for (const p of g.stepPhotos ?? []) {
         add(
           p.items.filter((m) => m.kind !== "VIDEO").map((m) => m.url),
@@ -748,7 +902,7 @@ const STRIP_SHOWN = 5;
  * The top of her file: a big first picture and four beside it. Each opens in a
  * viewer that steps through all of them; the last tile leads to the rest.
  */
-function PictureStrip({ pictures, canAdd }: { pictures: StripPicture[]; canAdd: boolean }) {
+function PictureStrip({ pictures, canAdd, onAll }: { pictures: StripPicture[]; canAdd: boolean; onAll: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [openAt, setOpenAt] = useState<number | null>(null);
 
@@ -760,12 +914,9 @@ function PictureStrip({ pictures, canAdd }: { pictures: StripPicture[]; canAdd: 
   }, [openAt]);
 
   function jumpToAll(e: React.MouseEvent) {
-    const target = document.getElementById("illustrations");
-    if (!target) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    window.history.replaceState(null, "", "#illustrations");
+    onAll();
   }
 
   if (pictures.length === 0) {
@@ -781,7 +932,7 @@ function PictureStrip({ pictures, canAdd }: { pictures: StripPicture[]; canAdd: 
           <a
             href="#illustrations"
             onClick={jumpToAll}
-            className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink hover:border-nut"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-sand px-4 font-sans text-sm text-ink hover:border-nut"
           >
             Add a mood board
           </a>
@@ -799,13 +950,13 @@ function PictureStrip({ pictures, canAdd }: { pictures: StripPicture[]; canAdd: 
   return (
     <section aria-labelledby="client-pictures-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="client-pictures-title" className="font-display text-[1.6rem] font-semibold leading-tight text-ink">
+        <h2 id="client-pictures-title" data-file-title tabIndex={-1} className="font-display text-[1.6rem] font-semibold leading-tight text-ink">
           Her pictures and mood boards
         </h2>
         <a
           href="#illustrations"
           onClick={jumpToAll}
-          className="inline-flex min-h-[40px] items-center gap-1 font-sans text-sm text-nut hover:underline"
+          className="inline-flex min-h-[44px] items-center gap-1 font-sans text-sm text-nut hover:underline"
         >
           All {pictures.length} picture{pictures.length === 1 ? "" : "s"}
           <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -885,7 +1036,7 @@ function PictureStrip({ pictures, canAdd }: { pictures: StripPicture[]; canAdd: 
                 type="button"
                 onClick={() => setOpenAt(null)}
                 aria-label="Close picture"
-                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-bg/90 text-ink shadow hover:bg-bg"
+                className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-bg/90 text-ink shadow hover:bg-bg"
               >
                 <X className="h-5 w-5" strokeWidth={1.75} aria-hidden />
               </button>
@@ -896,7 +1047,7 @@ function PictureStrip({ pictures, canAdd }: { pictures: StripPicture[]; canAdd: 
                 <span>
                   {openAt + 1} of {pictures.length}
                 </span>
-                <a href={current.url} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1 text-nut hover:underline">
+                <a href={current.url} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 text-nut hover:underline">
                   Full size
                   <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                 </a>
@@ -909,27 +1060,39 @@ function PictureStrip({ pictures, canAdd }: { pictures: StripPicture[]; canAdd: 
   );
 }
 
-/** Each commission under its own subhead, in the order she commissioned them. */
+/**
+ * Each commission under its own subhead. Only the chosen one shows; the others stay
+ * mounted behind it, so a note half typed for one piece is kept when she looks at another.
+ */
 function PerCommission<T extends { orderRef?: string }>({
   rows,
   head,
+  all = false,
   children,
 }: {
   rows: T[];
   head?: (row: T) => string;
+  /** Show every piece, not only the one chosen at the top. */
+  all?: boolean;
   children: (row: T) => React.ReactNode;
 }) {
+  const { chosenRef } = useContext(FileEditContext);
   if (rows.length === 0) return <Empty>No commission yet.</Empty>;
   return (
     <div className="space-y-5">
       {rows.map((r, i) => (
-        <div key={r.orderRef ?? i}>
+        <div key={r.orderRef ?? i} hidden={!all && notChosen(r.orderRef, chosenRef)}>
           <SubHead>{head ? head(r) : r.orderRef}</SubHead>
           <div className="mt-1">{children(r)}</div>
         </div>
       ))}
     </div>
   );
+}
+
+/** Belongs to another of her pieces than the one being shown. */
+function notChosen(orderRef: string | undefined, chosenRef: string | null): boolean {
+  return Boolean(orderRef && chosenRef && orderRef !== chosenRef);
 }
 
 /** BD2: notes under the record they belong to. A corrected note stays, struck through. */
@@ -949,14 +1112,14 @@ function Notes({ notes }: { notes: FileNote[] }) {
           type="button"
           onClick={() => setShowAll((v) => !v)}
           aria-expanded={showAll}
-          className="mb-3 font-sans text-xs font-medium text-nut underline underline-offset-2"
+          className="mb-1 min-h-[44px] font-sans text-13px font-medium text-nut underline underline-offset-2"
         >
           {showAll ? "Show only the latest notes" : `Show ${hidden} earlier note${hidden === 1 ? "" : "s"}`}
         </button>
       ) : null}
-      <ol className="space-y-3 border-l-2 border-sand pl-4">
+      <ol className="space-y-2">
         {notes.slice(hidden).map((n, i) => (
-          <li key={`${n.createdAt}-${i}`} className={n.corrected ? "opacity-60" : undefined}>
+          <li key={`${n.createdAt}-${i}`} className={`calm-client-figure rounded-xl px-4 py-3 ${n.corrected ? "opacity-60" : ""}`}>
             <p className="font-sans text-11px uppercase tracking-wide text-text-light">
               {n.stage ? `Step · ${n.sectionLabel}` : "Note"} · {n.authorName} · {formatDate(n.createdAt, "d MMM yyyy, HH:mm")}
               {n.correction ? " · correction" : ""}
@@ -968,7 +1131,7 @@ function Notes({ notes }: { notes: FileNote[] }) {
               <button
                 type="button"
                 onClick={() => setEditing(n.id ?? null)}
-                className="mt-1 font-sans text-xs text-text-mid underline underline-offset-2 hover:text-nut"
+                className="min-h-[44px] pr-4 font-sans text-13px text-text-mid underline underline-offset-2 hover:text-nut"
               >
                 Correct
               </button>
@@ -986,32 +1149,49 @@ function Notes({ notes }: { notes: FileNote[] }) {
  * the records kept on the order (quotation, invoice, payments, beads, fabric,
  * fittings, people, costs) are a link away.
  */
-type FileEdit = { canEdit: boolean; commissions: { id: string; orderRef: string }[]; reload: () => void };
-const FileEditContext = createContext<FileEdit>({ canEdit: false, commissions: [], reload: () => undefined });
+type FileEdit = {
+  canEdit: boolean;
+  commissions: { id: string; orderRef: string }[];
+  /** The piece being shown; null when she has none. */
+  chosenRef: string | null;
+  reload: () => void;
+};
+const FileEditContext = createContext<FileEdit>({
+  canEdit: false,
+  commissions: [],
+  chosenRef: null,
+  reload: () => undefined,
+});
+const OpenSectionContext = createContext<SectionId>("overview");
 
 /** Under a card: add a note to it, and where its records are changed. */
 function CardTools({ section, editWhat, placeholder }: { section?: NoteSection; editWhat?: string; placeholder?: string }) {
-  const { canEdit, commissions, reload } = useContext(FileEditContext);
+  const { canEdit, commissions, chosenRef, reload } = useContext(FileEditContext);
   if (!canEdit) return null;
   if (!commissions.length) {
-    return section ? <p className="mt-4 font-sans text-xs text-text-light">Notes can be added once she has a commission.</p> : null;
+    return section ? (
+      <p className="mt-4 font-sans text-xs text-text-light">Notes can be added once she has a commission.</p>
+    ) : null;
   }
   return (
-    <div className="mt-5 space-y-3 border-t border-sand pt-4">
-      {section ? <AddNote section={section} commissions={commissions} placeholder={placeholder} onAdded={reload} /> : null}
-      {editWhat ? (
-        <p className="font-sans text-xs text-text-mid">
-          Change {editWhat} on the order:{" "}
-          {commissions.map((c, i) => (
-            <span key={c.id}>
-              {i ? ", " : ""}
-              <Link href={`/admin/bespoke/${c.id}`} className="font-medium text-nut underline underline-offset-2">
+    <div className="mt-5 border-t border-sand pt-4">
+      {/* One box per piece, the chosen one showing: a note always goes to the piece on screen. */}
+      {commissions.map((c) => (
+        <div key={c.id} hidden={notChosen(c.orderRef, chosenRef)}>
+          {section ? <AddNote section={section} commissions={[c]} placeholder={placeholder} onAdded={reload} /> : null}
+          {editWhat ? (
+            <p className="mt-2 font-sans text-13px text-text-mid">
+              Change {editWhat} on the order:{" "}
+              <Link
+                href={`/admin/bespoke/${c.id}`}
+                className="inline-flex min-h-[44px] items-center font-medium text-nut underline underline-offset-2"
+              >
                 {c.orderRef}
               </Link>
-            </span>
-          ))}
-        </p>
-      ) : null}
+            </p>
+          ) : null}
+        </div>
+      ))}
     </div>
   );
 }
@@ -1071,7 +1251,7 @@ function AddNote({
             value={orderId}
             onChange={(e) => setOrderId(e.target.value)}
             aria-label="Which commission"
-            className="min-h-[40px] rounded-full border border-sand bg-transparent px-3 font-sans text-sm text-ink"
+            className="min-h-[44px] rounded-full border border-sand bg-transparent px-3 font-sans text-sm text-ink"
           >
             {commissions.map((c) => (
               <option key={c.id} value={c.id}>
@@ -1084,7 +1264,7 @@ function AddNote({
           type="button"
           disabled={!body.trim() || saving}
           onClick={() => void save()}
-          className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
         >
           {saving ? "Adding…" : "Add note"}
         </button>
@@ -1135,11 +1315,11 @@ function CorrectNote({ note, onDone }: { note: FileNote; onDone: () => void }) {
           type="button"
           disabled={!body.trim() || body.trim() === note.body.trim() || saving}
           onClick={() => void save()}
-          className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save correction"}
         </button>
-        <button type="button" onClick={onDone} className="min-h-[40px] px-3 font-sans text-sm text-text-mid underline underline-offset-2">
+        <button type="button" onClick={onDone} className="min-h-[44px] px-3 font-sans text-sm text-text-mid underline underline-offset-2">
           Cancel
         </button>
       </div>
@@ -1227,6 +1407,7 @@ function IllustrationsView({
   return (
     <div className="space-y-6">
       <PerCommission
+        all
         rows={data.commissions}
         head={(g) =>
           `${g.orderRef} · ${APPROVAL_LABEL[g.designApproval.status] ?? g.designApproval.status}${
@@ -1287,7 +1468,7 @@ function IllustrationsView({
                 <button
                   type="button"
                   onClick={() => void removeBoard(m.id, m.title)}
-                  className="min-h-[32px] font-sans text-xs text-text-mid underline underline-offset-2 hover:text-nut"
+                  className="min-h-[44px] font-sans text-xs text-text-mid underline underline-offset-2 hover:text-nut"
                 >
                   Remove mood board
                 </button>
@@ -1433,7 +1614,7 @@ function AddSketch({ orderId, onAdded }: { orderId: string; onAdded: () => void 
   return (
     <div className="mt-2 space-y-2">
       <label className="inline-flex cursor-pointer rounded-full font-sans text-xs focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-choc">
-        <span className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 text-sm text-ink hover:border-nut">{busy ? "Uploading…" : "Add sketch or design picture"}</span>
+        <span className="inline-flex min-h-[44px] items-center rounded-full border border-sand px-4 text-sm text-ink hover:border-nut">{busy ? "Uploading…" : "Add sketch or design picture"}</span>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -1510,7 +1691,7 @@ function AddHouseMoodboard({ clientId, onAdded }: { clientId: string; onAdded: (
       />
       <div className="flex flex-wrap items-center gap-3">
         <label className="inline-flex cursor-pointer rounded-full font-sans text-xs focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-choc">
-          <span className="inline-flex min-h-[40px] items-center rounded-full border border-sand px-4 text-sm text-ink hover:border-nut">{busy ? "Working…" : "Add a picture"}</span>
+          <span className="inline-flex min-h-[44px] items-center rounded-full border border-sand px-4 text-sm text-ink hover:border-nut">{busy ? "Working…" : "Add a picture"}</span>
           <input
             type="file"
             accept="image/*"
@@ -1527,7 +1708,7 @@ function AddHouseMoodboard({ clientId, onAdded }: { clientId: string; onAdded: (
           type="button"
           disabled={busy || !title.trim() || images.length === 0}
           onClick={() => void save()}
-          className="inline-flex min-h-[40px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-50"
         >
           Add house mood board
         </button>
@@ -1643,7 +1824,7 @@ function ViewAsClientButton({ clientId }: { clientId: string }) {
         type="button"
         onClick={start}
         disabled={busy}
-        className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-choc px-5 font-sans text-sm text-cream hover:opacity-90 disabled:opacity-60"
+        className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-full border border-sand px-5 font-sans text-sm text-ink hover:border-nut disabled:opacity-60 sm:self-end"
       >
         <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden />
         {busy ? "Opening her account…" : "View as client"}
@@ -1655,129 +1836,24 @@ function ViewAsClientButton({ clientId }: { clientId: string }) {
   );
 }
 
-/** Anchor ids for the jump bar; the order is the page's order. */
-const SECTION_LINKS: { key: keyof ClientFile["sections"]; id: string; label: string }[] = [
-  { key: "illustrations", id: "illustrations", label: "Photos & mood board" },
-  { key: "consultation", id: "consultation", label: "Consultation" },
-  { key: "brief", id: "brief", label: "Brief" },
-  { key: "measurements", id: "measurements", label: "Measurements" },
-  { key: "about", id: "about", label: "The dress" },
-  { key: "quotation", id: "quotation", label: "Quotation" },
-  { key: "invoice", id: "invoice", label: "Invoice" },
-  { key: "balance", id: "balance", label: "Balance" },
-  { key: "beads", id: "beads", label: "Beads" },
-  { key: "fabric", id: "fabric", label: "Fabric" },
-  { key: "fitting", id: "fitting", label: "Fitting" },
-  { key: "making", id: "making", label: "Who is making it" },
-  { key: "delivery", id: "delivery", label: "Delivery" },
-  { key: "cost", id: "cost", label: "Cost" },
-];
-
-/** The nearest ancestor that scrolls vertically; the document if none does. */
-function scrollParent(el: HTMLElement): HTMLElement {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    const { overflowY } = window.getComputedStyle(node);
-    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) return node;
-  }
-  return (document.scrollingElement as HTMLElement) ?? document.documentElement;
-}
-
-/** Sticky row of section links; the one in view is marked as she scrolls. */
-function SectionJumpBar({ sections }: { sections: ClientFile["sections"] }) {
-  const links = SECTION_LINKS.filter((l) => sections[l.key]);
-  const [active, setActive] = useState<string | null>(links[0]?.id ?? null);
-  const navRef = useRef<HTMLElement>(null);
-  const stripRef = useRef<HTMLUListElement>(null);
-  // While a click's scroll runs, the sections passing by must not steal the mark.
-  const jumpingUntil = useRef(0);
-
-  useEffect(() => {
-    const els = links.map((l) => document.getElementById(l.id)).filter((el): el is HTMLElement => !!el);
-    if (!els.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (Date.now() < jumpingUntil.current) return;
-        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (top) setActive(top.target.id);
-      },
-      { rootMargin: "-80px 0px -60% 0px" },
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [links.map((l) => l.id).join(",")]);
-
-  // Keep the active chip in view when the bar overflows sideways. Only the strip
-  // moves: scrollIntoView here would also scroll the page and cancel a jump.
-  useEffect(() => {
-    const strip = stripRef.current;
-    const chip = active ? document.getElementById(`jump-${active}`) : null;
-    if (!strip || !chip) return;
-    const left = chip.offsetLeft - strip.offsetLeft;
-    if (left < strip.scrollLeft || left + chip.offsetWidth > strip.scrollLeft + strip.clientWidth) {
-      strip.scrollTo({ left: Math.max(0, left - 16), behavior: "smooth" });
-    }
-  }, [active]);
-
-  function jump(e: React.MouseEvent, id: string) {
-    e.preventDefault();
-    const target = document.getElementById(id);
-    if (!target) return;
-    // The page scrolls inside the portal's <main>, not the window: scroll that, and stop below the sticky bar.
-    const scroller = scrollParent(target);
-    const isDocument = scroller === document.scrollingElement;
-    // The bar sticks inside the scroller's padding, so it covers padding + its own height.
-    const covered = (isDocument ? 0 : parseFloat(window.getComputedStyle(scroller).paddingTop) || 0) + (navRef.current?.offsetHeight ?? 0);
-    const scrollerTop = isDocument ? 0 : scroller.getBoundingClientRect().top;
-    const top = target.getBoundingClientRect().top - scrollerTop + scroller.scrollTop - covered - 12;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    jumpingUntil.current = Date.now() + 1000;
-    scroller.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
-    setActive(id);
-    window.history.replaceState(null, "", `#${id}`);
-  }
-
-  return (
-    <nav
-      ref={navRef}
-      aria-label="Sections of the client file"
-      className="sticky top-0 z-20 -mx-4 border-b border-sand/70 bg-bg/95 px-4 py-2.5 backdrop-blur md:-mx-8 md:px-8"
-    >
-      <ul ref={stripRef} className="calm-tabs flex gap-1 overflow-x-auto">
-        {links.map((l) => (
-          <li key={l.id} className="shrink-0">
-            <a
-              id={`jump-${l.id}`}
-              href={`#${l.id}`}
-              onClick={(e) => jump(e, l.id)}
-              aria-current={active === l.id ? "true" : undefined}
-              className="calm-tab inline-flex min-h-[36px] items-center rounded-full px-4 font-sans text-sm"
-            >
-              {l.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
+/** One section of the file: only the open one shows, the rest stay mounted behind it. */
 function FileSection<T>({
   id,
   title,
   section,
   children,
 }: {
-  id: string;
+  id: SectionId;
   title: string;
   section: Section<T> | undefined;
   children: (data: T) => React.ReactNode;
 }) {
+  const open = useContext(OpenSectionContext) === id;
   if (!section) return null;
   if (!section.visible) {
     return (
-      <section id={id} className="card-surface scroll-mt-20 border-dashed p-6 opacity-80 md:p-7">
-        <h2 className="font-display text-[1.6rem] font-semibold leading-tight text-ink">{title}</h2>
+      <section id={id} hidden={!open} className="calm-file-panel card-surface rounded-2xl scroll-mt-24 border-dashed p-5 md:p-6">
+        <h2 data-file-title tabIndex={-1} className="font-display text-[1.6rem] font-semibold leading-tight text-ink">{title}</h2>
         <p className="mt-2 font-sans text-sm text-text-mid">
           This section exists on her file but is not open to you. {section.reason}
         </p>
@@ -1785,8 +1861,8 @@ function FileSection<T>({
     );
   }
   return (
-    <section id={id} className="card-surface scroll-mt-20 p-6 md:p-7">
-      <h2 className="font-display text-[1.6rem] font-semibold leading-tight text-ink">{title}</h2>
+    <section id={id} hidden={!open} className="calm-file-panel card-surface rounded-2xl scroll-mt-24 p-5 md:p-6">
+      <h2 data-file-title tabIndex={-1} className="font-display text-[1.6rem] font-semibold leading-tight text-ink">{title}</h2>
       <div className="mt-4 leading-relaxed">{children(section.data)}</div>
     </section>
   );
@@ -1827,7 +1903,7 @@ function Gallery({
               aria-label="Remove this picture"
               title="Remove this picture"
               onClick={() => onRemove(url)}
-              className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-ink/75 text-cream shadow hover:bg-ink"
+              className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full bg-ink/75 text-cream shadow hover:bg-ink"
             >
               <X className="h-4 w-4" strokeWidth={2} aria-hidden />
             </button>
@@ -1840,13 +1916,14 @@ function Gallery({
 
 
 function ConsultationView({ data }: { data: Consultation }) {
+  const { chosenRef } = useContext(FileEditContext);
   const nothing =
     data.bookings.length + data.enquiries.length + data.moodboards.length + data.briefs.length === 0;
   if (nothing && !data.notes?.length) return <Empty>No consultation on record.</Empty>;
   return (
     <div className="space-y-6 font-sans text-sm">
       {data.briefs.map((b) => (
-        <div key={b.orderRef}>
+        <div key={b.orderRef} hidden={notChosen(b.orderRef, chosenRef)}>
           <SubHead>
             {b.orderRef}
             {b.occasion ? ` · ${b.occasion}` : ""}
@@ -1949,19 +2026,21 @@ function MeasurementsEntry({
   profile: Measurements["profile"];
   onSaved: () => void;
 }) {
+  const { chosenRef } = useContext(FileEditContext);
   if (commissions.length > 0) {
     return (
       <div className="mt-5 space-y-3">
         {commissions.map((c) => (
-          <CommissionMeasurementsCard
-            key={c.id}
-            orderId={c.id}
-            clientId={clientId}
-            clientName={clientName}
-            compact
-            title={`${c.orderRef} · ${c.title}`}
-            onSaved={onSaved}
-          />
+          <div key={c.id} hidden={notChosen(c.orderRef, chosenRef)}>
+            <CommissionMeasurementsCard
+              orderId={c.id}
+              clientId={clientId}
+              clientName={clientName}
+              compact
+              title={`${c.orderRef} · ${c.title}`}
+              onSaved={onSaved}
+            />
+          </div>
         ))}
       </div>
     );
@@ -1986,6 +2065,7 @@ function MeasurementsEntry({
 }
 
 function MeasurementsView({ data }: { data: Measurements }) {
+  const { chosenRef } = useContext(FileEditContext);
   if (!data.profile && data.orderLines.length === 0 && !data.commissions?.length) {
     return <Empty>No measurements recorded.</Empty>;
   }
@@ -1994,7 +2074,7 @@ function MeasurementsView({ data }: { data: Measurements }) {
       {data.commissions?.length ? (
         <ul className="space-y-1 font-sans text-sm">
           {data.commissions.map((c) => (
-            <li key={c.orderRef}>
+            <li key={c.orderRef} hidden={notChosen(c.orderRef, chosenRef)}>
               <span className="text-ink">{c.orderRef}</span>{" "}
               <span className={c.source === "client" ? "text-warning" : "text-text-mid"}>
                 · {MEASURE_SOURCE[c.source]}
@@ -2026,11 +2106,13 @@ function MeasurementsView({ data }: { data: Measurements }) {
 }
 
 function QuotationView({ data }: { data: Quote }) {
-  if (data.length === 0) return <Empty>No quotation on a commission yet.</Empty>;
+  const { chosenRef } = useContext(FileEditContext);
+  const other = (refs: string[]) => Boolean(chosenRef && refs.length && !refs.includes(chosenRef));
+  if (data.every((q) => other(q.orderRefs))) return <Empty>No quotation on a commission yet.</Empty>;
   return (
     <div className="space-y-4 font-sans text-sm">
       {data.map((q) => (
-        <div key={q.quoteRef}>
+        <div key={q.quoteRef} hidden={other(q.orderRefs)}>
           <SubHead>
             {q.quoteRef} · {QUOTE_STATUS[q.status] ?? q.status}
             {q.agreedAt ? ` · ${date(q.agreedAt)}` : ""}
@@ -2055,11 +2137,12 @@ function QuotationView({ data }: { data: Quote }) {
 }
 
 function BalanceView({ data }: { data: Balance }) {
+  const { chosenRef } = useContext(FileEditContext);
   if (data.length === 0) return <Empty>No commission yet.</Empty>;
   return (
     <div className="space-y-4 font-sans text-sm">
       {data.map((p) => (
-        <div key={p.orderRef}>
+        <div key={p.orderRef} hidden={notChosen(p.orderRef, chosenRef)}>
           <SubHead>{p.orderRef}</SubHead>
           {p.totalNGN > 0 ? (
             <dl className="mt-1 grid grid-cols-3 gap-2">

@@ -7,6 +7,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrCreateClientProfile } from "@/lib/account-helpers";
 import { BespokeApprovalClient } from "@/components/account/BespokeApprovalClient";
+import { MessageStudio } from "@/components/account/MessageStudio";
 import { BespokePostDeliveryClient } from "@/components/account/BespokePostDeliveryClient";
 import { BespokeStageTracker } from "@/components/bespoke/BespokeStageTracker";
 import { ConsultationBriefPanel } from "@/components/admin/ConsultationBriefPanel";
@@ -17,6 +18,7 @@ import { clientStepHistory } from "@/lib/atelier/live-stages";
 import { clientSteps } from "@/lib/atelier/pipeline";
 import { ensureSteps } from "@/lib/atelier/pipeline-db";
 import { maybeArchiveBespokeOrder } from "@/lib/bespoke-archive";
+import { isChatOpen } from "@/lib/chat";
 import { provenEmail } from "@/lib/email-verification";
 import {
   alterationWindowClosesAt,
@@ -109,6 +111,8 @@ export default async function AccountBespokeOrderPage({
   const brief = order.outfitBrief ?? order.outfitDescription;
   const occasion = order.occasionDetails ?? order.occasionType;
   const archived = status === OrderStatus.ARCHIVED;
+  // An admin viewing as her can read this page but never writes in her name.
+  const canMessage = !session!.user!.viewAs && (await isChatOpen().catch(() => false));
   const chipLabel = archived ? "Archived" : nowLabel || (delivered ? "Delivered" : "Waiting to begin");
   const chipTone = archived ? "neutral" : delivered && !nowLabel ? "done" : pendingApproval ? "needs" : "neutral";
   const lede = pendingApproval
@@ -149,6 +153,7 @@ export default async function AccountBespokeOrderPage({
             Share tracking
             <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden />
           </Link>
+          {canMessage ? <MessageStudio pieceName={title} path={`/account/orders/bespoke/${order.id}`} /> : null}
           {order.balance > 0 && !archived ? (
             <Link href={`/account/orders/bespoke/${order.id}/pay`} className="calm-account-btn">
               Pay balance

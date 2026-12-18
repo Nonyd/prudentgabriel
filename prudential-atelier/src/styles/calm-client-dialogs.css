@@ -1,0 +1,180 @@
+/* Direction A (Atelier Calm) — the client's own pop-ups (Message the studio, Add an address).
+   Rendered in a portal on <body>, so they do not sit under .calm-account. */
+
+.calm-cd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgb(42 26 14 / 0.42);
+  animation: calm-cd-fade 0.2s ease both;
+}
+
+.calm-cd {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: var(--z-modal);
+  display: flex;
+  width: calc(100% - 2rem);
+  max-width: 620px;
+  max-height: calc(100dvh - 2rem);
+  flex-direction: column;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--glass-edge);
+  border-radius: 26px;
+  background: var(--bg-card);
+  box-shadow: 0 30px 70px rgb(42 26 14 / 0.3);
+  font-family: var(--font-ui);
+  animation: calm-cd-in 0.32s var(--ease-out) both;
+}
+.calm-cd:focus { outline: none; }
+:root:not([data-theme="dark"]) .calm-cd {
+  border-color: #eadccf;
+  background: #fbf8f4;
+}
+
+.calm-cd-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 22px 28px 12px;
+}
+.calm-cd-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--choc);
+}
+[data-theme="dark"] .calm-cd-title { color: var(--text-primary); }
+.calm-cd-sub { margin-top: 4px; font-size: 14px; color: var(--text-mid); }
+.calm-cd-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 28px 18px; }
+.calm-cd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--sand);
+  padding: 14px 28px;
+}
+:root:not([data-theme="dark"]) .calm-cd-foot { border-top-color: #eadccf; }
+
+.calm-cd-close {
+  display: inline-flex;
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--sand);
+  border-radius: 999px;
+  color: var(--text-mid);
+}
+:root:not([data-theme="dark"]) .calm-cd-close { border-color: #eadccf; background: #fff; }
+
+.calm-cd-btn,
+.calm-cd-btn-ghost,
+.calm-cd-chip {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d4bbac;
+  border-radius: 999px;
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--choc);
+  transition: background-color 180ms var(--ease-glass), border-color 180ms var(--ease-glass);
+}
+[data-theme="dark"] .calm-cd-btn-ghost,
+[data-theme="dark"] .calm-cd-chip { border-color: var(--glass-edge); color: var(--text-primary); }
+:root:not([data-theme="dark"]) .calm-cd-btn-ghost,
+:root:not([data-theme="dark"]) .calm-cd-chip { background: #fff; }
+.calm-cd-chip { padding: 0 15px; font-size: 14px; font-weight: 400; }
+.calm-cd-btn,
+.calm-cd-chip[aria-pressed="true"] { border-color: #442913 !important; background: #442913 !important; color: #f7f2ec !important; }
+.calm-cd-btn:not(:disabled):hover { background: #5c3422 !important; }
+.calm-cd-btn-ghost:hover,
+.calm-cd-chip:hover { border-color: #98755b; }
+.calm-cd-btn:disabled { opacity: 0.55; }
+.calm-cd-danger { color: #6b1c2a; }
+[data-theme="dark"] .calm-cd-danger { color: #e7a9b2; }
+
+.calm-cd-field { display: block; min-width: 0; }
+.calm-cd-field > span { display: block; margin-bottom: 5px; font-size: 13px; color: var(--text-mid); }
+.calm-cd-input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #d4bbac;
+  border-radius: 13px;
+  background: var(--bg-card);
+  padding: 10px 14px;
+  font-size: 16px;
+  color: var(--ink);
+}
+:root:not([data-theme="dark"]) .calm-cd-input { background: #fff; }
+.calm-cd-input:focus { outline: none; border-color: #98755b; box-shadow: 0 0 0 3px rgb(201 168 76 / 0.25); }
+.calm-cd-input[aria-invalid="true"] { border-color: #6b1c2a; }
+.calm-cd-error { margin-top: 4px; font-size: 13px; color: #6b1c2a; }
+[data-theme="dark"] .calm-cd-error { color: #e7a9b2; }
+
+.calm-cd-toggle { position: relative; height: 28px; width: 48px; flex-shrink: 0; border-radius: 999px; background: #d4bbac; transition: background-color 200ms ease; }
+/* The whole 44px is tappable though the switch is 28px tall. */
+.calm-cd-toggle::before { content: ""; position: absolute; inset: -8px 0; }
+.calm-cd-toggle::after { content: ""; position: absolute; left: 3px; top: 3px; height: 22px; width: 22px; border-radius: 999px; background: #fff; transition: transform 200ms var(--ease-out); }
+.calm-cd-toggle[aria-checked="true"] { background: #2f5e3d; }
+.calm-cd-toggle[aria-checked="true"]::after { transform: translateX(20px); }
+.calm-cd-toggle:disabled { opacity: 0.6; }
+
+.calm-cd :is(button, a):focus-visible { outline: 2px solid #c9a84c; outline-offset: 2px; }
+
+/* The conversation. */
+.calm-cd-thread {
+  display: flex;
+  height: 262px;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 18px;
+  background: rgb(212 187 172 / 0.24);
+  padding: 16px;
+}
+.calm-cd-bubble {
+  max-width: 82%;
+  align-self: flex-start;
+  border: 1px solid var(--sand);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--bg-card);
+  padding: 10px 15px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+:root:not([data-theme="dark"]) .calm-cd-bubble { border-color: #eadccf; background: #fff; }
+.calm-cd-bubble small { display: block; margin-top: 4px; font-size: 12px; opacity: 0.8; }
+.calm-cd-bubble[data-from="her"] { align-self: flex-end; border-color: #442913 !important; border-radius: 18px 18px 4px; background: #442913 !important; color: #f7f2ec; }
+.calm-cd-bubble[data-from="system"] { align-self: center; max-width: 92%; border-color: transparent !important; background: transparent !important; text-align: center; font-size: 13px; color: var(--text-mid); }
+
+@keyframes calm-cd-fade { from { opacity: 0; } }
+@keyframes calm-cd-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 14px)) scale(0.98); } }
+
+@media (max-width: 639px) {
+  .calm-cd { top: auto; bottom: 0; width: 100%; max-width: none; max-height: 92dvh; transform: translateX(-50%); border-radius: 26px 26px 0 0; animation-name: calm-cd-up; }
+  .calm-cd-head { padding: 20px 18px 10px; }
+  .calm-cd-body { padding: 4px 18px 16px; }
+  .calm-cd-foot { padding: 12px 18px calc(env(safe-area-inset-bottom) + 14px); }
+  .calm-cd-title { font-size: 28px; }
+  .calm-cd-thread { height: 210px; }
+}
+@keyframes calm-cd-up { from { transform: translate(-50%, 40px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-cd, .calm-cd-overlay { animation: none; }
+  .calm-cd-toggle, .calm-cd-toggle::after { transition: none; }
+}

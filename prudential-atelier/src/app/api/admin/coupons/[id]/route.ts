@@ -4,7 +4,8 @@ import { requireAdminApi } from "@/lib/admin-auth";
 import { couponAdminSchema } from "@/validations/coupon";
 import { z } from "zod";
 
-const toggleSchema = z.object({ isActive: z.boolean() });
+/** The list's on/off switch sends only this. Strict, so a full edit is never mistaken for it. */
+const toggleSchema = z.object({ isActive: z.boolean() }).strict();
 
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const gate = await requireAdminApi("shop.orders");
@@ -39,6 +40,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     where: { id },
     data: {
       ...(d.description !== undefined ? { description: d.description } : {}),
+      ...(d.type !== undefined ? { type: d.type } : {}),
       ...(d.value !== undefined ? { value: d.value } : {}),
       ...(d.minOrderNGN !== undefined ? { minOrderNGN: d.minOrderNGN } : {}),
       ...(d.maxUsesTotal !== undefined ? { maxUsesTotal: d.maxUsesTotal } : {}),

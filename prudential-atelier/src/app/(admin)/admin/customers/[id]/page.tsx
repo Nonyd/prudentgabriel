@@ -4,6 +4,9 @@ import { Role } from "@prisma/client";
 import { ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { AdminCustomerPointsForm } from "@/components/admin/AdminCustomerPointsForm";
+import { AdminCustomerWalletForm } from "@/components/admin/AdminCustomerWalletForm";
+import { requireAdminApi } from "@/lib/admin-auth";
+import { getWalletView } from "@/lib/wallet";
 import { getPointRateNGN, pointsToNaira } from "@/lib/points";
 import { CalmKpis, CalmPageHeader, calmCard, calmLabel } from "@/components/admin/calm/CalmKit";
 
@@ -19,12 +22,15 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
   });
   if (!user) notFound();
 
-  const [spent, rateNGN] = await Promise.all([
+  const [spent, rateNGN, wallet, money] = await Promise.all([
     prisma.order.aggregate({
       where: { userId: id, paymentStatus: "PAID" },
       _sum: { total: true },
     }),
     getPointRateNGN(),
+    getWalletView(id, 15),
+    // Saving to the wallet needs the payments permission; the route checks it again.
+    requireAdminApi("payments"),
   ]);
 
   const spentTotal = Math.round(spent._sum.total ?? 0);
@@ -123,10 +129,45 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
             </section>
           ) : null}
 
+          {wallet && money.ok ? <AdminCustomerWalletForm userId={user.id} balanceNGN={wallet.balanceNGN} /> : null}
           <AdminCustomerPointsForm userId={user.id} currentBalance={user.pointsBalance} />
         </div>
 
-        <aside>
+        <aside className="space-y-5">
+          {wallet ? (
+            <section className={`${calmCard} p-5`}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="font-display text-[22px] font-semibold text-ink">Wallet</h2>
+                <span className="font-sans text-sm tabular-nums text-ink">
+                  ₦{wallet.balanceNGN.toLocaleString("en-NG")}
+                </span>
+              </div>
+              {wallet.entries.length === 0 ? (
+                <p className="mt-3 font-sans text-sm text-text-mid">Nothing yet.</p>
+              ) : (
+                <ol className="mt-3 space-y-3">
+                  {wallet.entries.map((w) => (
+                    <li key={w.id} className="flex gap-3 font-sans text-sm">
+                      <span
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${w.amountNGN >= 0 ? "bg-success" : "bg-gold"}`}
+                        aria-hidden
+                      />
+                      <div className="min-w-0">
+                        <p className="text-ink">
+                          {w.amountNGN >= 0 ? "+" : "−"}₦{Math.abs(w.amountNGN).toLocaleString("en-NG")} {w.description}
+                          {w.orderRef ? ` (${w.orderRef})` : ""}
+                        </p>
+                        <p className="text-xs text-text-light">
+                          {w.createdByName ?? "Staff"} ·{" "}
+                          {w.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          ) : null}
           <section className={`${calmCard} p-5`}>
             <h2 className="font-display text-[22px] font-semibold text-ink">Points</h2>
             {user.pointsHistory.length === 0 ? (

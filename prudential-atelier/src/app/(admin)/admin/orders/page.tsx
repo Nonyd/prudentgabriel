@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { OrderStatus, PaymentStatus, Prisma, ShippingQuoteStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { bulkShipBlock } from "@/lib/order-ship-rules";
 import { AdminOrdersCsvExport } from "@/components/admin/AdminOrdersCsvExport";
 import { AdminOrdersListClient, type AdminOrderListRow } from "@/components/admin/AdminOrdersListClient";
 import {
@@ -121,6 +122,9 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
       paymentStatus: o.paymentStatus,
       status: o.status,
       createdAt: o.createdAt.toISOString(),
+      trackingNumber: o.trackingNumber,
+      carrier: o.carrier,
+      shipBlock: bulkShipBlock(o)?.reason ?? null,
     };
   });
 

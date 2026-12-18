@@ -33,6 +33,8 @@ const TESTS = [
   "test-cron-registry",
   "test-sales",
   "test-rollapay",
+  "test-wallet",
+  "test-dashboard-features",
   "test-data-protection",
   "test-founder-note",
   "test-slice-ab",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,26 +8,27 @@ import { z } from "zod";
 import type { Coupon } from "@prisma/client";
 import toast from "react-hot-toast";
 import { X, Lock } from "lucide-react";
+import { formatNGN } from "@/lib/utils";
 import { SEED_SHOP_CATEGORIES, UNCATEGORIZED_SLUG } from "@/lib/shop-category-slug";
 
 const formSchema = z
   .object({
-    code: z.string().min(3).max(30),
+    code: z.string().min(3, "Use at least 3 letters or numbers.").max(30, "Use 30 letters or fewer."),
     description: z.string().optional(),
     type: z.enum(["PERCENTAGE", "FIXED_AMOUNT", "FREE_SHIPPING"]),
-    value: z.number().min(0),
-    minOrderNGN: z.number().optional(),
-    maxUsesTotal: z.number().int().optional().nullable(),
-    maxUsesPerUser: z.number().int().min(1),
+    value: z.number("Type a number.").min(0, "This cannot be less than 0."),
+    minOrderNGN: z.number("Type a number, or leave it empty.").optional(),
+    maxUsesTotal: z.number("Type a number, or leave it empty.").int("Use a whole number.").optional().nullable(),
+    maxUsesPerUser: z.number("Type a number.").int("Use a whole number.").min(1, "At least 1."),
     appliesToAll: z.boolean(),
     categoryScope: z.array(z.string()),
     isActive: z.boolean(),
-    startsAt: z.string(),
+    startsAt: z.string().min(1, "Choose a start date."),
     expiresAt: z.string().optional().nullable(),
   })
   .superRefine((data, ctx) => {
     if (data.type === "PERCENTAGE" && data.value > 100) {
-      ctx.addIssue({ code: "custom", path: ["value"], message: "Max 100%" });
+      ctx.addIssue({ code: "custom", path: ["value"], message: "The most is 100%." });
     }
   });
 
@@ -38,6 +39,85 @@ const FALLBACK_CATEGORIES = SEED_SHOP_CATEGORIES.filter((c) => c.slug !== UNCATE
 function toYmd(d: Date) {
   return d.toISOString().slice(0, 10);
 }
+
+function ymdInDays(days: number) {
+  const end = new Date();
+  end.setDate(end.getDate() + days);
+  return toYmd(end);
+}
+
+/** An empty box means "not set", never a broken number that silently blocks the save. */
+const numberOr =
+  <T extends null | undefined>(empty: T) =>
+  (v: unknown) =>
+    v === "" || v === null || v === undefined ? empty : Number(v);
+
+function sayDate(ymd: string) {
+  return new Date(ymd).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** What the form will do at checkout, in words (the rules live in src/lib/coupon.ts). */
+function couponSentence(v: FormValues, categories: Array<{ slug: string; label: string }>): string {
+  const min = Number(v.minOrderNGN);
+  const picked = v.appliesToAll
+    ? []
+    : v.categoryScope.map((slug) => categories.find((c) => c.slug === slug)?.label ?? slug);
+  let orders = min > 0 ? `orders of ${formatNGN(min)} or more` : picked.length ? "orders" : "any order";
+  if (picked.length) {
+    const list = picked.length === 1 ? picked[0] : `${picked.slice(0, -1).join(", ")} or ${picked[picked.length - 1]}`;
+    orders += ` with a piece from ${list}`;
+  }
+
+  const value = Number(v.value);
+  const amount = value > 0 ? (v.type === "PERCENTAGE" ? `${value}%` : formatNGN(value)) : "nothing";
+  const parts = [v.type === "FREE_SHIPPING" ? `gives free delivery on ${orders}` : `takes ${amount} off ${orders}`];
+
+  const each = Number(v.maxUsesPerUser);
+  if (each === 1) parts.push("once per client");
+  else if (each > 1) parts.push(`up to ${each} times per client`);
+  const total = Number(v.maxUsesTotal);
+  if (total > 0) parts.push(total === 1 ? "for one use in all" : `for ${total.toLocaleString("en-NG")} uses in all`);
+  if (v.startsAt && new Date(v.startsAt).getTime() > Date.now()) parts.push(`from ${sayDate(v.startsAt)}`);
+  parts.push(v.expiresAt ? `until ${sayDate(v.expiresAt)}` : "with no end date");
+
+  let text = `${parts.join(", ")}.`;
+  if (!v.isActive) text += " It is switched off, so clients cannot use it.";
+  else if (v.expiresAt && new Date(v.expiresAt).getTime() < Date.now()) text += " That date has passed, so it does not work now.";
+  return text;
+}
+
+function SwitchRow({ title, hint, ...input }: { title: string; hint: string } & ComponentProps<"input">) {
+  const id = `coupon-${input.name}`;
+  return (
+    <label className="calm-dialog-switchrow">
+      <span>
+        <b id={id}>{title}</b>
+        <span className="calm-dialog-hint" id={`${id}-hint`}>
+          {hint}
+        </span>
+      </span>
+      <input
+        {...input}
+        type="checkbox"
+        role="switch"
+        aria-labelledby={id}
+        aria-describedby={`${id}-hint`}
+        className="calm-dialog-switch"
+      />
+    </label>
+  );
+}
+
+const TYPE_CARDS = [
+  { id: "PERCENTAGE", title: "Percent off", hint: "e.g. 15% off" },
+  { id: "FIXED_AMOUNT", title: "Amount off", hint: "e.g. ₦10,000 off" },
+  { id: "FREE_SHIPPING", title: "Free delivery", hint: "We pay the courier" },
+] as const;
 
 export function CouponFormModal({
   open,
@@ -115,8 +195,16 @@ export function CouponFormModal({
     }
   }, [open, coupon, form]);
 
-  const type = form.watch("type");
-  const appliesToAll = form.watch("appliesToAll");
+  const values = form.watch();
+  const { type, appliesToAll } = values;
+  const errors = form.formState.errors;
+  const invalid = (name: keyof FormValues) => (errors[name] ? true : undefined);
+  const fieldError = (name: keyof FormValues) =>
+    errors[name]?.message ? (
+      <span className="calm-dialog-error" role="alert">
+        {errors[name]?.message}
+      </span>
+    ) : null;
 
   const checkCode = async () => {
     const code = form.getValues("code").trim().toUpperCase();
@@ -127,20 +215,31 @@ export function CouponFormModal({
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
+    // The save route has no way to take these away once set, so say so instead of pretending.
+    if (isEdit && coupon?.expiresAt && !values.expiresAt?.trim()) {
+      form.setError("expiresAt", { message: "An end date cannot be removed. Choose a later date." });
+      return;
+    }
+    if (isEdit && coupon?.maxUsesTotal != null && values.maxUsesTotal == null) {
+      form.setError("maxUsesTotal", { message: "A limit cannot be removed. Type a bigger number." });
+      return;
+    }
     const maxTotal =
       values.maxUsesTotal != null && Number.isFinite(values.maxUsesTotal) ? values.maxUsesTotal : undefined;
     const body: Record<string, unknown> = {
       description: values.description || undefined,
       type: values.type,
       value: values.type === "FREE_SHIPPING" ? 0 : values.value,
-      minOrderNGN: values.minOrderNGN,
+      // 0 means no smallest order, so emptying the box on an old coupon clears it.
+      minOrderNGN: values.minOrderNGN ?? (isEdit && coupon?.minOrderNGN ? 0 : undefined),
       maxUsesTotal: maxTotal,
       maxUsesPerUser: values.maxUsesPerUser,
       appliesToAll: values.appliesToAll,
       categoryScope: values.appliesToAll ? [] : values.categoryScope,
       isActive: values.isActive,
       startsAt: new Date(values.startsAt).toISOString(),
-      expiresAt: values.expiresAt?.trim() ? new Date(values.expiresAt).toISOString() : null,
+      // Left out when empty: the API reads null as 1 Jan 1970, which would end the coupon at once.
+      expiresAt: values.expiresAt?.trim() ? new Date(values.expiresAt).toISOString() : undefined,
     };
     if (!isEdit) {
       body.code = values.code.toUpperCase();
@@ -154,10 +253,11 @@ export function CouponFormModal({
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error((j as { error?: string }).error ?? "Save failed");
+      const message = (j as { error?: unknown }).error;
+      toast.error(typeof message === "string" ? message : "Could not save. Please check the fields.");
       return;
     }
-    toast.success(isEdit ? "Coupon updated ✓" : "Coupon created ✓");
+    toast.success(isEdit ? "Coupon saved" : "Coupon created");
     onOpenChange(false);
     onSaved();
   });
@@ -165,185 +265,224 @@ export function CouponFormModal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[120] bg-black/40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[121] max-h-[90vh] w-[min(96vw,560px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto glass-3 glass-panel p-6">
-          <div className="flex items-start justify-between gap-4">
-            <Dialog.Title className="font-display text-22px text-ink">
-              {isEdit ? "Edit coupon" : "Create coupon"}
-            </Dialog.Title>
-            <Dialog.Close className="text-charcoal hover:text-ink" aria-label="Close">
-              <X size={20} />
+        <Dialog.Overlay className="calm-dialog-veil z-[120]" />
+        <Dialog.Content className="calm-dialog-panel z-[121]" data-size="one" data-lenis-prevent>
+          <div className="calm-dialog-head">
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="calm-dialog-title">{isEdit ? "Edit coupon" : "New coupon"}</Dialog.Title>
+              <Dialog.Description className="calm-dialog-sub">A code clients type at checkout</Dialog.Description>
+            </div>
+            <Dialog.Close className="calm-dialog-x" aria-label="Close">
+              <X size={18} aria-hidden />
             </Dialog.Close>
           </div>
 
-          <form className="mt-6 space-y-4" onSubmit={onSubmit}>
-            <div>
-              <label className="font-body text-11px uppercase text-text-mid">Code</label>
-              <div className="mt-1 flex gap-2">
-                <input
-                  {...form.register("code")}
-                  disabled={isEdit}
-                  onBlur={() => void checkCode()}
-                  className="min-w-0 flex-1 border border-sand px-3 py-2 font-mono text-sm uppercase disabled:bg-bg-page"
-                />
-                {isEdit ? <Lock className="mt-2 h-4 w-4 text-text-light" aria-hidden /> : null}
-                {!isEdit ? (
-                  <button
-                    type="button"
-                    className="shrink-0 border border-sand px-3 py-2 font-body text-11px uppercase"
-                    onClick={() => {
-                      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-                      let s = "";
-                      for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
-                      form.setValue("code", s);
-                    }}
-                  >
-                    Random
-                  </button>
+          <form noValidate className="calm-dialog-form" onSubmit={onSubmit}>
+            <div className="calm-dialog-body">
+              <p className="calm-dialog-summary">
+                <b>{values.code?.trim().toUpperCase() || "This code"}</b> {couponSentence(values, categories)}
+              </p>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="calm-dialog-inline">
+                  <label className="calm-dialog-field">
+                    Code clients type
+                    <input
+                      {...form.register("code", { onBlur: () => void checkCode() })}
+                      disabled={isEdit}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      aria-invalid={invalid("code")}
+                      className="calm-dialog-input uppercase"
+                    />
+                  </label>
+                  {!isEdit ? (
+                    <button
+                      type="button"
+                      className="calm-dialog-btn shrink-0"
+                      onClick={() => {
+                        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                        let s = "";
+                        for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
+                        form.clearErrors("code");
+                        form.setValue("code", s);
+                      }}
+                    >
+                      Make one up
+                    </button>
+                  ) : null}
+                </div>
+                {isEdit ? (
+                  <p className="calm-dialog-hint flex items-center gap-1.5">
+                    <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    The code cannot be changed once it is made.
+                  </p>
                 ) : null}
+                {fieldError("code")}
               </div>
-              {form.formState.errors.code ? (
-                <p className="mt-1 font-body text-xs text-error">{form.formState.errors.code.message}</p>
-              ) : null}
-            </div>
 
-            <div>
-              <label className="font-body text-11px uppercase text-text-mid">Description (optional)</label>
-              <input {...form.register("description")} className="mt-1 w-full border border-sand px-3 py-2 text-sm" />
-            </div>
+              <label className="calm-dialog-field">
+                Note (optional)
+                <input {...form.register("description")} className="calm-dialog-input" />
+              </label>
 
-            <div>
-              <p className="font-body text-11px uppercase text-text-mid">Discount type</p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {(["PERCENTAGE", "FIXED_AMOUNT", "FREE_SHIPPING"] as const).map((t) => (
-                  <label
-                    key={t}
-                    className={`cursor-pointer border p-3 text-center font-body text-11px uppercase ${
-                      type === t ? "border-[#37392d] ring-1 ring-[#37392d]" : "border-sand"
-                    }`}
-                  >
-                    <input type="radio" value={t} {...form.register("type")} className="sr-only" />
-                    {t === "PERCENTAGE" ? "%" : t === "FIXED_AMOUNT" ? "₦" : "Ship"}
+              <div role="radiogroup" aria-label="What it gives" className="calm-dialog-types">
+                {TYPE_CARDS.map((t) => (
+                  <label key={t.id} className="calm-dialog-type">
+                    <input type="radio" value={t.id} {...form.register("type")} className="sr-only" />
+                    <b>{t.title}</b>
+                    <span className="calm-dialog-hint">{t.hint}</span>
                   </label>
                 ))}
               </div>
-            </div>
 
-            {type !== "FREE_SHIPPING" ? (
-              <div>
-                <label className="font-body text-11px uppercase text-text-mid">Value</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  {...form.register("value", { valueAsNumber: true })}
-                  className="mt-1 w-full border border-sand px-3 py-2 text-sm"
-                />
-                {form.formState.errors.value ? (
-                  <p className="mt-1 text-xs text-error">{form.formState.errors.value.message}</p>
+              <div className="calm-dialog-grid" data-cols="4">
+                {type !== "FREE_SHIPPING" ? (
+                  <label className="calm-dialog-field">
+                    {type === "PERCENTAGE" ? "Percent off" : "Amount off ₦"}
+                    <input
+                      type="number"
+                      step="0.01"
+                      inputMode="decimal"
+                      {...form.register("value", { valueAsNumber: true })}
+                      aria-invalid={invalid("value")}
+                      className="calm-dialog-input"
+                    />
+                    {fieldError("value")}
+                  </label>
                 ) : null}
+                <label className="calm-dialog-field">
+                  Smallest order ₦
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    {...form.register("minOrderNGN", { setValueAs: numberOr(undefined) })}
+                    aria-invalid={invalid("minOrderNGN")}
+                    className="calm-dialog-input"
+                    placeholder="Any"
+                  />
+                  {fieldError("minOrderNGN")}
+                </label>
+                <label className="calm-dialog-field">
+                  Total uses
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    {...form.register("maxUsesTotal", { setValueAs: numberOr(null) })}
+                    aria-invalid={invalid("maxUsesTotal")}
+                    className="calm-dialog-input"
+                    placeholder="No limit"
+                  />
+                  {fieldError("maxUsesTotal")}
+                </label>
+                <label className="calm-dialog-field">
+                  Uses per client
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    {...form.register("maxUsesPerUser", { valueAsNumber: true })}
+                    aria-invalid={invalid("maxUsesPerUser")}
+                    className="calm-dialog-input"
+                  />
+                  {fieldError("maxUsesPerUser")}
+                </label>
               </div>
-            ) : null}
 
-            <div>
-              <label className="font-body text-11px uppercase text-text-mid">Min order (₦, optional)</label>
-              <input
-                type="number"
-                {...form.register("minOrderNGN", { valueAsNumber: true })}
-                className="mt-1 w-full border border-sand px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="font-body text-11px uppercase text-text-mid">Max total uses</label>
-                <input
-                  type="number"
-                  {...form.register("maxUsesTotal", { valueAsNumber: true })}
-                  className="mt-1 w-full border border-sand px-3 py-2 text-sm"
-                  placeholder="∞"
-                />
-              </div>
-              <div>
-                <label className="font-body text-11px uppercase text-text-mid">Max per customer</label>
-                <input
-                  type="number"
-                  {...form.register("maxUsesPerUser", { valueAsNumber: true })}
-                  className="mt-1 w-full border border-sand px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="flex items-center gap-2 font-body text-sm">
-                <input type="checkbox" {...form.register("appliesToAll")} />
-                All products
-              </label>
-              {!appliesToAll ? (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {categories.map((c) => (
-                    <label key={c.slug} className="flex items-center gap-1 font-body text-xs">
-                      <input
-                        type="checkbox"
-                        checked={form.watch("categoryScope").includes(c.slug)}
-                        onChange={(e) => {
-                          const cur = form.getValues("categoryScope");
-                          form.setValue(
-                            "categoryScope",
-                            e.target.checked ? [...cur, c.slug] : cur.filter((x) => x !== c.slug),
-                          );
-                        }}
-                      />
-                      {c.label}
-                    </label>
+              <div className="flex flex-col gap-2.5">
+                <div className="calm-dialog-grid">
+                  <label className="calm-dialog-field">
+                    Starts
+                    <input
+                      type="date"
+                      {...form.register("startsAt")}
+                      aria-invalid={invalid("startsAt")}
+                      className="calm-dialog-input"
+                    />
+                    {fieldError("startsAt")}
+                  </label>
+                  <label className="calm-dialog-field">
+                    Ends (optional)
+                    <input
+                      type="date"
+                      {...form.register("expiresAt")}
+                      aria-invalid={invalid("expiresAt")}
+                      className="calm-dialog-input"
+                    />
+                    {fieldError("expiresAt")}
+                  </label>
+                </div>
+                <div role="group" aria-label="End it after" className="calm-dialog-picks items-center">
+                  <span className="calm-dialog-hint" aria-hidden>
+                    End it after
+                  </span>
+                  {[7, 30, 90].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      className="calm-dialog-pick"
+                      aria-pressed={values.expiresAt === ymdInDays(d)}
+                      onClick={() => {
+                        form.clearErrors("expiresAt");
+                        form.setValue("expiresAt", ymdInDays(d));
+                      }}
+                    >
+                      {d} days
+                    </button>
                   ))}
                 </div>
-              ) : null}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="font-body text-11px uppercase text-text-mid">Start</label>
-                <input type="date" {...form.register("startsAt")} className="mt-1 w-full border border-sand px-2 py-2 text-sm" />
               </div>
-              <div>
-                <label className="font-body text-11px uppercase text-text-mid">End (optional)</label>
-                <input type="date" {...form.register("expiresAt")} className="mt-1 w-full border border-sand px-2 py-2 text-sm" />
+
+              <div className="calm-dialog-rule">
+                <SwitchRow
+                  title="Works on every product"
+                  hint="Turn off to choose categories."
+                  {...form.register("appliesToAll")}
+                />
+                {!appliesToAll ? (
+                  <div>
+                    <div role="group" aria-label="Categories" className="calm-dialog-picks">
+                      {categories.map((c) => (
+                        <label key={c.slug} className="calm-dialog-pick">
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={values.categoryScope.includes(c.slug)}
+                            onChange={(e) => {
+                              const cur = form.getValues("categoryScope");
+                              form.setValue(
+                                "categoryScope",
+                                e.target.checked ? [...cur, c.slug] : cur.filter((x) => x !== c.slug),
+                              );
+                            }}
+                          />
+                          {c.label}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="calm-dialog-hint mt-2">
+                      {values.categoryScope.length
+                        ? "The order needs at least one piece from these. The coupon then works on the whole order."
+                        : "Choose at least one. With none chosen it works on every product."}
+                    </p>
+                  </div>
+                ) : null}
+                <SwitchRow
+                  title="Coupon is active"
+                  hint="When this is off, checkout refuses the code."
+                  {...form.register("isActive")}
+                />
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {[7, 30, 90].map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  className="border border-sand px-2 py-1 font-body text-10px uppercase"
-                  onClick={() => {
-                    const end = new Date();
-                    end.setDate(end.getDate() + d);
-                    form.setValue("expiresAt", toYmd(end));
-                  }}
-                >
-                  +{d}d
-                </button>
-              ))}
-            </div>
 
-            <label className="flex items-center gap-2 font-body text-sm">
-              <input type="checkbox" {...form.register("isActive")} />
-              Coupon is active
-            </label>
-
-            <div className="flex justify-end gap-2 border-t border-sand pt-4">
+            <div className="calm-dialog-foot">
               <Dialog.Close asChild>
-                <button type="button" className="border border-sand px-6 py-2 text-xs uppercase">
+                <button type="button" className="calm-dialog-btn">
                   Cancel
                 </button>
               </Dialog.Close>
-              <button
-                type="submit"
-                disabled={form.formState.isSubmitting}
-                className="bg-[#37392d] px-6 py-2 text-xs uppercase text-white disabled:opacity-50"
-              >
-                {form.formState.isSubmitting ? "Saving…" : "Save"}
+              <button type="submit" data-main disabled={form.formState.isSubmitting} className="calm-dialog-btn">
+                {form.formState.isSubmitting ? "Saving…" : "Save coupon"}
               </button>
             </div>
           </form>

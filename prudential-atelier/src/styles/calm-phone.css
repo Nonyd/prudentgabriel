@@ -93,7 +93,7 @@
   opacity: 1;
 }
 
-/* Raised round centre button (the atelier pipeline). */
+/* Raised round centre button ("+", create something new). */
 .calm-phone-raised {
   display: flex;
   width: 58px;
@@ -121,11 +121,64 @@
   transform: scale(0.94);
 }
 
-.calm-phone-raised[data-active="true"] {
+.calm-phone-raised > svg {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.calm-phone-raised[data-open="true"] > svg {
+  transform: rotate(45deg);
+}
+
+.calm-phone-raised[data-open="true"] {
   background: #d8bb66;
   box-shadow:
     0 0 0 2px #c9a84c,
     0 12px 26px rgb(201 168 76 / 0.55);
+}
+
+/* The tiles "+" opens. */
+.calm-phone-create {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  background: var(--glass-1-solid);
+  padding: 10px 13px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--choc);
+  box-shadow: 0 12px 26px rgb(42 26 14 / 0.22);
+  animation: calm-phone-create-in 0.3s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 0.035s);
+}
+
+:root:not([data-theme="dark"]) .calm-phone-create {
+  border-color: #eadccf;
+  background: #f7f2ec;
+}
+
+.calm-phone-create:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+@keyframes calm-phone-create-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-phone-create {
+    animation: none;
+  }
+  .calm-phone-raised > svg {
+    transition: none;
+  }
 }
 
 /* Badges: gold on the dark bar, ringed in the colour behind them. */

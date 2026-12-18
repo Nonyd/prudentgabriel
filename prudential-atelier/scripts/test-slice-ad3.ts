@@ -66,29 +66,29 @@ function run() {
   assert(src("src/components/admin/NotificationBell.tsx").includes("glass-opaque"), "bell tray is solid so page text does not show through");
   assert(src("src/components/admin/NotificationBell.tsx").includes("rounded-none"), "notification rows are a list, not pills");
 
-  assert(kpi.includes("glass-1"), "dashboard summary cards are glass-1");
-  assert(src("src/components/admin/ExecutiveRevenueChart.tsx").includes("card-surface"), "charts stay solid panels");
+  assert(kpi.includes("calm-ops-kpi"), "dashboard summary cards are solid calm cards");
+  assert(src("src/components/admin/ExecutiveRevenueChart.tsx").includes("calm-ops-card"), "charts stay solid panels");
 
-  assert(rail.includes("glass-opaque"), "wizard step rail is a solid panel");
-  assert(form.includes('const sectionClass = "glass-opaque p-5 md:p-6"'), "wizard step content is a solid panel");
+  assert(rail.includes("card-surface"), "wizard step rail is a solid panel");
+  assert(form.includes('const sectionClass = "card-surface rounded-2xl p-5 md:p-6"'), "wizard step content is a solid panel");
   assert(form.includes("bg-[var(--glass-1-solid)]"), "photo drop zone is solid");
 
   assert(alert.includes("glass-3"), "confirm dialogs are glass-3");
   assert(cascade.includes("glass-3"), "Slice AC cascade warning is glass-3");
   assert(cascade.includes("bg-[var(--glass-1-solid)]"), "typed DELETE input is solid");
 
-  assert(ledger.includes("admin-heading-pill"), "ledger heading is a glass pill");
-  assert(ledger.includes("glass-opaque"), "ledger table is solid");
-  assert(reports.includes("admin-heading-pill"), "reports heading is a glass pill");
-  assert(reports.includes("glass-opaque"), "reports figures stay solid");
+  assert(ledger.includes("calm-ops-sub"), "ledger has a plain heading with a line under it");
+  assert(ledger.includes("calm-ops-card"), "ledger table is solid");
+  assert(reports.includes("calm-ops-sub"), "reports has a plain heading with a line under it");
+  assert(reports.includes("calm-ops-kpi"), "reports figures stay solid");
 
   assert(login.includes("glass-2"), "login panel is glass-2");
   assert(login.includes("admin-field"), "login sits on the field");
   assert(login.includes("bg-[var(--glass-1-solid)]"), "login inputs are solid");
 
-  assert(settings.includes("glass-1"), "settings hub cards are glass-1");
+  assert(settings.includes("calm-card"), "settings hub uses calm cards");
   assert(roles.includes("glass-1"), "permission editor role cards are glass-1");
-  assert(roles.includes("glass-opaque"), "permission grid is solid");
+  assert(roles.includes("card-surface"), "permission grid is solid");
   assert(src("src/components/admin/AdminImpersonateBanner.tsx").includes("glass-3"), "impersonation banner is glass-3");
   assert(src("src/components/admin/AdminPreviewBanner.tsx").includes("glass-3"), "view-as-role banner is glass-3");
 
@@ -100,8 +100,8 @@ function run() {
   assert(!reviews.includes("next/dynamic"), "reviews are not loaded through next/dynamic");
   assert(reviews.includes("Dialog.Root"), "write-review dialog stays around the form only");
 
-  assert(src("src/app/(admin)/admin/orders/page.tsx").includes("admin-heading-pill"), "orders heading is a glass pill");
-  assert(src("src/components/admin/AdminOrdersListClient.tsx").includes("glass-opaque"), "orders table is solid");
+  assert(src("src/app/(admin)/admin/orders/page.tsx").includes("calm-ops-sub"), "orders has a plain heading with a line under it");
+  assert(src("src/components/admin/AdminOrdersListClient.tsx").includes("pill-rows"), "orders are solid pill rows");
 
   assert(src("src/components/public/Navbar.tsx").includes("invisible pointer-events-none"), "closed mobile menu does not keep a glass layer on screen");
   assert(!src("src/styles/globals.css").includes("backdrop-filter: blur(8px)"), "gallery dots are solid, not extra blurs");

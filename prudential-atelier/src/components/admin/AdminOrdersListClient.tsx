@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { OrderStatus, PaymentGateway, PaymentStatus } from "@prisma/client";
 import toast from "react-hot-toast";
 import { AlertDialog } from "@/components/ui/AlertDialog";
+import { BulkShipDialog } from "@/components/admin/BulkShipDialog";
 import { orderWhatsAppUrl } from "@/lib/shipping/whatsapp";
 import { ChevronRight, Trash2, X } from "lucide-react";
 import { avatarTone, getInitials } from "@/lib/utils";
@@ -23,6 +24,10 @@ export type AdminOrderListRow = {
   paymentStatus: PaymentStatus;
   status: OrderStatus;
   createdAt: string;
+  trackingNumber: string | null;
+  carrier: string | null;
+  /** Plain reason a bulk "Mark shipped" would leave this order out, or null. */
+  shipBlock: string | null;
 };
 
 const GATEWAY_LABEL: Partial<Record<PaymentGateway, string>> = {
@@ -64,6 +69,7 @@ export function AdminOrdersListClient({ orders }: { orders: AdminOrderListRow[] 
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleteState, setDeleteState] = useState<DeleteState>(null);
+  const [shipOpen, setShipOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const allSelected = orders.length > 0 && orders.every((o) => selected.has(o.id));
@@ -153,6 +159,14 @@ export function AdminOrdersListClient({ orders }: { orders: AdminOrderListRow[] 
     }
   };
 
+  // In list order. Leaves out anything ticked that is no longer on the page.
+  const selectedRows = orders.filter((o) => selected.has(o.id));
+
+  const printLabels = () => {
+    if (selectedRows.length === 0) return;
+    window.open(`/admin/orders/labels?ids=${selectedRows.map((o) => o.id).join(",")}`, "_blank", "noopener");
+  };
+
   const deleteDescription = useMemo(() => {
     if (deleteState?.mode === "single") {
       return `Permanently delete order ${deleteState.orderNumber}? Line items and payment references will be removed. This cannot be undone.`;
@@ -175,6 +189,17 @@ export function AdminOrdersListClient({ orders }: { orders: AdminOrderListRow[] 
         onConfirm={runDelete}
         loading={busy}
       />
+
+      {shipOpen ? (
+        <BulkShipDialog
+          rows={selectedRows}
+          onClose={() => setShipOpen(false)}
+          onShipped={() => {
+            setSelected(new Set());
+            router.refresh();
+          }}
+        />
+      ) : null}
 
       {orders.length === 0 ? (
         <p className="calm-ops-empty">No orders in this view.</p>
@@ -319,18 +344,31 @@ export function AdminOrdersListClient({ orders }: { orders: AdminOrderListRow[] 
       {selected.size > 0 ? (
         <div className="calm-ops-bulkbar" role="region" aria-label="Selected orders">
           <span className="mr-2">{selected.size} selected</span>
-          <button type="button" disabled={busy} onClick={() => void bulkCancel()}>
+          <button type="button" className="calm-label-tap" disabled={busy} onClick={printLabels}>
+            Print labels
+          </button>
+          <button
+            type="button"
+            className="calm-label-tap"
+            disabled={busy}
+            data-variant="gold"
+            onClick={() => setShipOpen(true)}
+          >
+            Mark shipped
+          </button>
+          <button type="button" className="calm-label-tap" disabled={busy} onClick={() => void bulkCancel()}>
             Mark cancelled
           </button>
           <button
             type="button"
+            className="calm-label-tap"
             disabled={busy}
             data-variant="danger"
             onClick={() => setDeleteState({ mode: "bulk", ids: Array.from(selected) })}
           >
             Delete selected
           </button>
-          <button type="button" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
+          <button type="button" className="calm-label-tap" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>

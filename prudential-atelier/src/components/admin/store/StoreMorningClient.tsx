@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatQty } from "@/lib/store/qty";
 import { StoreSubnav } from "@/components/admin/store/StoreSubnav";
+import { IssuedBars, RunningLow } from "@/components/admin/store/StoreMorningPanels";
+import type { IssuedChart, LowItem } from "@/lib/store/morning-stats";
 
 type Need = { kind: "short" | "overissued" | "unlisted" | "bom_short"; label: string; detail: string; itemId?: string };
 type ItemRow = {
@@ -38,6 +40,8 @@ type View = {
   yesterday: Yesterday[];
   needs: Need[];
   needsSource?: string;
+  issuedChart: IssuedChart;
+  runningLow: LowItem[];
 };
 
 const NEED_LABEL: Record<Need["kind"], string> = {
@@ -74,7 +78,8 @@ export function StoreMorningClient() {
         <h1 className="font-display text-ink">Store · morning</h1>
         <p className="calm-ops-sub max-w-2xl">
           What is on the shelf, what moved yesterday, and which orders need materials the store does not have.
-          Low-stock alerts are the wrong signal here — Prudent Gabriel buys just in time.
+          The house buys just in time, so nothing has a set reorder level: running low is worked out from what the
+          workroom is using.
         </p>
       </div>
       <StoreSubnav />
@@ -102,14 +107,21 @@ export function StoreMorningClient() {
               <span className="calm-ops-kpi-value">{view.yesterday.length}</span>
             </div>
             <div className="calm-ops-kpi">
-              <span className="calm-ops-kpi-label">Items on the catalogue</span>
-              <span className="calm-ops-kpi-value">{itemCount}</span>
+              <span className="calm-ops-kpi-label">Running low</span>
+              <span className="calm-ops-kpi-value" data-tone={view.runningLow.length > 0 ? "wine" : "done"}>
+                {view.runningLow.length}
+              </span>
             </div>
             <div className="calm-ops-kpi">
               <span className="calm-ops-kpi-label">Store value at cost</span>
               <span className="calm-ops-kpi-value">₦{Math.round(storeValue).toLocaleString("en-NG")}</span>
               <span className="calm-ops-kpi-note">Items with a unit cost only</span>
             </div>
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <IssuedBars chart={view.issuedChart} />
+            <RunningLow items={view.runningLow} />
           </div>
 
           <div className="grid gap-6 xl:grid-cols-2">
@@ -171,6 +183,9 @@ export function StoreMorningClient() {
 
           <section className="calm-ops-card">
             <h2 className="calm-ops-h2">On hand</h2>
+            <p className="mt-1 font-sans text-13px text-text-mid">
+              {itemCount} {itemCount === 1 ? "item" : "items"} on the catalogue
+            </p>
             {view.categories.every((c) => c.items.length === 0) ? (
               <p className="mt-3 font-sans text-sm text-text-mid">
                 Nothing on the catalogue yet.{" "}

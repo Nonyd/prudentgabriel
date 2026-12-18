@@ -1,26 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PointsType, PaymentStatus, ShippingQuoteStatus } from "@prisma/client";
+import { PointsType, PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi, requireSuperAdminApi } from "@/lib/admin-auth";
 import {
   assertCanMarkReadyForCollection,
-  assertCanMarkShipped,
   canTransitionOrder,
   isPickupFulfilment,
-  shippingRequiresTracking,
 } from "@/lib/order-status";
+import { markOrderShipped } from "@/lib/order-ship";
+import { checkShipOrder } from "@/lib/order-ship-rules";
 import { generateCollectionCode, normalizeCollectionCode } from "@/lib/shipping/collection";
 import { awardPurchasePoints, returnRedeemedPoints } from "@/lib/points";
 import { releaseUnpaidCheckoutReservations } from "@/lib/checkout-reservations";
 import {
   sendOrderProductionStartedEmail,
-  sendOrderShippedEmail,
   sendPickupReadyEmail,
   sendRtwFulfilmentRefusedEmails,
   sendRtwOrderDeliveredEmail,
 } from "@/lib/email";
 import { logServerError } from "@/lib/logger";
-import { notifyOrderDelivered, notifyOrderShipped } from "@/lib/customer-notifications";
+import { notifyOrderDelivered } from "@/lib/customer-notifications";
 import { executeOrderCascade, loadOrderPlan } from "@/lib/order-cascade-delete";
 import { ProductCascadeError } from "@/lib/product-cascade-delete";
 import { destroyStoredMedia } from "@/lib/media/destroy";
@@ -206,11 +205,19 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   }
 
   if (nextStatus === "SHIPPED") {
-    const gateShip = assertCanMarkShipped(order);
-    if (!gateShip.ok) return NextResponse.json({ error: gateShip.error }, { status: 400 });
-    if (shippingRequiresTracking(order.shippingMethodKind) && !(parsed.data.trackingNumber ?? order.trackingNumber)) {
-      return NextResponse.json({ error: "Tracking number is required to mark shipped" }, { status: 400 });
+    // Same checks, save and client email as the bulk "Mark shipped" (lib/order-ship).
+    if (order.status !== "SHIPPED") {
+      const result = await markOrderShipped(order, {
+        trackingNumber: parsed.data.trackingNumber,
+        carrier: parsed.data.carrier,
+        adminNotes: parsed.data.adminNotes,
+      });
+      if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+      return NextResponse.json(result.order);
     }
+    // Already shipped: tracking or carrier can still be corrected below, without a second email.
+    const check = checkShipOrder(order, parsed.data.trackingNumber);
+    if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
   }
 
   if (nextStatus === "READY_FOR_COLLECTION") {
@@ -258,9 +265,6 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         ...(parsed.data.carrier !== undefined ? { carrier: parsed.data.carrier } : {}),
         ...(collectionCode ? { collectionCode, collectionReadyAt: new Date() } : {}),
         ...(parsed.data.status === "COLLECTED" ? { collectedAt: new Date() } : {}),
-        ...(parsed.data.status === "SHIPPED" && order.shippingQuoteStatus === ShippingQuoteStatus.QUOTED
-          ? {}
-          : {}),
       },
     });
 
@@ -318,24 +322,6 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       hours: pickup?.hours ?? "",
       instructions: pickup?.instructions,
     });
-  }
-
-  if (parsed.data.status === "SHIPPED" && email) {
-    void sendOrderShippedEmail({
-      to: email,
-      firstName,
-      orderNumber: order.orderNumber,
-      trackingNumber: parsed.data.trackingNumber ?? updated.trackingNumber ?? undefined,
-      carrier: parsed.data.carrier ?? updated.carrier ?? undefined,
-      estimatedDays: undefined,
-    });
-    if (order.userId) {
-      notifyOrderShipped({
-        userId: order.userId,
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-      });
-    }
   }
 
   if (parsed.data.status === "DELIVERED" && email) {

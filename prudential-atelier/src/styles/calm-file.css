@@ -1,0 +1,493 @@
+/*
+ * Direction A (Atelier Calm): the client file, the new client form and the email
+ * templates. Base rules use the theme's own colours, so they read in dark mode;
+ * the fixed light colours sit behind :root:not([data-theme="dark"]).
+ */
+
+/* ── Client file: layout ─────────────────────────────────────────────── */
+
+.calm-file-layout {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.calm-file-panel[hidden] {
+  display: none;
+}
+
+.calm-file-panel:not([hidden]) {
+  animation: calm-rise 0.28s var(--ease-out, ease-out) both;
+}
+
+.calm-file-panel [data-file-title]:focus {
+  outline: none;
+}
+
+.calm-file-heading {
+  flex: 1 1 240px;
+}
+
+.calm-file-heading h1 {
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 600;
+}
+
+/* The menu on a phone: one row that scrolls sideways and stays in reach. */
+.calm-file-nav {
+  position: sticky;
+  top: -1rem;
+  z-index: 20;
+  margin-inline: -1rem;
+  padding: 0.5rem 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  background: var(--ivory);
+  /* The staff room has a little more space at the top: cover it too. */
+  box-shadow: 0 -0.75rem 0 var(--ivory);
+}
+
+.calm-file-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.calm-file-list {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.calm-file-group {
+  display: contents;
+}
+
+.calm-file-group-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.calm-file-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--sand) 60%, transparent);
+  border-radius: 999px;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.calm-file-link:hover {
+  background: color-mix(in srgb, var(--sand) 22%, transparent);
+}
+
+.calm-file-link:focus-visible,
+.calm-file-switch-btn:focus-visible,
+.calm-file-card:focus-visible,
+.calm-file-add:focus-visible,
+.calm-mail-row:focus-visible {
+  outline: 2px solid #c9a84c;
+  outline-offset: 2px;
+}
+
+.calm-file-link[aria-current="true"] {
+  background: #442913;
+  border-color: #442913;
+  color: #f7f2ec;
+}
+
+.calm-file-hint {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.calm-file-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0.6;
+}
+
+.calm-file-dot[data-status="done"] {
+  background: #4f9467;
+  border-color: #4f9467;
+  opacity: 1;
+}
+
+.calm-file-dot[data-status="needs"] {
+  background: #c9a84c;
+  border-color: #c9a84c;
+  opacity: 1;
+}
+
+@media (min-width: 1024px) {
+  .calm-file-layout {
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .calm-file-nav {
+    top: 0;
+    z-index: auto;
+    margin: 0;
+    max-height: calc(100vh - 6rem);
+    padding: 0.75rem;
+    overflow: hidden auto;
+    border: 1px solid color-mix(in srgb, var(--sand) 50%, transparent);
+    border-radius: 18px;
+    box-shadow: none;
+  }
+
+  .calm-file-list {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .calm-file-group {
+    display: block;
+  }
+
+  .calm-file-group-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    padding: 0.75rem 0.75rem 0.25rem;
+    color: var(--text-mid, currentColor);
+  }
+
+  .calm-file-link {
+    padding: 0 0.75rem;
+    border-color: transparent;
+    border-radius: 12px;
+    white-space: normal;
+  }
+
+  .calm-file-link-label {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+  }
+}
+
+/* ── Client file: commission switch and stages ───────────────────────── */
+
+.calm-file-switch {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sand) 25%, transparent);
+}
+
+.calm-file-switch-btn {
+  flex: none;
+  max-width: 260px;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  overflow: hidden;
+  border-radius: 999px;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calm-file-switch-btn:focus-visible {
+  outline-offset: -2px;
+}
+
+.calm-file-switch-btn[aria-pressed="true"] {
+  background: #442913;
+  color: #f7f2ec;
+}
+
+.calm-file-now {
+  margin-bottom: 0.5rem;
+}
+
+.calm-file-stages {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.calm-file-stage-label {
+  display: none;
+  margin-top: 6px;
+  color: var(--text-mid, currentColor);
+  line-height: 1.25;
+}
+
+.calm-file-stages [data-status="ACTIVE"] .calm-file-stage-label {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+@media (min-width: 900px) {
+  .calm-file-stage-label {
+    display: block;
+  }
+}
+
+/* ── Client file: overview ───────────────────────────────────────────── */
+
+.calm-file-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+
+.calm-file-wine {
+  color: #e0a3a9;
+}
+
+.calm-file-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 10px;
+}
+
+.calm-file-cards > li {
+  display: flex;
+}
+
+.calm-file-card {
+  width: 100%;
+  min-height: 44px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--sand) 50%, transparent);
+  border-radius: 14px;
+  text-align: left;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.calm-file-card:hover {
+  border-color: #c9a84c;
+  background: color-mix(in srgb, var(--sand) 12%, transparent);
+}
+
+.calm-file-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 16px;
+  border: 1px dashed color-mix(in srgb, var(--sand) 80%, transparent);
+  border-radius: 14px;
+}
+
+.calm-file-add {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--sand) 70%, transparent);
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+.calm-file-add:hover {
+  background: color-mix(in srgb, var(--sand) 22%, transparent);
+}
+
+/* Every button in the house is a pill; a picture and a card are not. */
+button.calm-file-card.calm-file-card,
+button.calm-client-tile.calm-client-tile,
+button.calm-client-thumb.calm-client-thumb {
+  border-radius: 14px !important;
+}
+
+/* ── New client ──────────────────────────────────────────────────────── */
+
+.calm-new-added {
+  border: 1px solid #4f9467;
+  color: var(--ink);
+}
+
+.calm-new-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--sand) 70%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.calm-new-unit:has(input:checked) {
+  border-color: #c9a84c;
+  background: color-mix(in srgb, #c9a84c 16%, transparent);
+}
+
+/* ── Email templates ─────────────────────────────────────────────────── */
+
+.calm-mail-tools button {
+  min-height: 44px;
+}
+
+.calm-mail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 60px;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--sand) 45%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--sand) 8%, transparent);
+  color: var(--ink);
+  transition: border-color 0.2s, transform 0.2s var(--ease-out, ease-out), box-shadow 0.2s;
+}
+
+.calm-mail-row > * {
+  grid-column: 1;
+}
+
+.calm-mail-row > .calm-mail-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.calm-mail-row:hover {
+  border-color: #c9a84c;
+  transform: translateY(-1px);
+}
+
+.calm-mail-item {
+  animation: calm-rise 0.3s var(--ease-out, ease-out) both;
+}
+
+.calm-mail-head {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .calm-mail-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.6fr) 110px 110px 36px;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .calm-mail-head {
+    padding-inline: 25px 15px;
+  }
+
+  .calm-mail-row {
+    padding: 10px 14px 10px 24px;
+    border-radius: 999px;
+  }
+
+  .calm-mail-row > *,
+  .calm-mail-row > .calm-mail-chevron {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+.calm-mail-var {
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--sand) 60%, transparent);
+  border-radius: 999px;
+  user-select: all;
+}
+
+.calm-mail-frame {
+  display: block;
+  width: 100%;
+  height: min(720px, 75vh);
+  border: 1px solid color-mix(in srgb, var(--sand) 60%, transparent);
+  border-radius: 14px;
+  background: #fff;
+}
+
+/* ── Light room ──────────────────────────────────────────────────────── */
+
+:root:not([data-theme="dark"]) .calm-file-link {
+  border-color: #eadccf;
+  background: #fff;
+  color: #442913;
+}
+
+:root:not([data-theme="dark"]) .calm-file-link:hover {
+  background: #fbf8f4;
+}
+
+:root:not([data-theme="dark"]) .calm-file-link[aria-current="true"] {
+  border-color: #442913;
+  background: #442913;
+  color: #f7f2ec;
+}
+
+:root:not([data-theme="dark"]) .calm-file-switch {
+  background: #efe5da;
+}
+
+:root:not([data-theme="dark"]) .calm-file-wine {
+  color: #6b1c2a;
+}
+
+:root:not([data-theme="dark"]) .calm-file-card,
+:root:not([data-theme="dark"]) .calm-file-add,
+:root:not([data-theme="dark"]) .calm-mail-row {
+  border-color: #eadccf;
+  background: #fff;
+}
+
+:root:not([data-theme="dark"]) .calm-file-card:hover,
+:root:not([data-theme="dark"]) .calm-mail-row:hover {
+  border-color: #c9a84c;
+}
+
+:root:not([data-theme="dark"]) .calm-file-add:hover {
+  background: #fbf8f4;
+}
+
+:root:not([data-theme="dark"]) .calm-file-missing {
+  border-color: #d4bbac;
+  background: #fbf8f4;
+}
+
+:root:not([data-theme="dark"]) .calm-mail-row:hover {
+  box-shadow: 0 8px 20px -14px rgb(68 41 19 / 0.45);
+}
+
+:root:not([data-theme="dark"]) .calm-new-added {
+  border-color: #bcd6c3;
+  background: #e6efe8;
+  color: #2f5e3d;
+}
+
+@media (min-width: 1024px) {
+  :root:not([data-theme="dark"]) .calm-file-nav {
+    border-color: #eadccf;
+    background: #fff;
+  }
+
+  :root:not([data-theme="dark"]) .calm-file-link:not([aria-current="true"]) {
+    border-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-file-panel:not([hidden]),
+  .calm-mail-item {
+    animation: none;
+  }
+
+  .calm-mail-row,
+  .calm-mail-row:hover {
+    transform: none;
+    transition: none;
+  }
+}

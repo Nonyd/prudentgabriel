@@ -14,6 +14,7 @@ import {
   calmInput,
   calmLabel,
 } from "@/components/admin/calm/CalmKit";
+import { AttendanceGridCard, type MonthTotals } from "@/components/admin/AttendanceGridCard";
 import { departmentLabel } from "@/lib/staff-departments";
 
 type TodaySummary = {
@@ -66,6 +67,8 @@ export function AttendanceDashboardClient() {
   const [resumptionTime, setResumptionTime] = useState("09:00");
   const [savingTime, setSavingTime] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
+  const [thisMonth, setThisMonth] = useState<MonthTotals | null>(null);
+  const [gridKey, setGridKey] = useState(0);
 
   const refresh = useCallback(async () => {
     const [todayRes, logsRes, qrRes, settingsRes] = await Promise.all([
@@ -105,6 +108,7 @@ export function AttendanceDashboardClient() {
     }
 
     setLoading(false);
+    setGridKey((k) => k + 1);
   }, []);
 
   async function saveResumptionTime() {
@@ -151,6 +155,7 @@ export function AttendanceDashboardClient() {
   }
 
   const staffCount = today?.staff.length ?? 0;
+  const monthIn = thisMonth ? thisMonth.onTime + thisMonth.late : 0;
 
   return (
     <div className="space-y-6">
@@ -178,15 +183,24 @@ export function AttendanceDashboardClient() {
           },
           { label: "Late today", value: String(today?.summary.late ?? 0), tone: (today?.summary.late ?? 0) > 0 ? "needs" : "neutral" },
           { label: "Absent today", value: String(today?.summary.absent ?? 0), tone: (today?.summary.absent ?? 0) > 0 ? "wine" : "neutral" },
-          { label: "Freelancers", value: String(today?.summary.freelancers ?? 0) },
+          {
+            label: "On time this month",
+            value: monthIn > 0 ? `${Math.round((thisMonth!.onTime / monthIn) * 100)}%` : "—",
+            hint: monthIn > 0 ? `${thisMonth!.onTime} of ${monthIn} clock-ins` : "No clock-ins yet this month",
+          },
         ]}
       />
+
+      <AttendanceGridCard refreshKey={gridKey} onThisMonth={setThisMonth} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section className={`${calmCard} min-w-0 p-5 sm:p-6`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-[24px] font-semibold text-ink">Today</h2>
-            <span className="font-sans text-xs text-text-light">{staffCount} on the team</span>
+            <span className="font-sans text-xs text-text-light">
+              {staffCount} on the team
+              {today?.summary.freelancers ? `, ${today.summary.freelancers} freelance` : ""}
+            </span>
           </div>
           {today && today.staff.length > 0 ? (
             <ul className="mt-4 space-y-2">

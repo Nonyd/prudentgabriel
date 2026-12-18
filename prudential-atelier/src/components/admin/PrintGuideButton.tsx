@@ -1,13 +1,14 @@
 "use client";
 
+import { Printer } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { calmBtnSecondary } from "@/components/admin/calm/CalmKit";
+
 export function PrintGuideButton() {
   return (
-    <button
-      type="button"
-      onClick={() => window.print()}
-      className="rounded-sm border border-sand px-4 py-2 text-sm text-gold hover:bg-gold/10 print:hidden"
-    >
-      Print / save as PDF
+    <button type="button" onClick={() => window.print()} className={cn(calmBtnSecondary, "min-h-[44px] print:hidden")}>
+      <Printer className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+      Print or save as PDF
     </button>
   );
 }

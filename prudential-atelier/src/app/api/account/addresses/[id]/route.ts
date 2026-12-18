@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { addressSchema } from "@/validations/order";
+import { savedAddressSchema } from "@/validations/order";
 
-const partialSchema = addressSchema.partial().extend({
-  isDefault: z.boolean().optional(),
-});
+const partialSchema = savedAddressSchema.partial();
 
 export async function PATCH(
   req: NextRequest,
@@ -50,6 +47,7 @@ export async function PATCH(
     return tx.address.update({
       where: { id },
       data: {
+        ...(d.label !== undefined ? { label: d.label } : {}),
         ...(d.firstName != null ? { firstName: d.firstName } : {}),
         ...(d.lastName != null ? { lastName: d.lastName } : {}),
         ...(d.phone != null ? { phone: d.phone } : {}),

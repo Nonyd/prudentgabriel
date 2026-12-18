@@ -13,6 +13,12 @@ export const addressSchema = z.object({
   saveAddress: z.boolean().optional().default(false),
 });
 
+/** An address kept in her account: what she calls it, and whether checkout uses it first. */
+export const savedAddressSchema = addressSchema.extend({
+  label: z.string().trim().max(40).nullable().optional(),
+  isDefault: z.boolean().optional(),
+});
+
 /** Pickup still needs a name and phone. Street is skipped. */
 export const pickupContactSchema = z.object({
   firstName: z.string().min(1),

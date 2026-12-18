@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { AttendanceGrid, AttendanceLegend } from "@/components/common/AttendanceGrid";
 import { QRScanner } from "@/components/staff/QRScanner";
 import { StaffCardTitle, StaffFigure, StaffPageHeader, StaffSectionLabel } from "@/components/staff/StaffPageHeader";
+import type { AttendanceGridData } from "@/lib/attendance-grid";
 
 type ClockStatus = {
   isClockedIn: boolean;
@@ -28,6 +30,8 @@ type HistoryRow = {
 export default function StaffTimePage() {
   const [status, setStatus] = useState<ClockStatus | null>(null);
   const [history, setHistory] = useState<HistoryRow[]>([]);
+  const [month, setMonth] = useState<AttendanceGridData | null>(null);
+  const [monthLoading, setMonthLoading] = useState(false);
   const [assignments, setAssignments] = useState<AssignmentOption[]>([]);
   const [manualCode, setManualCode] = useState("");
   const [taskNote, setTaskNote] = useState("");
@@ -47,8 +51,9 @@ export default function StaffTimePage() {
     ]);
     if (statusRes.ok) setStatus((await statusRes.json()) as ClockStatus);
     if (historyRes.ok) {
-      const d = (await historyRes.json()) as { items: HistoryRow[] };
+      const d = (await historyRes.json()) as { items: HistoryRow[]; month: AttendanceGridData };
       setHistory(d.items);
+      setMonth(d.month);
     }
     if (tasksRes.ok) {
       const d = (await tasksRes.json()) as {
@@ -67,6 +72,19 @@ export default function StaffTimePage() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const openMonth = async (firstDay: string) => {
+    setMonthLoading(true);
+    try {
+      const res = await fetch(`/api/staff/attendance-history?month=${firstDay.slice(0, 7)}`);
+      if (!res.ok) throw new Error("month");
+      setMonth(((await res.json()) as { month: AttendanceGridData }).month);
+    } catch {
+      toast.error("Could not open that month");
+    } finally {
+      setMonthLoading(false);
+    }
+  };
 
   const submitClockIn = useCallback(
     async (code: string, note: string, fromQr = false) => {
@@ -146,23 +164,27 @@ export default function StaffTimePage() {
 
   const hoursToday = status?.log?.totalHours;
   const successTime = clockInSuccessAt ?? (status?.log?.clockIn ? new Date(status.log.clockIn) : null);
-  const hours30 = history.reduce((sum, r) => sum + (r.totalHours ?? 0), 0);
-  const daysIn = history.filter((r) => r.clockIn).length;
+  const mine = month?.rows[0] ?? null;
+  const daysIn = mine ? mine.onTime + mine.late : 0;
+  const when = !month || month.isCurrent ? "this month" : `in ${month.title}`;
 
   return (
     <div className="space-y-6">
-      <StaffPageHeader title="My time" subtitle="Your clock-ins for the last 30 days. Ask the manager if something looks wrong." />
+      <StaffPageHeader title="My time" subtitle="Your clock-ins, month by month. Ask the manager if something looks wrong." />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <StaffFigure label="Hours, last 30 days" value={`${hours30.toFixed(1)} h`} />
-        <StaffFigure label="Days clocked in" value={daysIn} />
-        <div className="col-span-2 md:col-span-1">
-          <StaffFigure
-            label="Today"
-            value={hoursToday != null ? `${hoursToday.toFixed(1)} h` : status?.isClockedIn ? "On" : "—"}
-            tone={status?.isClockedIn ? "done" : undefined}
-          />
-        </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StaffFigure label={`Hours ${when}`} value={mine ? `${mine.hours.toFixed(1)} h` : "—"} />
+        <StaffFigure
+          label={`On time ${when}`}
+          value={daysIn > 0 ? `${mine!.onTime} of ${daysIn}` : "—"}
+          tone={daysIn > 0 ? "done" : undefined}
+        />
+        <StaffFigure label={`Late ${when}`} value={mine ? mine.late : "—"} />
+        <StaffFigure
+          label="Today"
+          value={hoursToday != null ? `${hoursToday.toFixed(1)} h` : status?.isClockedIn ? "On" : "—"}
+          tone={status?.isClockedIn ? "done" : undefined}
+        />
       </div>
 
       {status?.employmentType === "FREELANCER" ? (
@@ -227,6 +249,38 @@ export default function StaffTimePage() {
           </div>
         </section>
       )}
+
+      {month && mine ? (
+        <section className="staff-card min-w-0 p-5 md:p-6" aria-label="Your month">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="calm-grid-nav"
+                aria-label="Previous month"
+                disabled={monthLoading}
+                onClick={() => void openMonth(month.prev)}
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="calm-grid-nav"
+                aria-label="Next month"
+                disabled={monthLoading || !month.next}
+                onClick={() => month.next && void openMonth(month.next)}
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </button>
+              <div aria-live="polite">
+                <StaffCardTitle>{month.title}</StaffCardTitle>
+              </div>
+            </div>
+            <AttendanceLegend />
+          </div>
+          <AttendanceGrid grid={month} caption={`Your attendance, ${month.title}`} />
+        </section>
+      ) : null}
 
       <section className="space-y-2">
         <StaffSectionLabel>Last 30 days</StaffSectionLabel>

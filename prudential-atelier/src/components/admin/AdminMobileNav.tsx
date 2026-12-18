@@ -1,11 +1,11 @@
 "use client";
 
-import { ExternalLink, LayoutGrid, LogOut, Search, UserRoundCog, X } from "lucide-react";
+import { ExternalLink, LayoutGrid, LogOut, Plus, Search, UserRoundCog, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Session } from "next-auth";
 import { avatarTone, cn, getInitials } from "@/lib/utils";
 import { roleLabel } from "@/lib/roles";
@@ -16,12 +16,12 @@ import {
   type AdminNavItemDef,
   type AdminNavSectionDef,
 } from "@/lib/admin-route-access";
-import { RAISED_TAB, iconFor, splitTabs, tabLabel } from "./admin-nav-icons";
+import { iconFor, splitTabs, tabLabel } from "./admin-nav-icons";
 
 /**
  * Phone navigation, app style (Direction A): a floating dark tab bar lifted off the bottom edge
  * with the most-used sections. The active tab widens into an ivory pill that shows its label; the
- * atelier pipeline is the raised gold button in the middle; More opens a sheet with every other
+ * raised gold "+" in the middle opens the things this account may create; More opens a sheet with every other
  * section as an icon grid, grouped as in the sidebar. Styles in styles/calm-phone.css. Hidden from
  * lg up, where the sidebar takes over, and in print.
  */
@@ -69,7 +69,7 @@ export function AdminMobileNav({
   const grantsKey = permissionGrants.join(",");
   const revokesKey = permissionRevokes.join(",");
   const rolePermsKey = Array.isArray(rolePermissions) ? rolePermissions.join(",") : rolePermissions ?? "";
-  const { tabs, more } = useMemo(
+  const { tabs, more, create } = useMemo(
     () =>
       splitTabs(
         visibleAdminNavSections(role, email, {
@@ -92,11 +92,13 @@ export function AdminMobileNav({
   );
 
   const [open, setOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   // Close the sheet whenever the page changes.
   const [shownFor, setShownFor] = useState(pathname);
   if (shownFor !== pathname) {
     setShownFor(pathname);
     setOpen(false);
+    setCreateOpen(false);
   }
 
   return (
@@ -107,39 +109,40 @@ export function AdminMobileNav({
         style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
       >
         <ul className="flex h-[68px] items-center gap-1 px-[9px]">
-          {tabs.map((t) => {
+          {tabs.map((t, index) => {
             const Icon = iconFor(t);
             const active = isActive(t);
             const badge = t.badgeKey ? (badges[t.badgeKey] ?? 0) : 0;
             const label = tabLabel(t);
-            if (t.href === RAISED_TAB) {
-              return (
-                <li key={t.href} className="flex flex-none justify-center px-0.5">
+            return (
+              <Fragment key={t.href}>
+                <li className="calm-phone-item" data-active={active}>
                   <Link
                     href={t.href}
                     aria-current={active ? "page" : undefined}
                     data-active={active}
-                    className="tab-link calm-phone-raised relative"
+                    className="tab-link calm-phone-tab"
                   >
-                    <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 2} aria-hidden />
-                    <span className="sr-only">{label}</span>
-                    {badge ? <TabBadge count={badge} /> : null}
+                    <TabIcon Icon={Icon} badge={badge} />
+                    <span className="calm-phone-label">{label}</span>
                   </Link>
                 </li>
-              );
-            }
-            return (
-              <li key={t.href} className="calm-phone-item" data-active={active}>
-                <Link
-                  href={t.href}
-                  aria-current={active ? "page" : undefined}
-                  data-active={active}
-                  className="tab-link calm-phone-tab"
-                >
-                  <TabIcon Icon={Icon} badge={badge} />
-                  <span className="calm-phone-label">{label}</span>
-                </Link>
-              </li>
+                {create.length > 0 && index === Math.min(1, tabs.length - 1) ? (
+                  <li className="flex flex-none justify-center px-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setCreateOpen((v) => !v)}
+                      aria-haspopup="dialog"
+                      aria-expanded={createOpen}
+                      aria-label={createOpen ? "Close" : "Create something new"}
+                      data-open={createOpen}
+                      className="tab-link calm-phone-raised relative"
+                    >
+                      <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden />
+                    </button>
+                  </li>
+                ) : null}
+              </Fragment>
             );
           })}
           <li className="calm-phone-item" data-active={moreActive || open}>
@@ -158,6 +161,8 @@ export function AdminMobileNav({
         </ul>
       </nav>
 
+      {createOpen ? <CreateMenu actions={create} onClose={() => setCreateOpen(false)} /> : null}
+
       {open ? (
         <MoreSheet
           sections={more}
@@ -171,6 +176,57 @@ export function AdminMobileNav({
         />
       ) : null}
     </>
+  );
+}
+
+/** The tiles above the bar when "+" is pressed. The bar stays above the dimmed page, so "+" closes it. */
+function CreateMenu({
+  actions,
+  onClose,
+}: {
+  actions: { href: string; label: string; item: AdminNavItemDef }[];
+  onClose: () => void;
+}) {
+  const first = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    first.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      previous?.focus({ preventScroll: true });
+    };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[39] print:hidden lg:hidden">
+      <div aria-hidden onClick={onClose} className="admin-sheet-backdrop absolute inset-0 bg-[#2a1a0e]/35" />
+      <div
+        role="dialog"
+        aria-label="Create something new"
+        className="absolute inset-x-5 mx-auto grid max-w-[460px] grid-cols-2 gap-2.5 font-sans"
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 112px)" }}
+      >
+        {actions.map((a, i) => {
+          const Icon = iconFor(a.item);
+          return (
+            <Link
+              key={a.href}
+              ref={i === 0 ? first : undefined}
+              href={a.href}
+              onClick={onClose}
+              className="calm-phone-create"
+              style={{ ["--i" as string]: i }}
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-sand/45">
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden />
+              </span>
+              {a.label}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

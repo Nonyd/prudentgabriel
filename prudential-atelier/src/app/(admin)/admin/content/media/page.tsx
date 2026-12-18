@@ -7,7 +7,7 @@ export default function AdminContentMediaPage() {
       <CalmPageHeader
         back={{ href: "/admin/content", label: "Content" }}
         title="Media"
-        sub="Every picture and file uploaded to the site, in one place. Delete what is not used to keep storage tidy."
+        sub="Pictures added to the media library. Pictures added on a product, collection or gallery page stay on that page."
       />
       <MediaLibraryTab />
     </div>

@@ -365,9 +365,9 @@ export function DeveloperSettingsClient() {
             Email settings
           </Link>
           . Templates are under{" "}
-          <a href="/admin/content/email-templates" className="underline">
+          <Link href="/admin/content/email-templates" className="underline">
             Content
-          </a>
+          </Link>
           .
         </p>
         <div className="mt-6 grid gap-4 md:grid-cols-2">

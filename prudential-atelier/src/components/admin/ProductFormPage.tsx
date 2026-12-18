@@ -27,7 +27,7 @@ import { rejectedCatalogueImageFile } from "@/lib/image-upload-mime";
 import { UploadProgressBar } from "@/components/admin/UploadProgressBar";
 import { saleFigureIsDormant } from "@/lib/pricing";
 import { isLegacyWordPressImageUrl } from "@/lib/product-image-url";
-import { ProductWizardRail } from "./ProductWizardRail";
+import { ProductWizardPreview, ProductWizardRail } from "./ProductWizardRail";
 import {
   publishedAtInputValue,
 } from "@/lib/product-published-at";
@@ -699,7 +699,7 @@ export function ProductFormPage({
   const show = (i: number) => !wizard || step === i;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className={cn("mx-auto space-y-5", wizard ? "max-w-6xl" : "max-w-4xl")}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link
@@ -789,6 +789,7 @@ export function ProductFormPage({
         <ProductWizardRail step={step} onStep={goToStep} snapshot={snapshot} />
       ) : null}
 
+      <div className={wizard ? "calm-steps-layout" : undefined}>
       <form onSubmit={submit} className="space-y-5">
         {show(0) ? (
           <>
@@ -1352,21 +1353,21 @@ export function ProductFormPage({
         ) : null}
 
         {wizard ? (
-        <div className="flex justify-between gap-3">
+        <div className="calm-steps-root calm-steps-foot">
           <button
             type="button"
             disabled={step === 0}
             onClick={() => goToStep(step - 1)}
-            className={btnGhost}
+            className="calm-dialog-btn"
           >
             Back
           </button>
           {step < STEPS.length - 1 ? (
-            <button type="button" onClick={() => goToStep(step + 1)} className={btnPrimary}>
-              Next
+            <button type="button" data-main onClick={() => goToStep(step + 1)} className="calm-dialog-btn">
+              Continue to {STEPS[step + 1].label.toLowerCase()}
             </button>
           ) : (
-            <button type="button" onClick={() => void saveAndFinishLater()} className={btnGhost}>
+            <button type="button" onClick={() => void saveAndFinishLater()} className="calm-dialog-btn">
               Save and finish later
             </button>
           )}
@@ -1382,6 +1383,13 @@ export function ProductFormPage({
         </div>
         )}
       </form>
+      {wizard ? (
+        <ProductWizardPreview
+          snapshot={{ ...snapshot, isOnSale: Boolean(isOnSaleWatch), optionGroup: form.watch("optionGroup") }}
+          live={Boolean(product?.isPublished)}
+        />
+      ) : null}
+      </div>
     </div>
   );
 }

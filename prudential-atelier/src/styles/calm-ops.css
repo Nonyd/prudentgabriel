@@ -175,6 +175,8 @@
 }
 :root .calm-ops-kpi-value[data-tone="wine"] { color: var(--wine); }
 :root .calm-ops-kpi-value[data-tone="done"] { color: #2f5e3d; }
+:root[data-theme="dark"] .calm-ops-kpi-value[data-tone="wine"] { color: #e9a3b0; }
+:root[data-theme="dark"] .calm-ops-kpi-value[data-tone="done"] { color: #9fd0ae; }
 .calm-ops-kpi-note {
   font-family: var(--font-ui);
   font-size: 12px;

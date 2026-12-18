@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getPointRateNGN, pointsToNaira } from "@/lib/points";
+import { getWalletView } from "@/lib/wallet";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
   });
   const rate = await getPointRateNGN();
 
-  const [transactions, total] = await Promise.all([
+  const [transactions, total, wallet] = await Promise.all([
     prisma.pointsTransaction.findMany({
       where: { userId: session.user.id },
       orderBy: { createdAt: "desc" },
@@ -27,11 +28,13 @@ export async function GET(req: NextRequest) {
       take: limit,
     }),
     prisma.pointsTransaction.count({ where: { userId: session.user.id } }),
+    getWalletView(session.user.id),
   ]);
 
   return NextResponse.json({
     pointsBalance: user?.pointsBalance ?? 0,
     pointsNGN: pointsToNaira(user?.pointsBalance ?? 0, rate),
+    walletBalanceNGN: wallet?.balanceNGN ?? null,
     transactions,
     page,
     total,

@@ -57,7 +57,7 @@ export async function getAllEmailTemplates(): Promise<Record<EmailTemplateKey, S
 
   const rows = await prisma.siteSetting.findMany({
     where: { key: { in: prefixKeys } },
-    select: { key: true, value: true, updatedAt: true },
+    select: { key: true, value: true, updatedAt: true, updatedBy: true },
   });
 
   const byKey = new Map(rows.map((r) => [r.key, r]));
@@ -72,7 +72,8 @@ export async function getAllEmailTemplates(): Promise<Record<EmailTemplateKey, S
       const row = byKey.get(settingKey);
       const fallback = meta.defaults[suffix];
       fields[suffix] = row?.value ?? fallback;
-      if (row?.updatedAt && (!lastEdited || row.updatedAt > lastEdited)) {
+      // A row written by the seed is not an edit.
+      if (row?.updatedAt && row.updatedBy !== "seed" && (!lastEdited || row.updatedAt > lastEdited)) {
         lastEdited = row.updatedAt;
       }
     }

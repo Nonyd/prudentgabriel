@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
 import * as Accordion from "@radix-ui/react-accordion";
@@ -303,12 +304,12 @@ export function AdminSettingsClient() {
               Customer RTW, made-to-order, consultation, and account mail is edited in Content → Email templates.
               Changes there are what actually goes out.
             </p>
-            <a
+            <Link
               href="/admin/content/email-templates"
               className="mt-3 inline-block text-sm text-choc underline underline-offset-2"
             >
               Open email templates
-            </a>
+            </Link>
           </div>
           <div className="card-surface rounded-2xl p-5 sm:p-6">
             <button

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { addressSchema } from "@/validations/order";
+import { savedAddressSchema } from "@/validations/order";
 
 export async function GET() {
   const session = await auth();
@@ -32,15 +32,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const parsed = addressSchema.safeParse(body);
+  const parsed = savedAddressSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
   const a = parsed.data;
-  const isDefault = Boolean((body as { isDefault?: boolean }).isDefault);
 
   const created = await prisma.$transaction(async (tx) => {
+    // Her first address is the one checkout fills in.
+    const isDefault = Boolean(a.isDefault) || (await tx.address.count({ where: { userId } })) === 0;
     if (isDefault) {
       await tx.address.updateMany({
         where: { userId },
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
     return tx.address.create({
       data: {
         userId,
+        label: a.label ?? null,
         firstName: a.firstName,
         lastName: a.lastName,
         phone: a.phone,

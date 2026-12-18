@@ -118,8 +118,9 @@ export function tabLabel(item: AdminNavItemDef): string {
 }
 
 /**
- * The phone tab bar: Home plus the three most-used sections this account can open. The atelier
- * pipeline, when it is one of them, takes the raised middle slot. Everything else is under More.
+ * The phone tab bar. With something this account may create, a gold "+" sits in the middle with
+ * Home and one tab before it and one tab and More after it; otherwise Home plus three sections.
+ * Everything else is under More.
  */
 const TAB_PRIORITY = [
   "/admin/orders",
@@ -131,23 +132,32 @@ const TAB_PRIORITY = [
   "/admin/products",
 ];
 
-export const RAISED_TAB = "/admin/bespoke";
+const TAB_PRIORITY_WITH_CREATE = ["/admin/bespoke", "/admin/clients", ...TAB_PRIORITY];
+
+/** What "+" offers: each shows only when the account can open the section it belongs to. */
+const CREATE_ACTIONS = [
+  { section: "/admin/bespoke", href: "/admin/bespoke?new=1", label: "New commission" },
+  { section: "/admin/clients", href: "/admin/clients/new", label: "New client" },
+  { section: "/admin/quotations", href: "/admin/quotations/new", label: "Quotation" },
+  { section: "/admin/invoices", href: "/admin/invoices/new", label: "Invoice" },
+];
 
 export function splitTabs(sections: AdminNavSectionDef[]) {
   const all = sections.flatMap((s) => s.items);
   const available = new Map(all.map((i) => [i.href, i]));
-  const picked = TAB_PRIORITY.filter((h) => available.has(h)).slice(0, 3);
+  const create = CREATE_ACTIONS.filter((a) => available.has(a.section)).map((a) => ({
+    ...a,
+    item: available.get(a.section)!,
+  }));
+  const picked = create.length
+    ? [...new Set(TAB_PRIORITY_WITH_CREATE)].filter((h) => available.has(h)).slice(0, 2)
+    : TAB_PRIORITY.filter((h) => available.has(h)).slice(0, 3);
   const tabs = [available.get("/admin"), ...picked.map((h) => available.get(h))].filter(
     (i): i is AdminNavItemDef => Boolean(i),
   );
-  const raisedAt = tabs.findIndex((t) => t.href === RAISED_TAB);
-  if (raisedAt > -1 && tabs.length >= 3) {
-    const [raised] = tabs.splice(raisedAt, 1);
-    tabs.splice(2, 0, raised!);
-  }
   const inTabs = new Set(tabs.map((t) => t.href));
   const more = sections
     .map((s) => ({ ...s, items: s.items.filter((i) => !inTabs.has(i.href)) }))
     .filter((s) => s.items.length > 0);
-  return { tabs, more };
+  return { tabs, more, create };
 }

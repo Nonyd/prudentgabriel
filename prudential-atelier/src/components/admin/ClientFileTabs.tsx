@@ -24,7 +24,7 @@ export function ClientFileTabs({ clientId }: { clientId: string }) {
           type="button"
           aria-current={tab === v.id ? "true" : undefined}
           onClick={() => setTab(v.id)}
-          className="calm-tab min-h-[40px] shrink-0 rounded-full px-4 font-sans text-sm"
+          className="calm-tab min-h-[44px] shrink-0 rounded-full px-4 font-sans text-sm"
         >
           {v.label}
         </button>
@@ -34,17 +34,19 @@ export function ClientFileTabs({ clientId }: { clientId: string }) {
 
   return (
     <div className="space-y-5">
-      <Link href="/admin/clients" className="inline-flex items-center gap-1 font-sans text-sm text-text-mid hover:text-nut">
+      <Link href="/admin/clients" className="inline-flex min-h-[44px] items-center gap-1 font-sans text-sm text-text-mid hover:text-nut">
         <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />
         Clients
       </Link>
-      <div key={tab} className="calm-tabpanel">
-        {tab === "file" ? (
-          <ClientFileClient clientId={clientId} tabs={tabs} />
-        ) : (
-          <ClientProfileClient clientId={clientId} tabs={tabs} />
-        )}
+      {/* The file stays mounted behind the record, so a note half typed on it is kept. */}
+      <div hidden={tab !== "file"}>
+        <ClientFileClient clientId={clientId} tabs={tabs} active={tab === "file"} />
       </div>
+      {tab === "crm" ? (
+        <div className="calm-tabpanel">
+          <ClientProfileClient clientId={clientId} tabs={tabs} />
+        </div>
+      ) : null}
     </div>
   );
 }

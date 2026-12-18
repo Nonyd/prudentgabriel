@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import type { BespokeStage, OrderStatus } from "@prisma/client";
 import { Button } from "@/components/ui/Button";
@@ -184,6 +184,13 @@ export function BespokePipelineClient({
   const [library, setLibrary] = useState<LibraryFeature[]>([]);
   const canOpenClients = useHasPermission("clients");
   const [modalOpen, setModalOpen] = useState(false);
+  // "New commission" on the phone's + button lands here with ?new=1, including from this very page.
+  const wantsNew = useSearchParams().get("new") === "1";
+  useEffect(() => {
+    if (!wantsNew) return;
+    setModalOpen(true);
+    router.replace("/admin/bespoke", { scroll: false });
+  }, [wantsNew, router]);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({
     clientName: "",

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { requireSession } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { getWalletView } from "@/lib/wallet";
 import { provenEmail } from "@/lib/email-verification";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getNotificationPrefs } from "@/lib/account-helpers";
@@ -387,6 +388,7 @@ async function buildExport(userId: string) {
     subscriber,
     preference,
     notificationPrefs,
+    wallet,
   ] = await Promise.all([
     prisma.address.findMany({
       where: { userId },
@@ -465,6 +467,7 @@ async function buildExport(userId: string) {
       select: { unsubscribedAt: true, bounceAt: true },
     }),
     getNotificationPrefs(userId),
+    getWalletView(userId, 1000),
   ]);
 
   return {
@@ -535,6 +538,14 @@ async function buildExport(userId: string) {
     reviews: reviews.map(({ product, ...r }) => ({ product: product?.name ?? null, ...r })),
     testimonials,
     pointsHistory: points,
+    wallet: wallet
+      ? {
+          balanceNGN: wallet.balanceNGN,
+          entries: wallet.entries.map(({ kind, amountNGN, description, orderRef, createdAt }) => ({
+            kind, amountNGN, description, orderRef, createdAt,
+          })),
+        }
+      : null,
     referrals: { count: referrals.length, joined: referrals.map((r) => r.createdAt) },
     wishlist: wishlist.map((w) => ({ product: w.product.name, slug: w.product.slug, addedAt: w.createdAt })),
     chats: chats.map((c) => ({

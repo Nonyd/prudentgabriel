@@ -100,7 +100,7 @@ function run() {
   assert(summary.includes("glass-2"), "order summary is glass-2");
   assert(success.includes("glass-2"), "success tracker is glass-2");
   assert(account.includes("glass-1"), "account chrome is glass-1");
-  assert(account.includes("glass-opaque"), "account forms sit on opaque glass-family panels");
+  assert(account.includes("calm-account-main"), "account pages use the solid Atelier Calm room");
   assert(account.includes("storefront-field"), "account mounts the field");
 
   assert(pkg.includes("test:slice-ad2"), "package.json exposes the slice AD2 script");

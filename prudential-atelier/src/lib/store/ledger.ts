@@ -1,6 +1,7 @@
 import { Prisma, StoreMovementReason } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseQty, toQty } from "@/lib/store/qty";
+import { buildIssuedChart, buildRunningLow, LOW_WINDOW_DAYS } from "@/lib/store/morning-stats";
 
 export { SUGGESTED_UNITS, formatQty, parseQty, toQty } from "@/lib/store/qty";
 
@@ -148,7 +149,7 @@ export async function morningView(now = new Date()) {
   const startToday = new Date(now);
   startToday.setHours(0, 0, 0, 0);
 
-  const [book, categories, yesterday, openMaterials] = await Promise.all([
+  const [book, categories, yesterday, openMaterials, recentIssues] = await Promise.all([
     getStoreBook(),
     prisma.itemCategory.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -183,6 +184,15 @@ export async function morningView(now = new Date()) {
         order: { select: { id: true, orderRef: true, clientName: true } },
       },
     }),
+    prisma.storeMovement.findMany({
+      where: { reason: "ISSUE", createdAt: { gte: new Date(now.getTime() - LOW_WINDOW_DAYS * 86_400_000), lte: now } },
+      select: {
+        itemId: true,
+        delta: true,
+        createdAt: true,
+        item: { select: { unit: true, category: { select: { name: true } } } },
+      },
+    }),
   ]);
 
   const onHandRows = categories.flatMap((c) =>
@@ -200,6 +210,14 @@ export async function morningView(now = new Date()) {
       };
     }),
   );
+
+  const issues = recentIssues.map((m) => ({
+    itemId: m.itemId,
+    qty: -toQty(m.delta),
+    at: m.createdAt,
+    unit: m.item.unit,
+    categoryName: m.item.category.name,
+  }));
 
   const onHandMap = new Map(onHandRows.map((r) => [r.id, r.onHand]));
   const needs: {
@@ -342,6 +360,8 @@ export async function morningView(now = new Date()) {
       orderRef: m.bespokeOrder?.orderRef ?? m.order?.orderNumber ?? null,
     })),
     needs,
+    issuedChart: buildIssuedChart(issues, categories.map((c) => c.name), now),
+    runningLow: buildRunningLow(onHandRows, issues, now),
   };
 }
 
